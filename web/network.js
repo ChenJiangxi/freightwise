@@ -195,15 +195,6 @@ function chooseRoute(value){
  if(s.focus!==null&&!s.selected.includes(s.focus))s.focus=null;
  render();
 }
-function sourcesPage(){
- const m=sourceInfo;
- const facts=[['资料包记录','月台到货、箱数、起终园区、上游完工量、标准耗时及线路运价。','可定位到文件和行号。附件未说明这些记录与企业生产系统的一一对应关系。'],
- ['官方基准回放','全部直发的车次、成本、满载率、尾车占比。','九档汇总逐档与 baseline_8月.csv 对账；它们是按赛题规则生成的车次。'],
- ['离线分析与局部试验','随后 20 分钟能否装满、跨园配对及 25→24→1 的局部回放。','事后配对使用了完整月份信息。局部回放只覆盖两条线路，均不能当成全网已实现节省。'],
- ['园区位置',m.geography?'园区坐标来自另行导入的 '+esc(m.coordinateFile||'WGS84 CSV')+'。'+(m.basemapFile?'本地底图来自 '+esc(m.basemapFile)+'。':''):'附件没有园区经纬度、地址或道路轨迹。','时效图用园区间标准耗时推算二维相对位置；图上方向与距离不代表地理方位、距离。']];
- return heading('数据溯源','核对资料包中的记录、模拟结果和地图位置的来源。')+
- `<div class="source-cards">${facts.map(([k,v,b])=>`<section class="panel"><h2>${k}</h2><p class="explain">${v}</p><p class="sub">${b}</p></section>`).join('')}</div><section class="panel tablepanel"><div class="phead"><div><h2>数据文件清单</h2><p class="sub">月台 ${fmt(m.rows)} 行 · 上游 ${fmt(m.upstreamRows)} 行 · 线路参数 ${fmt(m.parameters)} 条</p></div>${tag('SHA-256')}</div><div class="tablewrap"><table class="datat source-table"><thead><tr><th>资料包中的文件</th><th>明细行数</th><th>文件校验值</th></tr></thead><tbody>${m.files.map((f,i)=>`<tr><td>${esc(f.file)}</td><td>${f.rows==null?'—':fmt(f.rows)}</td><td><button class="textbtn hashbtn" data-source="${i}">${f.sha256.slice(0,12)}…</button></td></tr>`).join('')}</tbody></table></div></section>`;
-}
 function mapAction(type){
  const s=networkState;
  if(type==='reload')return paintNetwork();
@@ -235,7 +226,7 @@ document.addEventListener('change',e=>{
  }render();
 });
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-route],[data-park],[data-edge],[data-map],[data-layer],[data-grain],[data-bin],[data-source]');if(!t)return;
+ const t=e.target.closest('[data-route],[data-park],[data-edge],[data-map],[data-layer],[data-grain],[data-bin]');if(!t)return;
  if(networkState.suppressClick&&t.closest('#routeMap'))return;
  const ds=t.dataset,s=networkState;
  if(ds.route||ds.edge)return chooseRoute(ds.route||ds.edge);
@@ -244,7 +235,7 @@ document.addEventListener('click',e=>{
  if(ds.layer){s.layer=ds.layer;if(s.layer==='case')s.cargo='non';s.focus=null;s.dx=0;s.dy=0;s.zoom=1;render();return}
  if(ds.grain&&s.currentDetail){s.grain=ds.grain;s.selectedDay=null;chartDetail(s.currentDetail);return}
  if(ds.bin){s.selectedDay=ds.bin;document.querySelectorAll('.hist-bar').forEach(b=>b.classList.toggle('active',b===t));document.querySelector('#binText').textContent=ds.bin+' · '+fmt(Number(ds.value))+' 箱';return}
- if(ds.source!==undefined){const f=sourceInfo.files[+ds.source];showModal(f.file,`<p class="explain">${esc(f.path)}</p><p>文件大小 ${fmt(f.bytes)} 字节</p><p class="hint hex">SHA-256<br>${f.sha256}</p>`)}
+
 });
 document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.matches('[data-park]')){e.preventDefault();pickPark(+e.target.dataset.park)}});
 let drag=null;

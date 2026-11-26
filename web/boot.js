@@ -10,7 +10,7 @@ async function startCenter() {
   ]);
   const basemap = source.basemapFile ? await read('api/basemap') : [];
   Object.assign(window, { DIAG_DATA: analysis, INITIAL_NETWORK: network, DATA_SOURCE: source, LOCAL_MAP: basemap });
-  for (const name of ['network.js', 'insights.js', 'simulations.js', 'structure.js', 'app.js']) {
+  for (const name of ['network.js', 'insights.js', 'simulations.js', 'structure.js', 'directions.js', 'playback.js', 'app.js']) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = name;

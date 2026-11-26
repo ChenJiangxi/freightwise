@@ -1,5 +1,6 @@
 """Serve the F2 dashboard and its read-only SQLite analysis API (Python 3.10+)."""
 import argparse
+import gzip
 import json
 import mimetypes
 import os
@@ -20,6 +21,15 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, path, params):
+    if path=='/api/replay/index':
+        return json.loads((ROOT/'data/replay/index.json').read_text())
+    if path=='/api/replay':
+        meta=json.loads((ROOT/'data/replay/index.json').read_text())
+        dt=int(params.get('dt',['60'])[0])
+        day=params.get('day',['2026-08-17'])[0]
+        if dt not in meta['deltas'] or day not in meta['dates']:raise ValueError('回放日期或档位超出范围')
+        with gzip.open(ROOT/'data/replay'/f'{dt:03d}-{day}.json.gz','rt',encoding='utf-8') as file:
+            return json.load(file)
     if path in ('/api/simulations','/api/structure'):
         snapshot=ROOT/('data/simulations.json' if path=='/api/simulations' else 'data/flow-analysis.json')
         if not snapshot.is_file():raise KeyError('仿真结果尚未生成')

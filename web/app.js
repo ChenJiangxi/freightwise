@@ -1,7 +1,14 @@
 const data = window.DIAG_DATA;
 const main = document.querySelector('#main');
 const modal = document.querySelector('#modal');
-const labels = {network:'园区路网',overview:'成本诊断',structure:'货流结构',insights:'痛点证据',simulations:'仿真对照',lanes:'线路明细',replay:'车次复盘',sources:'数据溯源'};
+const labels = {playback:'逐车回放',simulations:'结果对照',overview:'成本与装载',network:'园区路网',insights:'时段与线路',structure:'货类结构',upstream:'上游信息',directions:'方向概览',capacity:'车型与容量',lanes:'线路分析',replay:'提前拼车反例'};
+const navigation = [
+ {title:'仿真回放',root:'playback',icon:'replay',pages:['playback','simulations']},
+ {title:'业务总览',root:'overview',icon:'grid',pages:['overview','network']},
+ {title:'问题诊断',root:'insights',icon:'scan',pages:['insights','structure','upstream']},
+ {title:'改进方向',root:'directions',icon:'truck',pages:['directions','capacity']},
+ {title:'线路分析',root:'lanes',icon:'lanes',pages:['lanes']}
+];
 const cls = {repl:'补货',non:'非 RBC 拣货',rbc:'RBC 拣货'};
 const bands = ['不足 25%','25%–50%','50%–80%','80%–不足满载'];
 const colors = ['#08695d','#36a78b','#99d2b6','#edb46b'];
@@ -18,11 +25,23 @@ const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`;
 const link = (t,fn) => `<button type="button" class="textbtn tablelink" data-do="${fn}">${t}</button>`;
 const route = (...ids) => `<span class="route">${ids.join('<em>→</em>')}</span>`;
 const now = () => data.deltas[state.dt];
-const pageName = () => Object.hasOwn(labels,location.hash.slice(1))?location.hash.slice(1):'network';
+const pageName = () => {
+ const page=location.hash.slice(1);
+ if(page==='sources')return 'overview';
+ return Object.hasOwn(labels,page)?page:'playback';
+};
+function sectionFor(page){
+ return navigation.find(section=>section.pages.includes(page))||navigation[2];
+}
 function chrome(){
-  const p=pageName();
-  document.querySelector('#sidebar').innerHTML=`<div class="brand"><span class="brand-logo"><svg aria-hidden="true"><use href="#i-brand"/></svg></span><div><strong>Freightwise</strong><small>园区间货运分析</small></div></div><div class="navlabel">分析工作区</div><nav class="nav" aria-label="主导航">${Object.entries(labels).map(([k,v],i)=>`<a href="#${k}" class="${p===k?'active':''}" ${p===k?'aria-current="page"':''}>${icon(['lanes','pie','box','scan','truck','grid','replay','db'][i])}${v}</a>`).join('')}</nav><div class="sidefoot"><div class="sourcebox"><b>${icon('db',true)}8 月转运数据集</b><small>21 个园区 · 158 条线路</small></div><button class="sidehelp" data-do="goSources">${icon('note',true)}数据与口径</button></div>`;
-  document.querySelector('#bar').innerHTML=`<div class="bread"><button class="iconbtn mobile" aria-label="打开导航" data-do="menu">${icon('menu')}</button>业务分析 ${icon('next',true)} <strong>${labels[p]}</strong></div><div class="barend"><span class="status">历史数据回放</span><span class="sep"></span><span class="inline headerdate">${icon('cal',true)}2026 年 8 月</span></div>`;
+ const p=pageName(),current=sectionFor(p);
+ document.querySelector('#sidebar').innerHTML=`<div class="brand"><span class="brand-logo"><svg aria-hidden="true"><use href="#i-brand"/></svg></span><div><strong>Freightwise</strong><small>园区转运分析</small></div></div><nav class="nav primary-navigation" aria-label="主导航">${navigation.map(section=>`<a href="#${section.root}" class="${section===current?'active':''}" ${section===current?'aria-current="true"':''}>${icon(section.icon)}${section.title}</a>`).join('')}</nav><div class="sidefoot"><div class="sourcebox"><b>${icon('db',true)}8 月转运数据集</b><small>21 个园区 · 158 条线路</small></div></div>`;
+ document.querySelector('#bar').innerHTML=`<div class="bread"><button class="iconbtn mobile" aria-label="打开导航" data-do="menu">${icon('menu')}</button><a href="#${current.root}">${current.title}</a>${current.pages.length>1||p==='replay'?icon('next',true)+'<strong>'+labels[p]+'</strong>':''}</div><div class="barend"><span class="status">历史仿真与分析</span><span class="sep"></span><span class="inline headerdate">${icon('cal',true)}2026 年 8 月</span></div>`;
+}
+function sectionNavigation(page){
+ const section=sectionFor(page);
+ if(section.pages.length===1)return '';
+ return `<nav class="section-navigation" aria-label="${section.title}子页面">${section.pages.map(id=>`<a href="#${id}" class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}>${labels[id]}</a>`).join('')}${page==='replay'?'<a class="context-return" href="#insights">返回问题诊断</a>':''}</nav>`;
 }
 function heading(title,subtitle,controls=''){
   return `<div class="heading"><div><h1>${title}</h1><p>${subtitle}</p></div><div class="actions">${controls}</div></div>${timeContext()}`;
@@ -58,15 +77,11 @@ function cardDonut(){
   const parts=v.bands.map((n,i)=>{const pct=n/total*100;const res=`<circle cx="70" cy="70" r="56" fill="none" stroke="${colors[i]}" stroke-width="17" pathLength="100" stroke-dasharray="${Math.max(0,pct-.65)} ${100-Math.max(0,pct-.65)}" stroke-dashoffset="${-offset}"/>`;offset+=pct;return res}).join('');
   return `<article class="panel"><div class="phead"><div><h2>尾车装载分布</h2><p class="sub">按每趟车离开发货园区时的装载率统计</p></div>${tag('直发基准','gray')}</div><div class="donutrow"><div class="donut" role="img" aria-label="四档装载率的尾车占比"><svg viewBox="0 0 140 140">${parts}</svg><div><strong>${fmt(total)}</strong><small>尾车总趟数</small></div></div><div class="legend">${v.bands.map((n,i)=>`<button data-band="${i}" class="legrow" aria-label="查看装载${bands[i]}明细"><span><i style="background:${colors[i]}"></i>${bands[i]}</span><b>${pct(n,total)}</b></button>`).join('')}</div></div><div class="chartfoot">${icon('box',true)}不足半载占尾车的 <b>${pct(v.total[4],total)}</b></div></article>`;
 }
-function finding(title,body,action,fn,ico,col=''){
-  return `<button class="card finding" data-do="${fn}"><span class="insicon ${col}">${icon(ico,true)}</span><h3>${title}</h3><p>${body}</p><span class="flink">${action} ${icon('next',true)}</span></button>`;
-}
 function overview(){
   const t=now().total,off=data.offline;
-  return heading('尾车成本诊断','运费按趟计，到时限就得发车。哪些尾车值得等，哪些可以拼？',waitSelect()+exportBtn)+
+  return heading('业务总览','先看运输成本、装载结构和园区货流，再定位具体问题。',waitSelect()+exportBtn)+
     `<section class="kpis" aria-label="全网直发指标">${kpi('全网运输成本',wan(t[1]),'万元','共发出 <b>'+fmt(t[0])+'</b> 趟车','cost')}${kpi('尾车占比',pct(t[2],t[0]).slice(0,-1),'%','未满载发车 <b>'+fmt(t[2])+'</b> 趟','truck','orange')}${kpi('平均装载率',(t[10]*100).toFixed(1),'%','按单车实际箱数与容量计算','box','blue')}${kpi('不足半载运费',wan(t[5]),'万元','占全网运费 <b>'+pct(t[5],t[1])+'</b>','pie','sage')}</section>
     <section class="charts">${cardCurve()}${cardDonut()}</section>
-    <div class="sectionhead"><h2>${icon('scan')}业务痛点</h2></div><section class="insights">${finding('问题集中在哪些日期和时段？','按日与小时查看低装载成本，核对持续低载线路、实际等待及跨月结清。','查看痛点证据','goInsights','scan','orange')}${finding('哪些尾车能跨园合并？',`60 分钟档事后配出 ${fmt(off.pairs)} 对互不重复的尾车，运费差额 ${wan(off.savings)} 万元。`,'查看配对机会','opportunities','lanes')}${finding('少发车为什么反而更贵？','25、24 号园区往 1 号的局部回放中，少发 49 趟，整月运费却增加 23,556 元。','查看车次复盘','goReplay','replay','blue')}</section>
     <section class="panel tablepanel"><div class="phead"><div><h2>低装载运费集中的线路</h2><p class="sub">按线路与货类拆分，优先列出不足半载运费最高的五组</p></div>${link('全部线路','goLanes')}</div>${laneTable([...now().lanes].sort((a,b)=>b[8]-a[8]).slice(0,5))}</section>`;
 }
 function laneTable(rows){
@@ -90,7 +105,7 @@ function replay(){
   const r=data.replay,t=data.deltas[60].lanes.filter(v=>[24,25].includes(v[0])&&v[1]===1).reduce((a,v)=>[a[0]+v[3],a[1]+v[4]],[0,0]);
   const d=r.cost-t[1],start=r.first[25],mid=r.first[24];
   const steps=[['09:54','24 号园区首箱到月台','这批同类货按直达时效，最晚 10:54 从 24 号发车。'],['10:27','25 号园区发车',`本车装 ${start[0]} 箱。绕行多花 28 分钟，首箱从 ${start[1]} 起已等满可用的 32 分钟。`],['10:54','途经 24 号园区',`准时接走已预留的 ${mid[0]} 箱，即到即走。全车 ${start[0]+mid[0]} / 600 箱。`],['13:10','抵达 1 号园区','按 24→1 标准耗时 136 分钟抵达。单趟拼车费用 521 元。']];
-  return heading('车次复盘','回看一个合法的拼车决定，再核对两条线路整月的运费变化。',tag('60 分钟档')+tag('两条线路局部回放','gray')+'<button class="btn" data-do="caseMap">查看车次路径</button>')+
+  return heading('提前拼车为何增支','仅对照 25→1、24→1 两条线路，查看提前拼车怎样改变后续车次。',tag('60 分钟档')+tag('两条线路局部回放','gray')+'<button class="btn" data-do="caseMap">查看车次路径</button>')+
    `<div class="casegrid"><section class="panel"><div class="phead"><div><h2>一次跨园集货</h2><p class="sub">8 月 1 日 · 非 RBC 拣货 · 模拟车次</p></div>${tag('通过车次校验')}</div>
     <div class="journey"><div class="stop"><b>25</b><small>首发园区</small></div><div class="rail">27 分钟</div><div class="stop"><b>24</b><small>途经园区</small></div><div class="rail">136 分钟</div><div class="stop"><b>1</b><small>目的园区</small></div></div>
     <div class="steplist">${steps.map(([time,title,body],i)=>`<button class="step ${i===state.step?'on':''}" data-step="${i}" aria-expanded="${i===state.step}"><time>${time}</time><span><b>${title}</b>${i===state.step?`<small>${body}</small>`:''}</span></button>`).join('')}</div></section>
@@ -120,7 +135,23 @@ function exportCsv(){
  const blob=new Blob(['\uFEFF',lines.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`线路诊断_等待${state.dt}分钟.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function render(){chrome();const p=pageName();main.innerHTML=p==='network'?networkPage():p==='structure'?structurePage():p==='insights'?insightsPage():p==='simulations'?simulationsPage():p==='sources'?sourcesPage():p==='overview'?overview():p==='lanes'?lanes():replay();if(p==='network')paintNetwork();if(p==='structure')loadStructure();if(p==='insights')loadDiagnosis();if(p==='simulations')loadSimulations();document.title=labels[p]+' · Freightwise'}
+function render(){
+ stopPlayback();
+ const page=pageName();
+ if(location.hash&&!Object.hasOwn(labels,location.hash.slice(1)))history.replaceState(null,'','#'+page);
+ chrome();
+ const views={playback:playbackPage,simulations:simulationsPage,overview,network:networkPage,
+   insights:insightsPage,structure:structurePage,upstream:structurePage,capacity:structurePage,
+   directions:directionsPage,lanes,replay};
+ main.innerHTML=sectionNavigation(page)+views[page]();
+ if(page==='playback')loadPlayback();
+ if(page==='network')paintNetwork();
+ if(['structure','upstream','capacity'].includes(page))loadStructure();
+ if(page==='insights')loadDiagnosis();
+ if(page==='simulations')loadSimulations();
+ if(page==='directions')loadDirections();
+ document.title=sectionFor(page).title+' · '+labels[page]+' · Freightwise';
+}
 function changeDt(v){if(!deltas.includes(v))return;state.dt=v;state.page=0;render()}
 document.addEventListener('click',event=>{
  const el=event.target.closest('button,a,[data-dt]');if(!el)return;
@@ -133,7 +164,7 @@ document.addEventListener('click',event=>{
  switch(el.dataset.do){
  case 'caseMap':networkState.layer='case';networkState.cargo='non';networkState.focus=null;networkState.stage=1;networkState.zoom=1;networkState.dx=0;networkState.dy=0;location.hash='network';break;
  case 'mapLane':{const [o,d,c]=el.dataset.key.split(',');networkState.layer='flow';networkState.focus=null;networkState.cargo=c;networkState.selected=[+o,+d];modal.close();location.hash='network';break}
- case 'timeDetails':timeDetails();break;case 'goInsights':location.hash='insights';break;case 'goSources':location.hash='sources';break;case 'method':method();break;case 'opportunities':state.offline=0;opportunities();break;case 'offPrev':state.offline--;opportunities();break;case 'offNext':state.offline++;opportunities();break;
+ case 'timeDetails':timeDetails();break;case 'goInsights':location.hash='insights';break;case 'method':method();break;case 'opportunities':state.offline=0;opportunities();break;case 'offPrev':state.offline--;opportunities();break;case 'offNext':state.offline++;opportunities();break;
  case 'goLanes':location.hash='lanes';break;case 'goReplay':location.hash='replay';break;
  case 'menu':document.body.classList.toggle('navopen');break;case 'close':modal.close();break;case 'export':exportCsv();break;
  case 'prev':state.page--;document.querySelector('#laneRows').innerHTML=tablePage();break;case 'next':state.page++;document.querySelector('#laneRows').innerHTML=tablePage();break;

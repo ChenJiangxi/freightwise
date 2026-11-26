@@ -13,7 +13,7 @@ function timeDetails(){
 function insightsPage(){
  const s=insightState;
  if(!s.start){s.start=sourceInfo.departuresStart;s.end=sourceInfo.departuresEnd}
- return heading('痛点证据','用发车日期、具体车次和成本对照，定位值得改的业务环节。')+
+ return heading('时段与线路诊断','用发车日期、具体车次和成本对照，定位值得改的业务环节。')+
  `<section class="panel diagnostic-filters"><label>发车起日<input type="date" id="diagStart" min="${sourceInfo.departuresStart}" max="${sourceInfo.departuresEnd}" value="${s.start}"></label><label>发车止日<input type="date" id="diagEnd" min="${sourceInfo.departuresStart}" max="${sourceInfo.departuresEnd}" value="${s.end}"></label>${select('diagCargo',[['all','全部货类'],...Object.entries(cls)],s.cargo,'诊断货类','box')}${select('diagDt',deltas.map(d=>[d,`等待 ${d} 分钟`]),s.dt,'诊断等待上限','clock')}<button class="btn primary" data-diag="apply">查询</button><button class="textbtn" data-diag="august">只看 8 月内发车</button><button class="textbtn" data-diag="reset">含跨月结清</button><p id="diagError" role="status"></p></section><div id="diagnosticBody"><p class="empty">正在按时间核对成本与车次…</p></div>`;
 }
 async function loadDiagnosis(){
