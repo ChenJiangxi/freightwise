@@ -207,7 +207,7 @@ function paintPlayback(force=false){
 function paintEvents(){
  const p=playbackState;
  const list=p.events.filter(e=>e.minute<=p.time&&matchesCargo(e.trip)).slice(-7).reverse();
- document.querySelector('#playEvents').innerHTML=list.map(e=>`<button class="replay-event" data-replay-trip="${e.policy},${e.trip[0]}"><time>${clockText(e.minute)}</time><span><b>${e.type} · ${routeText(e.trip)}</b><small>${e.policy==='baseline'?'全部直发':'滚动策略'} · ${cls[p.data.classes[e.trip[4]]]} · ${e.trip[8]+e.trip[9]} 箱</small></span></button>`).join('')||'<p class="empty">当前时刻之前没有事件，播放或拖动时间轴查看。</p>';
+ document.querySelector('#playEvents').innerHTML=list.map(e=>`<button class="replay-event" data-replay-trip="${e.policy},${e.trip[0]}"><time>${clockText(e.minute)}</time><span><b>${e.type} · ${routeText(e.trip)}</b><small>${e.policy==='baseline'?'全部直发':'滚动策略'} · ${cls[p.data.classes[e.trip[4]]]} · ${e.type==='途经装货'?'本次装 '+e.trip[9]:e.type==='抵达目的地'?'交付 '+(e.trip[8]+e.trip[9]):'出发实载 '+e.trip[8]} 箱</small></span></button>`).join('')||'<p class="empty">当前时刻之前没有事件，播放或拖动时间轴查看。</p>';
 }
 function paintInspector(){
  const p=playbackState,t=selectedTrip();if(!t){document.querySelector('#playInspector').innerHTML='<h2>查看一辆车</h2><p class="explain">点击移动的车辆、最近事件，或使用“定位一次拼车”。</p>';return}
@@ -280,4 +280,3 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('input',event=>{if(event.target.id==='replayTime')seekPlayback(event.target.value)});
 window.addEventListener('resize',()=>{if(typeof pageName==='function'&&pageName()==='playback')paintPlayback(true)});
-

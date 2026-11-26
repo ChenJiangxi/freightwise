@@ -41,4 +41,3 @@ document.addEventListener('click',event=>{
    showModal('同一批货的成本与实际等待',`<p class="explain">完整 8 月输入及尾货结清，全部直发，各档分别满足对应的时效上限。</p><div class="tablewrap"><table class="datat"><thead><tr><th>等待上限</th><th>成本 / 万元</th><th>平均等待 / 分钟</th><th>P95 / 分钟</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.dt}</td><td>${wan(r.cost)}</td><td>${r.meanWait.toFixed(2)}</td><td>${r.p95Wait}</td></tr>`).join('')}</tbody></table></div>`);
  }
 });
-
