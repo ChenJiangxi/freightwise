@@ -77,7 +77,7 @@ function simulationGroups(){
  return [...run.groups].sort((a,b)=>b.savings-a.savings).map(g=>`<tr><td>园区 ${g.dest}<small class="cell-sub">${cls[g.cargo]}</small></td><td>${wan(g.baselineCost)}</td><td>${wan(g.cost)}</td><td class="${simTone(g.savings)}">${g.savings>0?'+':''}${fmt(g.savings)}</td><td>${fmt(g.pools)} / ${fmt(g.trips)}</td><td><button class="textbtn" data-sim-group="${g.dest},${g.cargo}">查看</button></td></tr>`).join('');
 }
 function gateRows(run){
- const labels={no_stock:'邻园当前无可拼货',pickup_too_late:'到邻园时已超过货物时限',over_capacity:'两地库存合计超容量',predicted_full:'预测单独等待可装满',predicted_cost_risk:'预测费用优势不足 10%',conflicting_selection:'已被其他拼车组合占用'};
+ const labels={no_stock:'邻园当前无可拼货',pickup_too_late:'到邻园时已超过货物时限',over_capacity:'两地库存合计超容量',predicted_full:'预测单独等待可装满',predicted_cost_risk:'预测费用优势未通过当期门槛',conflicting_selection:'已被其他拼车组合占用'};
  const values=Object.entries(labels).map(([key,label])=>[label,run.gates[key]||0]).concat([['选中并发出的拼车',run.pools]]);
  const max=Math.max(1,...values.map(v=>v[1]));
  return values.map(([label,n])=>`<div><span>${label}</span><i><b style="width:${n/max*100}%"></b></i><strong>${fmt(n)}</strong></div>`).join('');
