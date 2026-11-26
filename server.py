@@ -21,6 +21,11 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, path, params):
+    if path=='/api/bounds':
+        return json.loads((ROOT/'data/optimization-bounds.json').read_text())
+    if path=='/api/bounds/certificate':
+        with gzip.open(ROOT/'data/optimization-bound-certificates.json.gz','rt',encoding='utf-8') as file:
+            return json.load(file)
     if path=='/api/replay/index':
         return json.loads((ROOT/'data/replay/index.json').read_text())
     if path=='/api/replay':

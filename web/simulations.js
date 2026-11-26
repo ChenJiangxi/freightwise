@@ -1,5 +1,6 @@
 'use strict';
-const simState={data:null,dt:60,policy:'adaptive',version:0};
+const simState={data:null,bounds:null,dt:60,policy:'adaptive',version:0};
+const boundPercent=value=>(Math.ceil(value*10000)/100).toFixed(2)+'%';
 const signedMoney=value=>(value>0?'+':value<0?'−':'')+wan(Math.abs(value));
 const signedRate=value=>(value>0?'+':value<0?'−':'')+(Math.abs(value)*100).toFixed(3)+'%';
 const simTone=value=>value<0?'sim-loss':'sim-gain';
@@ -17,6 +18,11 @@ async function loadSimulations(){
      const response=await fetch('api/simulations');
      if(!response.ok)throw Error('仿真结果未读取成功。');
      simState.data=await response.json();
+   }
+   if(!simState.bounds){
+     const response=await fetch('api/bounds');
+     if(!response.ok)throw Error('优化边界未读取成功。');
+     simState.bounds=await response.json();
    }
    if(version===simState.version&&pageName()==='simulations'){
      document.querySelector('#simBody').innerHTML=simulationContent();
@@ -59,8 +65,27 @@ function simulationContent(){
  return `<tr><td>${w.start.slice(5)}—${w.end.slice(5)}</td><td class="${simTone(save)}">${save>0?'+':''}${fmt(save)}</td><td>${signedRate(save/b.cost)}</td></tr>`;
  }).join('')}</tbody></table></div><p class="explain">${esc(data.meta.parameterSelection)}</p></section></div>
  <section class="panel sim-section"><h2>滚动校准每次用了哪些历史</h2><p class="sub">首周直接发车；此后只用此前七天选择后续规则。历史窗口模拟会结清窗口内的尾货。</p><div class="tablewrap"><table class="datat"><thead><tr><th>生效时间</th><th>历史输入起止</th><th>选定规则</th><th>历史最低成本 / 元</th></tr></thead><tbody>${(guard.parameters.calibration||[]).map(c=>`<tr><td>${c.activeAt}</td><td>${c.trainingStart?c.trainingStart+' — '+c.trainingEnd:'初始观察期'}</td><td>${c.margin===null?'全部直发':Math.round(c.margin*100)+'% 缓冲保护'}</td><td>${Object.keys(c.costs).length?fmt(Math.min(...Object.values(c.costs))):'—'}</td></tr>`).join('')}</tbody></table></div></section>
- <section class="panel sim-section"><h2>可优化空间的边界</h2><div class="sim-boundaries"><div><small>当前可执行规则的实测节省</small><strong>${wan(guard.savings)} 万元</strong><p>当前档 · 首周直发，此后仅按已发生的上一周选择规则，使用一站集货及历史速率预测。</p></div><div><small>全月已知信息下的可行配对</small><strong>${wan(off.savings)} 万元</strong><p>当前档 · 贪心选出一组合法配对，显示可实现的事后机会。在线策略需要在发车前识别这些机会。</p></div><div><small>放松时效与整车限制的成本下界</small><strong>${wan(data.meta.fractionalLowerBound)} 万元</strong><p>允许按箱分摊满载成本所得的宽松下界。当前档理论节省不超过 ${pct(direct.cost-data.meta.fractionalLowerBound,direct.cost,2)}。</p><button class="textbtn" data-sim="bound">查看推导与适用条件</button></div></div></section>
+ ${simulationBoundaries()}
  <p class="sim-foot">结果快照 ${created} UTC+8 · 原始时间按资料包值 · 校验状态 ${data.complete?'全部完成':'进行中'}</p>`;
+}
+function simulationBoundaries(){
+ const data=simState.bounds,r=data.runs.find(x=>x.dt===simState.dt),max=Math.max(...data.runs.map(x=>x.savingsUpperRate))*1.06;
+ const dated=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short',hour12:false}).format(new Date(data.meta.verifiedAt));
+ return `<section class="panel sim-section" id="optimization-bound"><div class="phead"><div><h2>最多能省多少，已经证明到哪一步</h2><p class="sub">当前 ${r.dt} 分钟档 · 离线最优尚未求出 · 上限向上保留两位小数</p></div><button class="textbtn" data-sim="bound">推导与计算证书</button></div>
+ <div class="sim-boundaries"><div><small>在线规则实测节省</small><strong>${((1-r.onlineCost/r.baselineCost)*100).toFixed(3)}%</strong><p>已通过逐车校验的滚动策略。只使用此前数据。</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate*100).toFixed(3)}%</strong><p>${wan(r.baselineCost-r.offlineCost)} 万元。已知全月到货的合法配对，证明存在这些离线机会。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${boundPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
+ <p class="explain">已验证方案与成本下界之间仍相差 <b>${wan(r.unlocatedCost)} 万元</b>。这部分既可能包含可实现的改善，也包含数学模型放宽约束造成的差距，不能当作待兑现收益。</p>
+ <div class="bound-range-heading"><span>等待上限</span><span>已找到的事后节省</span><span>最优值尚未确定的范围</span><span>数学上限</span></div>
+ ${data.runs.map(x=>`<button class="bound-range-row ${x.dt===r.dt?'selected':''}" data-sim-dt="${x.dt}" aria-label="${x.dt} 分钟，事后方案节省 ${(x.offlineSavingsRate*100).toFixed(3)}%，节省上限 ${boundPercent(x.savingsUpperRate)}"><span>${x.dt} 分钟</span><b>${(x.offlineSavingsRate*100).toFixed(3)}%</b><span class="bound-track"><i style="left:${x.offlineSavingsRate/max*100}%;width:${(x.savingsUpperRate-x.offlineSavingsRate)/max*100}%"></i><em style="left:${x.offlineSavingsRate/max*100}%"></em><em class="upper" style="left:${x.savingsUpperRate/max*100}%"></em></span><strong>≤ ${boundPercent(x.savingsUpperRate)}</strong></button>`).join('')}
+ <p class="hint">点选行可切换档位。线段左端是已找到的离线可行方案，右端是节省上限；同档成本对照，不代表把等待时间改长的收益。</p>
+ <div class="phead"><div><h3>哪些组的最优值还没定位清楚</h3><p class="sub">按“事后方案成本 − 成本下界”排列，仅表示证明缺口大小</p></div></div><div class="tablewrap"><table class="datat"><thead><tr><th>目的园区 / 货类</th><th>事后方案 / 万元</th><th>成本下界 / 万元</th><th>尚未定位 / 万元</th></tr></thead><tbody>${[...r.groups].sort((a,b)=>b.unlocatedCost-a.unlocatedCost).slice(0,5).map(g=>`<tr><td>${g.dest} · ${cls[g.cargo]}</td><td>${wan(g.offlineCost)}</td><td>${wan(g.costLowerBound)}</td><td>${wan(g.unlocatedCost)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="sim-foot">边界复核 ${dated} UTC+8 · ${data.meta.groups} 个分组结果 · ${fmt(data.meta.walks)} 条路径检查通过</p></section>`;
+}
+function setSimulationDelta(dt){
+ simState.dt=dt;
+ const picker=document.querySelector('#simDt');if(picker)picker.value=String(dt);
+ const body=document.querySelector('#simBody');
+ if(body&&simState.data&&simState.bounds)body.innerHTML=simulationContent();
+ else render();
 }
 function simulationCurve(){
  const d=simState.data;
@@ -91,10 +116,10 @@ function simulationGroup(key){
 }
 function simulationAction(action){
  const d=simState.data;
- if(action==='retry'){simState.data=null;return loadSimulations()}
+ if(action==='retry'){simState.data=null;simState.bounds=null;return loadSimulations()}
  if(!d)return;
  if(action==='download'){
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='freightwise-simulation-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...d,optimizationBounds:simState.bounds},null,2)],{type:'application/json'}));a.download='freightwise-simulation-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
  }
  if(action==='allDeltas'){
    return showModal('九档净节约率',`<div class="tablewrap"><table class="datat"><thead><tr><th>等待上限</th><th>当前库存拼车</th><th>同规则关闭预测</th><th>固定10%保护</th><th>滚动校准</th><th>事后配对</th></tr></thead><tbody>${deltas.map(dt=>`<tr><td>${dt} 分钟</td>${['current','buffered','guarded','adaptive','offline'].map(p=>`<td class="${simTone(simRun(p,dt).savings)}">${signedRate(simRun(p,dt).savingsRate)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="explain">各档分别与同档全部直发比较，九档平均按节约率算术平均。负值表示增支。</p>`);
@@ -104,25 +129,26 @@ function simulationAction(action){
    return showModal('历史速率保护怎样作决定',`<p class="explain">每条线路在当前时刻回看最近 60 分钟的已到箱量，按每分钟速率外推到该批货截止时刻。冷启动期按实际已观察分钟数计算。</p><p class="explain">若预计本园区或邻园可以自然装满，就继续等。其余候选还需满足费用条件：拼车费用小于两地当前货物预测直发分摊费用之和的 90%。预测分摊费用按当前箱量 ÷ 预测直发装载量 × 单趟直发价计算。</p><p class="hint">装载只预留首发时已经进入月台的货。预测用于筛选候选，逐车明细包含实际可用货物。</p><p class="explain">本档记录 ${fmt(f?.calls||0)} 次预测调用，可完整评估 ${fmt(f?.evaluated||0)} 次，月末观察窗不完整排除 ${fmt(f?.censored||0)} 次。WMAPE 按调用记录计算。</p><p class="explain">${esc(d.meta.parameterSelection)}</p>`);
  }
  if(action==='bound'){
-   return showModal('宽松成本下界',`<p class="explain">每类货使用该类允许的最大车容量，将一趟车的线路费用按满载箱数分摊。每箱从原出发地到目的地至少承担“最便宜合法路径费用 ÷ 最大车容量”。全体箱子相加得到 ${wan(d.meta.fractionalLowerBound)} 万元。</p><p class="explain">这放松了货物的时效、实际到货顺序和整车数量离散约束。因此提供成本下界及节省的理论上限；实际可实现空间需要逐车方案验证。</p><p class="hint">事后配对是通过时效与容量检查的一组可行车次。这里的下界来自更宽松的数学假设，两者分别用于展示已找到的机会与剩余研究边界。</p>`);
+   const b=simState.bounds,r=b.runs.find(x=>x.dt===simState.dt);
+   return showModal('优化上限的计算依据',`<p class="explain">先从每批货的到货时间和截止时间，求出各起点至少需要多少辆车；再按路线剩余耗时，限制一辆车能合装多少批不同时间到达的货。路径允许多站集货，覆盖线路表中的全部园区，不固定原直发装箱清单。</p><p class="explain">对每个目的地与货类求一组费用分摊权重，使任意合法路径上分摊的费用都不超过实际运费。全月必需费用相加，得到 ${wan(r.costLowerBound)} 万元的成本下界。节省上限 = 1 − 成本下界 ÷ 同档全部直发成本。</p><p class="explain">原来的 ${wan(b.meta.oldFractionalLowerBound)} 万元下界忽略时间窗。当前 ${r.dt} 分钟档的上限从 ${boundPercent(1-b.meta.oldFractionalLowerBound/r.baselineCost)} 收紧到 ${boundPercent(r.savingsUpperRate)}。</p><h3>还放宽了哪些条件</h3><ul>${b.meta.relaxations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="hint">独立程序用整数算术穷举检查 ${fmt(b.meta.walks)} 条路径，并核对 ${b.meta.groups} 个分组。数学证书校验与官方逐车校验分开：这里没有生成可执行车次，不能把上限作为方案收益。</p><a class="btn" href="api/bounds/certificate" download="freightwise-bound-certificates.json">下载计算证书</a> <a class="textbtn" href="https://github.com/ChenJiangxi/freightwise/blob/main/docs/optimization-bound.md" target="_blank" rel="noopener">完整推导与复算命令</a>`);
  }
  if(action==='validation'){
    return showModal('仿真校验记录',`<p class="explain">官方工具按原始箱数守恒、线路、容量、货类、到货可用时间和逐箱截止时间重算成本。</p><div class="metricrows">${Object.keys(d.validation).map(p=>`<div><span>${d.policies[p].name}</span><b>${d.validation[p].filter(r=>r.passed).length}/9 档通过</b></div>`).join('')}</div><p class="explain">滚动校准策略在 ${d.truncation.cut} 截断，比较窗口余量为 0 分钟。共核对 ${fmt(d.truncation.comparedTrips)} 趟，${d.truncation.passed?'九档结果一致':'检查尚未完成'}。该检查覆盖此截断点，信息边界同时依赖代码审阅。</p><p class="hint">结果下载文件中保留分配明细 SHA-256 和官方校验程序 SHA-256。逐车分配可用仓库 run.py 重跑生成。</p>`);
  }
 }
 document.addEventListener('change',e=>{
- if(e.target.id==='simDt'){simState.dt=Number(e.target.value);render()}
+ if(e.target.id==='simDt')setSimulationDelta(Number(e.target.value));
  if(e.target.id==='simPolicy'){simState.policy=e.target.value;document.querySelector('#simBody').innerHTML=simulationContent()}
 });
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-sim],[data-sim-dt],[data-sim-group],[data-sim-policy-info]');if(!el)return;
  if(el.dataset.sim)return simulationAction(el.dataset.sim);
- if(el.dataset.simDt){simState.dt=Number(el.dataset.simDt);render();return}
+ if(el.dataset.simDt){setSimulationDelta(Number(el.dataset.simDt));return}
  if(el.dataset.simGroup)return simulationGroup(el.dataset.simGroup);
  if(el.dataset.simPolicyInfo){const p=simState.data.policies[el.dataset.simPolicyInfo];showModal(p.name,tag(p.information)+`<p class="explain">${p.description}</p>`)}
 });
 document.addEventListener('keydown',e=>{
  const el=e.target.closest('[data-sim-dt]');
- if(el&&['Enter',' '].includes(e.key)){e.preventDefault();simState.dt=Number(el.dataset.simDt);render()}
+ if(el&&['Enter',' '].includes(e.key)){e.preventDefault();setSimulationDelta(Number(el.dataset.simDt))}
 });
 

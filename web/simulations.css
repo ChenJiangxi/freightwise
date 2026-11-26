@@ -28,6 +28,17 @@
 .sim-boundaries small{display:block;color:#566b53;font-size:12px}
 .sim-boundaries strong{font-size:22px;line-height:1.8;color:#2c5c41}
 .sim-boundaries p{font-size:13px;color:#62745a;margin:5px 0}
+.bound-range-heading,.bound-range-row{display:grid;grid-template-columns:80px 140px minmax(80px,1fr) 105px;gap:14px;align-items:center}
+.bound-range-heading{font-size:13px;color:#536459;margin-top:24px;padding:9px 12px;border-bottom:1px solid #d6e1d8}
+.bound-range-row{width:100%;border:0;background:transparent;text-align:left;font:inherit;font-size:14px;padding:12px;border-bottom:1px solid #e6ece7;cursor:pointer;color:#304a3d}
+.bound-range-row:hover,.bound-range-row.selected{background:#edf5ef}
+.bound-range-row:focus-visible{outline:2px solid #16846c;outline-offset:2px}
+.bound-range-row b{font-variant-numeric:tabular-nums;color:#16846c}.bound-range-row strong{font-variant-numeric:tabular-nums;color:#80551c}
+.bound-track{display:block;position:relative;height:22px;background:linear-gradient(#dae3dd,#dae3dd) center/100% 1px no-repeat}
+.bound-track i{position:absolute;top:5px;height:12px;background:repeating-linear-gradient(135deg,#e8d4b4,#e8d4b4 4px,#f7eddf 4px,#f7eddf 8px)}
+.bound-track em{position:absolute;width:10px;height:10px;top:6px;transform:translateX(-50%);border-radius:50%;background:#16846c}
+.bound-track em.upper{height:20px;width:3px;top:1px;border-radius:0;background:#96651f}
+@media(max-width:600px){.bound-range-heading,.bound-range-row{grid-template-columns:60px 78px minmax(45px,1fr) 86px;gap:7px;padding-left:4px;padding-right:4px;font-size:12px}.bound-range-heading span:nth-child(3){font-size:11px}.bound-range-heading span:nth-child(2){font-size:11px}}
 .sim-foot{font-size:12px;color:#65745d;margin:16px 0}
 @media(max-width:1100px){.sim-duo{grid-template-columns:1fr}.sim-gates>div{grid-template-columns:180px 1fr 64px}}
 @media(max-width:780px){.sim-boundaries{grid-template-columns:1fr;gap:10px}.sim-duo{gap:0}.sim-curve{height:175px}.forecast-value strong{font-size:30px}.sim-gates>div{grid-template-columns:154px 1fr 54px;gap:7px;font-size:11px}.sim-gates strong{font-size:12px}.sim-verification{font-size:11px}.sim-verification>span{align-items:flex-start}}
