@@ -49,20 +49,71 @@ function diagnosticContent(r){
  return `<div class="diagnostic-scope">当前查询为 ${r.start} 至 ${r.end} 发出的直发车 · ${r.cargo==='all'?'全部货类':cls[r.cargo]} · ΔT = ${r.dt} 分钟</div>
  <section class="kpis">${kpi('不足半载运费',wan(s.low_cost),'万元',`占该范围总运费 <b>${pct(s.low_cost,s.cost)}</b>`,'cost','orange')}${kpi('每千箱运费',costs,'元',`发运 ${wan(s.boxes)} 万箱 · 运费 ${wan(s.cost)} 万元`,'box')}${kpi('平均实际等待',s.waitMean===null?'—':s.waitMean.toFixed(2),'分钟','按箱数加权，计入满载提前出发的车','clock','blue')}${kpi('95% 的箱子等待不超过',s.waitP95??'—','分钟',`上限 ${r.dt} 分钟 · 覆盖 ${fmt(s.trips)} 趟`,'truck','sage')}</section>
  <section class="insights evidence-findings">${explanatory.map(([title,body,cta,key],i)=>`<button class="card finding" data-diag="${key}"><span class="insicon ${i===0?'orange':''}">${icon(['pie','lanes','scan'][i],true)}</span><h3>${title}</h3><p>${body}</p><span class="flink">${cta}</span></button>`).join('')}</section>
- <section class="panel evidence-section"><div class="phead"><div><h2>低装载成本发生在什么时候</h2><p class="sub">每格是一个发车小时，点击查看准确时间和车次证据</p></div><div class="segment"><button class="${insightState.metric==='low_cost'?'on':''}" data-heat="low_cost">运费</button><button class="${insightState.metric==='rate'?'on':''}" data-heat="rate">成本占比</button></div></div><p class="heat-summary">${busyHour?'所选日期累计低装载运费最多的小时为 '+String(busyHour.hour).padStart(2,'0')+':00—'+String(busyHour.hour+1).padStart(2,'0')+':00，共 '+wan(busyHour.low_cost)+' 万元，占该小时全部运费的 '+pct(busyHour.low_cost,busyHour.cost)+'。':''}</p><div id="timeHeatmap">${heatmap(r)}</div><p class="chartfoot">${icon('info',true)}空白为该时段无发车；低装载定义为不足半载。逐车证据当前覆盖 60 分钟档。</p></section>
+ <section class="panel evidence-section"><div class="phead"><div><h2>低装载成本发生在什么时候</h2><p class="sub">每格是一个发车小时，点击查看准确时间和车次证据</p></div><div class="segment"><button class="${insightState.metric==='low_cost'?'on':''}" data-heat="low_cost">运费</button><button class="${insightState.metric==='rate'?'on':''}" data-heat="rate">成本占比</button></div></div><p class="heat-summary">${busyHour?'所选日期累计低装载运费最多的小时为 '+String(busyHour.hour).padStart(2,'0')+':00—'+String(busyHour.hour+1).padStart(2,'0')+':00，共 '+wan(busyHour.low_cost)+' 万元，占该小时全部运费的 '+pct(busyHour.low_cost,busyHour.cost)+'。':''}</p><div id="timeHeatmap">${heatmap(r)}</div><p class="chartfoot">${icon('info',true)}“—”为该时段无发车；低装载定义为不足半载。逐车证据当前覆盖 60 分钟档。</p></section>
  <section class="panel evidence-section" id="concentration"><div class="phead"><div><h2>集中度与持续性</h2><p class="sub">按不足半载运费降序 · 发车日含所选范围内的跨月结清日</p></div>${tag('前 12 组','gray')}</div><div class="tablewrap"><table class="datat"><thead><tr><th>线路 / 货类</th><th>不足半载车</th><th>不足半载运费</th><th>累计占比</th><th>低装载过半日 / 发车日</th><th>证据</th></tr></thead><tbody>${concentrationRows(r)}</tbody></table></div></section>
  <div class="diagnostic-duo"><section class="panel evidence-section" id="stability"><div class="phead"><div><h2>固定线路结构后的四周变化</h2><p class="sub">${r.stability.start} 至 ${r.stability.end} · ${r.dt} 分钟档</p></div><button class="textbtn" data-diag="standardizeInfo">计算口径</button></div>${stabilityTable(r)}<p class="chartfoot">可比线路×货类 ${r.stability.groups} 组，覆盖首周 ${pct(r.stability.firstWeekCoverage,1)} 的箱量。</p></section>
  <section class="panel evidence-section"><div class="phead"><div><h2>再多等 20 分钟，代价是多少</h2><p class="sub">完整 8 月输入及月底结清 · 与日期筛选独立</p></div></div>${from&&to?`<div class="tradeoff-main"><b>${from.dt}<em>→</em>${to.dt}<small>分钟上限</small></b><span>同一批货直发少花 <strong>${wan(delta)} 万元</strong></span></div><div class="detailgrid"><div><span>每箱平均多等</span><strong>${(to.waitMean-from.waitMean).toFixed(2)} 分钟</strong></div><div><span>95% 箱子的等待门槛</span><strong>${from.waitP95} → ${to.waitP95} 分钟</strong></div></div>`:''}<button class="textbtn" data-diag="tradeoffTable">查看全部九档</button><p class="explain">这笔节省来自放宽等待上限。是否接受延迟，需要补货与拣货各自的业务时效要求。</p></section></div>
  <section class="panel evidence-section"><div class="phead"><div><h2>事后等货诊断</h2><p class="sub">60 分钟档 · 当前日期和货类 · 已剔除观察窗不完整的车次</p></div></div>${waitingEvidence(r)}<p class="explain">在每趟发出后，再观察同线同类 20 分钟的到货能否补满。该诊断使用未来到货，不能当作当时调度可知的信息；相邻观察窗可能重叠。</p></section>
  <section class="panel evidence-section"><h2>时间边界与尚待验证的分析</h2><p class="hint">${r.dt} 分钟档的完整输入中，${spill.trips} 趟、${fmt(spill.boxes)} 箱在 9 月 1 日结清，成本 ${fmt(spill.cost)} 元。仅筛 8 月内发车时会排除这些车次。</p><div class="gap-grid"><div><b>上游完工能提前预报多少货</b><p>需按园区、货类检验时滞，并在留出日期比较预测误差。当前分析还未使用上游信号预测到货。</p></div><div><b>全网在线策略能省多少</b><p>需将预测接入发车决策，在九档输出逐车方案。现有跨园配对是事后机会，在线策略只有两线局部回放。</p></div><div><b>等待增加的业务代价</b><p>已计算按箱等待分布，库存缺货、下游作业截止和现场装卸时长需要业务补充。</p></div><div><b>放宽车型与混装约束</b><p>新车型价格、容量和现场混装规则尚未提供，收益需在这些参数确定后测算。</p></div></div></section>`;
 }
-function heatmap(r){
- const dates=[];let day=new Date(r.start+'T00:00:00Z'),last=new Date(r.end+'T00:00:00Z');
- while(day<=last){dates.push(day.toISOString().slice(0,10));day.setUTCDate(day.getUTCDate()+1)}
- const entries=new Map(r.hourly.map(h=>[h.day+'-'+h.hour,h]));
- const val=h=>insightState.metric==='rate'?(h.cost?h.low_cost/h.cost:0):h.low_cost;
- const max=Math.max(1e-9,...r.hourly.map(val));
- return `<div class="heat-scroll"><div class="heat-grid"><div></div>${Array.from({length:24},(_,i)=>`<span class="heat-hour">${String(i).padStart(2,'0')}</span>`).join('')}${dates.map(date=>`<span class="heat-date">${date.slice(5)}</span>${Array.from({length:24},(_,hour)=>{const h=entries.get(date+'-'+hour);const n=h?val(h):0;return `<button class="heat-cell" data-cell="${date},${hour}" ${h?'':'disabled'} style="--intensity:${h ? .13 + .87*n/max : 0}" title="${date} ${hour}:00 · ${h?fmt(h.low_cost)+' 元；占 '+pct(h.low_cost,h.cost):'无发车'}" aria-label="${date} ${hour}:00，${h?fmt(h.low_cost)+' 元不足半载运费':'无发车'}"></button>`}).join('')}`).join('')}</div></div><div class="heat-legend"><span>低</span><i></i><span>高 · ${insightState.metric==='rate'?'不足半载运费 / 总运费':'不足半载运费'}</span></div>`;
+function heatScale(result) {
+ const isRate=insightState.metric==='rate';
+ const value=item=>isRate ? (item.cost ? item.low_cost/item.cost : 0) : item.low_cost;
+ const maximum=Math.max(0,...result.hourly.map(value));
+ let step=.2;
+ if(!isRate) {
+   const target=Math.max(1,maximum/6);
+   const magnitude=10**Math.floor(Math.log10(target));
+   const factor=[1,2,2.5,5,10].find(n=>n*magnitude>=target);
+   step=factor*magnitude;
+ }
+ const palette=isRate
+   ? ['#fff7bc','#fec44f','#fe9929','#d95f0e','#8c2d04']
+   : ['#fff7bc','#fee391','#fec44f','#fe9929','#d95f0e','#8c2d04'];
+ const level=n=>Math.min(palette.length-1,Math.floor(n/step));
+ const rangeValue=n=>isRate ? Math.round(n*100)+'%' : fmt(n/1000);
+ return {
+   isRate,value,palette,step,level,
+   cellValue:n=>isRate ? Math.round(n*100)+'%' : (n/1000).toFixed(n>0&&n<1000?2:1),
+   legend:index=>rangeValue(index*step)+'–'+rangeValue((index+1)*step),
+   title:isRate?'不足半载运费占比':'不足半载运费 / 千元'
+ };
+}
+function heatmap(result) {
+ const scale=heatScale(result);
+ const dates=[];
+ let date=new Date(result.start+'T00:00:00Z');
+ const last=new Date(result.end+'T00:00:00Z');
+ while(date<=last) {
+   dates.push(date.toISOString().slice(0,10));
+   date.setUTCDate(date.getUTCDate()+1);
+ }
+ const entries=new Map(result.hourly.map(item=>[item.day+'-'+item.hour,item]));
+ const hourLabel=hour=>String(hour).padStart(2,'0')+':00';
+ const rank=[...result.hourly].sort((a,b)=>scale.value(b)-scale.value(a)||b.low_cost-a.low_cost).slice(0,5);
+ const tableRows=dates.map(day=>{
+   const cells=Array.from({length:24},(_,hour)=>{
+     const item=entries.get(day+'-'+hour);
+     const value=item?scale.value(item):0;
+     const level=scale.level(value);
+     const ink=level===scale.palette.length-1?'#ffffff':'#1e1308';
+     const description=item
+       ? `不足半载运费 ${fmt(item.low_cost)} 元，占该小时运费 ${pct(item.low_cost,item.cost)}，共 ${fmt(item.trips)} 趟车`
+       : '无发车记录';
+     return `<button class="heat-cell" data-cell="${day},${hour}" ${item?'':'disabled'} style="--cell-color:${scale.palette[level]};--cell-ink:${ink}" title="${day} ${hourLabel(hour)} · ${description}" aria-label="${day} ${hourLabel(hour)}，${description}">${item?scale.cellValue(value):'—'}</button>`;
+   }).join('');
+   return `<span class="heat-date">${day.slice(5)}</span>${cells}`;
+ }).join('');
+ const ranges=scale.palette.map((color,index)=>`<span><i style="background:${color}"></i>${scale.legend(index)}</span>`).join('');
+ const rankedHours=rank.map(item=>{
+   const key=item.day+','+item.hour;
+   const value=scale.value(item);
+   return `<button class="heat-rank-row" data-cell="${key}"><span>${item.day.slice(5)} <b>${hourLabel(item.hour)}—${hourLabel(item.hour+1)}</b></span><strong>${scale.isRate?pct(item.low_cost,item.cost):'¥'+fmt(item.low_cost)}</strong><small>${fmt(item.trips)} 趟 · 不足半载运费占比 ${pct(item.low_cost,item.cost)}</small></button>`;
+ }).join('');
+ return `<div class="heat-scale"><strong>${scale.title}</strong><div class="heat-swatches">${ranges}<span><i class="no-trips"></i>无发车</span></div></div>
+ <div class="heat-layout"><div class="heat-scroll"><div class="heat-grid"><div></div>${Array.from({length:24},(_,hour)=>`<span class="heat-hour">${String(hour).padStart(2,'0')}</span>`).join('')}${tableRows}</div></div>
+ <div class="heat-rank"><h3>${scale.isRate?'占比最高的 5 个时段':'费用最高的 5 个时段'}</h3><p>按当前日期与货类筛选</p>${rankedHours||'<p>所选范围无发车。</p>'}</div></div>
+ <p class="heat-reading">${scale.isRate?'格内显示百分比，分档固定为每 20 个百分点。':'格内显示千元，图例为当前筛选下的金额档位。跨范围比较请核对金额和图例。'} 点击格子或时段排名可查看证据。可节省金额需要排车对照验证。</p>`;
 }
 function concentrationRows(r){
  let cumulative=0;
