@@ -20,6 +20,10 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, path, params):
+    if path in ('/api/simulations','/api/structure'):
+        snapshot=ROOT/('data/simulations.json' if path=='/api/simulations' else 'data/flow-analysis.json')
+        if not snapshot.is_file():raise KeyError('仿真结果尚未生成')
+        return json.loads(snapshot.read_text())
     if path in ('/api/analysis','/api/sources'):
         return json.loads(db.execute('SELECT body FROM payload WHERE name=?',(path.rsplit('/',1)[1],)).fetchone()[0])
     if path=='/api/basemap':

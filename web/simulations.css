@@ -1,0 +1,33 @@
+.sim-verification{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 17px;flex-wrap:wrap;font-size:12px;color:#52715e}
+.sim-verification>span{display:flex;gap:7px;align-items:center}
+.sim-section{margin-top:17px}
+.sim-table td:first-child{min-width:146px}
+.sim-table td{font-variant-numeric:tabular-nums}
+.sim-table .sim-highlight{background:#edf6ef}
+.sim-gain{color:#147c5b;font-weight:600}
+.sim-loss{color:#a04c29;font-weight:600}
+.sim-duo{display:grid;grid-template-columns:1.15fr 1fr;gap:17px}
+.sim-legend{display:flex;align-items:center;gap:17px;color:#627260;font-size:12px;margin-top:17px}
+.sim-legend span{display:flex;align-items:center;gap:6px}
+.sim-legend i{display:block;width:19px;height:3px;background:#16846c}
+.sim-legend span+span i{background:#d18c3a}
+.sim-curve{display:block;width:100%;height:205px;margin-top:9px}
+.sim-curve text{font:11px Inter,Arial,sans-serif;fill:#637666}
+.sim-curve g[role=button]{cursor:pointer}
+.forecast-value{display:flex;flex-direction:column;gap:6px;margin:22px 0 15px}
+.forecast-value>span{font-size:13px;color:#557060}
+.forecast-value strong{font:650 35px Inter,Arial,sans-serif;letter-spacing:-.04em;color:#255f47}
+.forecast-value small{font:500 13px system-ui;letter-spacing:0;margin-left:7px}
+.sim-gates{margin:15px 0}
+.sim-gates>div{display:grid;grid-template-columns:180px 1fr 64px;gap:10px;align-items:center;font-size:12px;margin:9px 0}
+.sim-gates i{display:block;background:#e6eee6;border-radius:3px;height:6px}
+.sim-gates b{display:block;background:#6f9c7a;border-radius:inherit;height:100%}
+.sim-gates strong{text-align:right;font:600 13px Inter,Arial,sans-serif}
+.sim-boundaries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:17px}
+.sim-boundaries>div{background:#f3f7ef;border:1px solid #e2e9dd;padding:15px;border-radius:8px}
+.sim-boundaries small{display:block;color:#566b53;font-size:12px}
+.sim-boundaries strong{font-size:22px;line-height:1.8;color:#2c5c41}
+.sim-boundaries p{font-size:13px;color:#62745a;margin:5px 0}
+.sim-foot{font-size:12px;color:#65745d;margin:16px 0}
+@media(max-width:1100px){.sim-duo{grid-template-columns:1fr}.sim-gates>div{grid-template-columns:180px 1fr 64px}}
+@media(max-width:780px){.sim-boundaries{grid-template-columns:1fr;gap:10px}.sim-duo{gap:0}.sim-curve{height:175px}.forecast-value strong{font-size:30px}.sim-gates>div{grid-template-columns:154px 1fr 54px;gap:7px;font-size:11px}.sim-gates strong{font-size:12px}.sim-verification{font-size:11px}.sim-verification>span{align-items:flex-start}}

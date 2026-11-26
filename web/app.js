@@ -1,7 +1,7 @@
 const data = window.DIAG_DATA;
 const main = document.querySelector('#main');
 const modal = document.querySelector('#modal');
-const labels = {network:'园区路网',overview:'成本诊断',insights:'痛点证据',lanes:'线路明细',replay:'车次复盘',sources:'数据溯源'};
+const labels = {network:'园区路网',overview:'成本诊断',structure:'货流结构',insights:'痛点证据',simulations:'仿真对照',lanes:'线路明细',replay:'车次复盘',sources:'数据溯源'};
 const cls = {repl:'补货',non:'非 RBC 拣货',rbc:'RBC 拣货'};
 const bands = ['不足 25%','25%–50%','50%–80%','80%–不足满载'];
 const colors = ['#08695d','#36a78b','#99d2b6','#edb46b'];
@@ -21,7 +21,7 @@ const now = () => data.deltas[state.dt];
 const pageName = () => Object.hasOwn(labels,location.hash.slice(1))?location.hash.slice(1):'network';
 function chrome(){
   const p=pageName();
-  document.querySelector('#sidebar').innerHTML=`<div class="brand"><span class="brand-logo"><svg aria-hidden="true"><use href="#i-brand"/></svg></span><div><strong>Freightwise</strong><small>园区间货运分析</small></div></div><div class="navlabel">分析工作区</div><nav class="nav" aria-label="主导航">${Object.entries(labels).map(([k,v],i)=>`<a href="#${k}" class="${p===k?'active':''}" ${p===k?'aria-current="page"':''}>${icon(['lanes','pie','scan','grid','replay','db'][i])}${v}</a>`).join('')}</nav><div class="sidefoot"><div class="sourcebox"><b>${icon('db',true)}8 月转运数据集</b><small>21 个园区 · 158 条线路</small></div><button class="sidehelp" data-do="goSources">${icon('note',true)}数据与口径</button></div>`;
+  document.querySelector('#sidebar').innerHTML=`<div class="brand"><span class="brand-logo"><svg aria-hidden="true"><use href="#i-brand"/></svg></span><div><strong>Freightwise</strong><small>园区间货运分析</small></div></div><div class="navlabel">分析工作区</div><nav class="nav" aria-label="主导航">${Object.entries(labels).map(([k,v],i)=>`<a href="#${k}" class="${p===k?'active':''}" ${p===k?'aria-current="page"':''}>${icon(['lanes','pie','box','scan','truck','grid','replay','db'][i])}${v}</a>`).join('')}</nav><div class="sidefoot"><div class="sourcebox"><b>${icon('db',true)}8 月转运数据集</b><small>21 个园区 · 158 条线路</small></div><button class="sidehelp" data-do="goSources">${icon('note',true)}数据与口径</button></div>`;
   document.querySelector('#bar').innerHTML=`<div class="bread"><button class="iconbtn mobile" aria-label="打开导航" data-do="menu">${icon('menu')}</button>业务分析 ${icon('next',true)} <strong>${labels[p]}</strong></div><div class="barend"><span class="status">历史数据回放</span><span class="sep"></span><span class="inline headerdate">${icon('cal',true)}2026 年 8 月</span></div>`;
 }
 function heading(title,subtitle,controls=''){
@@ -120,7 +120,7 @@ function exportCsv(){
  const blob=new Blob(['\uFEFF',lines.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`线路诊断_等待${state.dt}分钟.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-function render(){chrome();const p=pageName();main.innerHTML=p==='network'?networkPage():p==='insights'?insightsPage():p==='sources'?sourcesPage():p==='overview'?overview():p==='lanes'?lanes():replay();if(p==='network')paintNetwork();if(p==='insights')loadDiagnosis();document.title=labels[p]+' · Freightwise'}
+function render(){chrome();const p=pageName();main.innerHTML=p==='network'?networkPage():p==='structure'?structurePage():p==='insights'?insightsPage():p==='simulations'?simulationsPage():p==='sources'?sourcesPage():p==='overview'?overview():p==='lanes'?lanes():replay();if(p==='network')paintNetwork();if(p==='structure')loadStructure();if(p==='insights')loadDiagnosis();if(p==='simulations')loadSimulations();document.title=labels[p]+' · Freightwise'}
 function changeDt(v){if(!deltas.includes(v))return;state.dt=v;state.page=0;render()}
 document.addEventListener('click',event=>{
  const el=event.target.closest('button,a,[data-dt]');if(!el)return;

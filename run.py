@@ -1,0 +1,52 @@
+"""Competition entry point: causal dispatch, nine allocations and forecast audit files."""
+import argparse
+import csv
+import json
+from pathlib import Path
+from simulation.calibration import make_calibration
+from simulation.engine import Dataset, Recorder, baseline_trips, run_online
+
+
+def baseline(dataset,dt):
+    recorder=Recorder(dataset,dt,'baseline')
+    for trip in baseline_trips(dataset,dt):recorder.emit(trip)
+    return recorder.finish()
+
+
+def run(test,out,policy,deltas,margin):
+    dataset=Dataset(test)
+    out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    results=[]
+    for dt in deltas:
+        direct=baseline(dataset,dt)
+        if dt==0:
+            candidate={**direct,'policy':policy}
+        else:
+            calibration=make_calibration(dataset,dt) if policy=='adaptive' else None
+            candidate=run_online(dataset,dt,policy,Recorder(dataset,dt,policy,out),margin,calibration)
+        results.extend((direct,candidate))
+        print(f'dt={dt} baseline={direct["cost"]:,} {policy}={candidate["cost"]:,}',flush=True)
+    with (out/'summary.csv').open('w',newline='',encoding='utf-8') as file:
+        writer=csv.DictWriter(file,fieldnames=['delta_t','scheme','total_cost','trips','avg_load_rate','tail_trips','wmape'])
+        writer.writeheader()
+        for r in results:
+            writer.writerow(dict(delta_t=r['dt'],scheme='no_pool' if r['policy']=='baseline' else 'pool',
+                                 total_cost=r['cost'],trips=r['trips'],avg_load_rate=r['avgLoad'],
+                                 tail_trips=r['tails'],wmape=r.get('forecast',{}).get('wmape','')))
+    (out/'run_results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--test',required=True,type=Path)
+    parser.add_argument('--out',required=True,type=Path)
+    parser.add_argument('--policy',choices=['current','buffered','guarded','adaptive'],default='adaptive')
+    parser.add_argument('--margin',type=float,help='Fixed buffer for guarded/buffered; default 0.10. Adaptive selects its buffer from past weeks.')
+    parser.add_argument('--deltas',type=int,nargs='+',default=list(range(0,181,20)))
+    args=parser.parse_args()
+    if any(v not in range(0,181,20) for v in args.deltas):parser.error('deltas must be 0,20,...,180')
+    if args.margin is not None and args.policy not in ('guarded','buffered'):
+        parser.error('--margin applies to guarded or buffered; adaptive calibrates from prior weeks')
+    margin=.10 if args.margin is None else args.margin
+    if not 0<=margin<1:parser.error('margin must be in [0,1)')
+    run(args.test,args.out,args.policy,args.deltas,margin)

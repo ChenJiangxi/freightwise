@@ -25,6 +25,8 @@ docker run --rm -p 127.0.0.1:8000:8000 park-freight-center
 
 ## 可查的证据
 
+- 货流结构。参考随机优化技术稿的数据诊断方法，复算货类单箱成本、空余容量分摊、共同线路统一权重比较、扩容和小车临界报价；上游信号按时间留出验证下一 15 分钟的园区×货类总到货预测。
+- 仿真对照。完整月同输入比较全部直发、当前库存拼车、同规则关闭预测、固定门槛历史保护、滚动校准和事后配对。九档逐车可行性与截断检查状态均来自实际校验日志。
 - 园区路网。月台有货的 21 个园区、158 条有向线路。可按货类、等待档位、园区筛选，可选择展示全部线路。线宽可切换月台箱量、直发运费、不足半载运费。点击园区聚焦其进出线路，点击连线或列表查看有向线路详情。
 - 到货节奏。逐日、分小时的月台箱量来自 staging_time。图下可查看源文件、物理行号、箱数和货类样本。日、小时图统计的是月台到货，不能解读为车辆实际发运时刻。
 - 痛点证据。按模拟发车日期、货类和等待档位查看成本，点日×小时热力格可追查 60 分钟档的低装载车，包含首末箱到货、发车、标准抵达和原 CSV 首末行号。页面展示输入时间范围与数据库实际构建时间。
@@ -68,6 +70,8 @@ rebuild.py 重放两条线路并调用资料包的 check_allocation.py。build_d
 | GET /api/diagnosis?dt=60&cargo=all&from=2026-08-01&to=2026-09-01 | 按发车日期的低载成本、时段、集中度、等待分布和完整四周对照 |
 | GET /api/evidence?from=2026-08-01&to=2026-08-31&o=24&d=5&cargo=non | 60 分钟档不足半载车次，含准确时间与源记录引用；支持 hour 和 page |
 | GET /api/sources | 数据规模、文件位置和 SHA-256、坐标提供情况 |
+| GET /api/structure | PDF 参考分析的原始数据复算、容量反事实、预测验证与时间点样例 |
+| GET /api/simulations | 六种方案的九档结果、分组盈亏、逐车案例、消融与独立周回放、验证记录 |
 | GET /api/health | 数据库连通状态与园区数 |
 
 cargo 支持 all、repl、rbc、non。dt 支持 20 到 180 每 20 分钟一档。8000 端口可通过 --port 或 PORT 更换。
@@ -89,4 +93,60 @@ cargo 支持 all、repl、rbc、non。dt 支持 20 到 180 每 20 分钟一档�
 
 固定结构单位运费选取前四个完整七天区间都有货的线路×货类，以第一周箱量作固定权重，比较各周同组的运费/箱数。它用来观察货物流向占比变化以外的单位成本变化，不能解读为实际支出或因果证明。完整四周指标与日期筛选独立，仍响应货类及等待档位。
 
-尚待验证的部分在“痛点证据”末尾列出，包括上游预测、全网在线策略九档节约率、业务等待代价和新车型/混装约束。离线配对与局部模拟不构成这些工作的完成证明。
+“仿真对照”提供当前库存与历史速率规则的全网九档结果。后续研究包括上游预测、多站路线、新月份独立评估、业务等待代价和新车型/混装约束。
+
+## 仿真与可优化空间
+
+运行前安装 requirements-build.txt。解压 data/source/f2-source.zip 可使用 extract_data.py。提供仅含 transfer_detail/、route.xlsx、full_load.xlsx 的数据目录即可运行默认策略：
+
+```sh
+python run.py --test /path/to/kit/data --out /path/to/outputs
+```
+
+默认生成九档 alloc_pool_dt020.csv 至 alloc_pool_dt180.csv、实际调用预测档位的预测记录、20 行 summary.csv（含两种方案的 0 分钟统计）以及结果 JSON。--policy current / buffered / guarded / adaptive 切换规则，默认 adaptive；--margin 仅用于 guarded/buffered，默认 0.10；adaptive 通过过去一周校准选择缓冲。--deltas 可限制开发运行档位。0 分钟不产生分配文件。
+
+guarded 在当前已到库存之间选一站集货，按最近 60 分钟已到箱数速率预测；预测窗口截止于当前队列最早一箱的发车上限。预计可自然装满的队列被保护，其余候选必须比当前货物预测直发分摊费用至少便宜 10%。仅预留首发时已经到达两园区的货，不读取未来实际到货。预测对真值的误差在排车结束后计算。buffered 执行同一规则，但将预测箱数设为零，用于隔离预测影响。current 只要求当前合装可行且单趟有价差。
+
+整套实验与官方验证命令为：
+
+```sh
+python -m simulation.experiment --test /path/to/kit/data --reference /path/to/kit/reference/baseline_8月.csv --out /path/to/work/full
+python -m simulation.validate --test /path/to/kit/data --tools /path/to/kit/tools --out /path/to/work/full/guarded
+```
+
+对 current、buffered、guarded、adaptive、offline 五个目录分别运行同一个 validate 命令。完整实验及截断运行建议预留约 10 GB。simulation/common.py 和 simulation/reference.py 复用资料包公共读取函数与直发参考实现，仅调整本地导入路径。
+
+截断检查用官方 split_data.py 生成 cut-data（包括 _line_map.csv），再用 run.py 在 cut-data 重跑九档。当前网站结果使用截断时刻 2026-08-25 12:00，compare_truncated.py 的 --margin 为 0；九档共 859,986 趟首发车次一致。截断检查覆盖该时刻与被比较车次，不能替代代码的信息边界审阅。
+
+网站快照由 simulation.collect 生成。将 full/、weeks.json（位于 full/）、experiment.json（位于 full/）和 truncation.log 放在实验目录中，再运行：
+
+```sh
+python -m simulation.collect --work /path/to/work --test /path/to/kit/data --out data/simulations.json --verify-files
+```
+
+完整实验包含 45 份分配文件，网站使用 validation.json 逐份核对官方可行性校验状态。九档直发基准与官方参考成本、车次、尾车数、平均装载率逐档核对。数据快照中的 allocation SHA-256 对应真实分配 CSV；源数据指纹、模型参数、预测调用量和验证工具指纹都保留在 JSON 中。分组盈亏按目的园区与货类计算，避免对跨园车辆重复计费。
+
+10% 缓冲来自 60 分钟档的探索性试算，已使用 8 月资料。四个独立周回放每周清空初始月台并将尾货结清，展示时间稳定性。新月份的独立泛化仍待验证。方案只考察一站集货和已知库存预留，不代表全网最优。
+
+成本下界为每箱最短路径价格除以该货类最大容量后求和。它放松时效、整车离散性及容量差异，只提供宽松的理论参考。事后配对则保留原直发装箱清单、满足时效和容量，是一组可行构造；不应将其称为最优上限。
+
+
+默认 adaptive 首七天全部直发。每过七天，它仅取当时之前七天的输入，独立回放直发和 0%、10%、20% 三个保护门槛，选择这段历史成本最低的规则用于后续一周。校准记录含训练输入起止与生效时间，保存在每档结果 JSON 的 parameters.calibration 中。训练窗口内的尾货按期限结清；真实运行队列连续保留。规则选择、预测和实际装载均没有读取生效时点以后的实际货物。
+
+固定 10% 的 guarded 保留为探索性对照。buffered 将该固定规则的预测置零，隔离预测贡献。adaptive 的主结果使用严格按时间推进的规则选择，仍需要新月份检验迁移效果。四个独立周从空台开始的表格展示固定门槛策略的稳定性；滚动策略的时序选择另列“滚动校准每次用了哪些历史”。
+
+滚动策略截断日志保存为 adaptive-truncation.log；固定规则的原截断日志保存为 truncation.log。simulation.collect 同时读取两份记录，以滚动策略作为主截断结果。
+
+## 参考技术稿的货流与上游分析
+
+flow_analysis.py 复算货类成本、按空余容量比例分摊的费用、共同线路的统一权重对比，以及非 RBC 600→720 箱的容量反事实（67 起点保留 600）。300 箱车型只测算盈亏平衡报价，价格比例由页面假设输入。这些放宽参数的结果不计入现行约束仿真节约率。
+
+```sh
+python flow_analysis.py --test /path/to/kit/data --out data/flow-analysis.json
+```
+
+可选 --pdf /path/to/reference.pdf 只记录参考附件指纹，计算使用原始明细。网页注明参考报告正文第 4–10、17 页的方法。原稿中的随机场景、场景树和随机优化为拟开发方案。
+
+上游实验按起点园区×货类、15 分钟桶聚合。以前 21 天拟合日内均值和带 L2=10 的岭回归，后 10 天检验下一桶到货。基础模型使用月台残差的当前、前一桶、最近 4/8 桶均值；上游模型追加对应完工量残差特征。训练标签在训练截止前完全揭晓，预测在已完成桶结束后生成。按验证期目标箱量计算全体 WMAPE，并保存最后一天逐时点样例。
+
+相关性分析在训练期选正向 15–120 分钟的候选间隔，再在验证期复核去日内均值后的相关；相关间隔不对应逐批物理流转时间。两表没有共同货物 ID，上游缺目的园区。该预测实验尚未接入同一排车规则进行运费消融，当前仿真仍使用月台历史速率。
