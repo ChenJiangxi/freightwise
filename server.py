@@ -8,6 +8,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from diagnostics import diagnose, evidence
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
@@ -33,6 +34,10 @@ def handle_api(db, path, params):
     cargo = params.get('cargo',['all'])[0]
     if dt not in range(20,181,20) or cargo not in CARGO:
         raise ValueError('无效的等待档位或货类')
+    if path=='/api/diagnosis':
+        return diagnose(db,params,dt,cargo)
+    if path=='/api/evidence':
+        return evidence(db,params,cargo)
     clause = '' if cargo=='all' else ' AND cargo=?'
     cargo_params = [] if cargo=='all' else [cargo]
     if path=='/api/network':

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from coordinates import read_coordinates
+from build_diagnostics import populate_diagnostics
 
 
 def layout(routes, ids):
@@ -102,6 +103,10 @@ def build(args, db):
                         lanes=len(set((o,d) for o,d,c in raw_counts)),start=transfers.day.min(),end=transfers.day.max(),
                         geography=bool(coords),coordinateFile=args.coords.name if args.coords else None))
     assert db.execute('SELECT SUM(boxes), SUM(n) FROM traffic').fetchone()==(int(transfers.box_qty.sum()),len(transfers))
+    metadata=populate_diagnostics(db,transfers,*f.load_routes(base),f.load_capacity(base),official)
+    source=json.loads(db.execute("SELECT body FROM payload WHERE name='sources'").fetchone()[0])
+    source.update(metadata)
+    db.execute("UPDATE payload SET body=? WHERE name='sources'",(json.dumps(source,ensure_ascii=False,separators=(',',':')),))
     assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 
 

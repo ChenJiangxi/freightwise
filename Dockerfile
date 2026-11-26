@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY server.py /app/server.py
+COPY server.py diagnostics.py /app/
 COPY web/ /app/web/
 COPY data/center.sqlite3 /app/data/center.sqlite3
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 HOST=0.0.0.0
