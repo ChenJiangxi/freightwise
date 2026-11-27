@@ -18,6 +18,7 @@ body.replay-expanded.navopen #shade{z-index:50}
 .stage-setting>span{font-size:11px;color:#768982}
 .stage-setting select,.stage-setting input{font-size:13px;font-weight:550;background:transparent;border:0;padding:3px 0;min-height:28px;max-width:100%;outline-offset:1px;color:#284b42}
 .stage-setting input[type=date]{width:132px}
+.stage-setting input[type=time]{width:112px;min-width:0}
 .stage-expand{border:1px solid #dbe5df;border-radius:6px;height:38px;width:38px;display:grid;place-items:center;color:#57746a;flex-shrink:0}
 .stage-expand:hover{background:#f0f6f2}
 .stage-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:18px 26px 19px;gap:0;flex-shrink:0;background:#fbfcfb;border-bottom:1px solid #dce6e1}

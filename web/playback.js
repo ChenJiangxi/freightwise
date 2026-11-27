@@ -11,6 +11,7 @@ function playbackPage(){
  <header class="stage-header"><div class="stage-title"><button class="iconbtn mobile" aria-label="打开导航" data-do="menu">${icon('menu')}</button><div><div class="stage-eyebrow">FREIGHTWISE <span>/</span> TRANSPORT SIMULATION</div><h1>运输仿真<span>历史数据回放</span></h1></div></div>
  <div class="stage-settings"><label class="stage-setting"><span>回放场景</span><select id="replayPolicy" aria-label="回放场景">${replayOptions(Object.entries(replayPolicies),p.policy)}</select></label>
  <label class="stage-setting"><span>回放日期</span><input type="date" id="replayDay" aria-label="回放日期" value="${p.day}" min="2026-08-01" max="2026-09-01"></label>
+ <label class="stage-setting"><span>回放时间</span><input type="time" id="replayClockInput" aria-label="回放时分" value="${clockText(p.time)}" min="00:00" max="23:59" step="60" required></label>
  <label class="stage-setting"><span>时效档位</span><select id="replayDt" aria-label="回放时效档位">${replayOptions(deltas.map(n=>[n,n+' 分钟']),p.dt)}</select></label>
  <label class="stage-setting"><span>货物类型</span><select id="replayCargo" aria-label="回放货类">${replayOptions([['all','全部货类'],...Object.entries(cls)],p.cargo)}</select></label>
  <button class="stage-expand" data-play="fullscreen" aria-label="${p.expanded?'退出展开':'展开演示'}" title="${p.expanded?'退出展开':'展开演示'}" aria-pressed="${p.expanded}">${icon('scan')}</button></div></header>
@@ -25,7 +26,7 @@ function playbackPage(){
  <footer class="stage-timeline"><div class="stage-transport"><div class="stage-clock"><time id="playClock">${clockText(p.time)}</time><span id="playDate">${p.day}</span></div>
  <div class="stage-play-buttons"><button class="stage-step" data-play="back" aria-label="后退一分钟" title="后退一分钟">−1′</button><button class="stage-play" data-play="toggle" id="playToggle" disabled aria-label="播放仿真"><span class="play-glyph"></span><span id="playToggleText">播放</span></button><button class="stage-step" data-play="forward" aria-label="前进一分钟" title="前进一分钟">+1′</button><button class="stage-next" data-play="nextEvent" id="nextEvent" disabled>下一事件 ${icon('next',true)}</button></div>
  <label class="stage-speed"><span>播放速度</span><select id="replaySpeed" aria-label="播放速度">${replayOptions([1,5,10,30,60].map(n=>[n,n+' 分钟 / 秒']),p.speed)}</select></label><span class="stage-rule" id="playRule"></span></div>
- <div class="stage-scrubber"><div class="stage-activity" id="replayActivity" aria-hidden="true"></div><input id="replayTime" aria-label="回放时间" aria-valuetext="${clockText(p.time)}" type="range" min="0" max="1439" step="1" value="${Math.floor(p.time)}"><div id="journeyMarkers" class="stage-journey-markers"></div><div class="timeline-ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>
+ <div class="stage-scrubber"><div class="stage-activity" id="replayActivity" aria-hidden="true"></div><input id="replayTime" aria-label="拖动回放时间轴" aria-valuetext="${clockText(p.time)}" type="range" min="0" max="1439" step="1" value="${Math.floor(p.time)}"><div id="journeyMarkers" class="stage-journey-markers"></div><div class="timeline-ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>
  <div class="stage-bottom-note"><span id="playSource">输入记录 2026-08-01 — 08-31 · 按实际车次回放</span><span>柱高：每 15 分钟发车数 <button class="textbtn" data-play="method">回放说明</button></span></div></footer></section>`;
 }
 async function loadPlayback(){
@@ -131,6 +132,7 @@ function paintActivity(){const p=playbackState,counts=Array(96).fill(0);for(cons
 function paintPlayback(force=false){
  const p=playbackState;if(!p.data||p.data.dt!==p.dt||p.data.date!==p.day||pageName()!=='playback')return;applyTime();const totals=replayTotals();paintScene(totals);const minute=Math.floor(p.time);
  document.querySelector('#playClock').textContent=clockText(p.time);document.querySelector('#playDate').textContent=p.day;
+ const timeInput=document.querySelector('#replayClockInput');if(document.activeElement!==timeInput)timeInput.value=clockText(p.time);
  const slider=document.querySelector('#replayTime');slider.value=minute;slider.setAttribute('aria-valuetext',clockText(p.time));slider.style.setProperty('--progress',`${minute/1439*100}%`);
  document.querySelector('#playToggleText').textContent=p.playing?'暂停':'播放';document.querySelector('#playToggle').classList.toggle('playing',p.playing);document.querySelector('#playToggle').setAttribute('aria-label',p.playing?'暂停仿真':'播放仿真');
  const state=document.querySelector('#sceneState');state.textContent=p.playing?'回放中':minute===1439?'本日回放结束':'已暂停';state.classList.toggle('running',p.playing);
@@ -160,6 +162,10 @@ function tripInspector(t){
 }
 function paintJourneyMarkers(){const t=selectedTrip(),points=t?[[t[5],'出发'],...(t[2]!==-1?[[t[6],'装货']]:[]),[t[7],'送达']]:[];document.querySelector('#journeyMarkers').innerHTML=points.filter(([m])=>m>=0&&m<1440).map(([m,name])=>`<button style="left:${m/1439*100}%" data-replay-step="${m}" aria-label="跳转到${name} ${clockText(m)}" title="${name} ${clockText(m)}"></button>`).join('')}
 function seekPlayback(value){stopPlayback();playbackState.time=Math.max(0,Math.min(1439,Number(value)));paintPlayback(true)}
+function selectReplayClock(input){
+ if(!input.value||!input.validity.valid){input.reportValidity();return}
+ const [hour,minute]=input.value.split(':').map(Number);seekPlayback(hour*60+minute);
+}
 function jumpPlayback(minute){const p=playbackState,target=new Date(Date.parse(p.day+'T00:00:00Z')+minute*60000),day=target.toISOString().slice(0,10),value=target.getUTCHours()*60+target.getUTCMinutes();if(day===p.day)return seekPlayback(value);if(!p.index.dates.includes(day))return;p.day=day;p.time=value;render()}
 function playTick(now){const p=playbackState;if(!p.playing||pageName()!=='playback')return;const elapsed=Math.min(250,now-p.lastReal);p.lastReal=now;p.time=Math.min(1439,p.time+elapsed*p.speed/1000);if(now-p.lastPaint>=70){paintPlayback();p.lastPaint=now}if(p.time>=1439){stopPlayback();paintPlayback(true);return}p.frame=requestAnimationFrame(playTick)}
 function togglePlayback(){const p=playbackState;if(!p.data)return;if(p.playing){stopPlayback();paintPlayback(true)}else{if(p.time>=1439)seekPlayback(0);p.playing=true;p.lastReal=performance.now();p.frame=requestAnimationFrame(playTick);paintPlayback(true)}}
@@ -205,12 +211,15 @@ document.addEventListener('click',async event=>{
 document.addEventListener('change',event=>{
  const p=playbackState,{id,value}=event.target;
  if(id==='replayPolicy')setReplayPolicy(value);
+ if(id==='replayClockInput')selectReplayClock(event.target);
  if(id==='replayDt'){p.dt=+value;p.selected=null;p.park=null;render()}
  if(id==='replayDay'){if(!p.index?.dates.includes(value)){event.target.value=p.day;document.querySelector('#playStatus').textContent='请选择回放日期范围内的一天。';return}p.day=value;p.selected=null;p.park=null;if(value>p.index.inputEnd.slice(0,10))p.time=0;render()}
  if(id==='replayCargo'){stopPlayback();p.cargo=value;p.selected=null;p.park=null;if(p.data&&p.data.dt===p.dt&&p.data.date===p.day){paintActivity();paintPlayback(true)}}
  if(id==='replaySpeed')p.speed=+value;
 });
 document.addEventListener('input',event=>{if(event.target.id==='replayTime')seekPlayback(event.target.value)});
+document.addEventListener('focusin',event=>{if(event.target.id==='replayClockInput'){stopPlayback();paintPlayback(true)}});
+document.addEventListener('keydown',event=>{if(event.target.id==='replayClockInput'&&event.key==='Enter'){event.preventDefault();selectReplayClock(event.target);event.target.blur();paintPlayback(true)}});
 document.addEventListener('pointerdown',event=>{if(event.target.id!=='replayCanvas'||event.button!==0)return;playbackState.drag={x:event.clientX,y:event.clientY,viewX:playbackState.view.x,viewY:playbackState.view.y};playbackState.dragged=false;event.target.setPointerCapture(event.pointerId)});
 document.addEventListener('pointermove',event=>{
  if(event.target.id!=='replayCanvas')return;const p=playbackState,tooltip=document.querySelector('#mapTooltip');
