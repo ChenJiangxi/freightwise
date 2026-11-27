@@ -138,12 +138,15 @@ function exportCsv(){
 function render(){
  stopPlayback();
  const page=pageName();
+ document.body.classList.toggle('playback-layout',page==='playback');
+ if(page!=='playback'){playbackState.expanded=false;document.body.classList.remove('replay-expanded')}
  if(location.hash&&!Object.hasOwn(labels,location.hash.slice(1)))history.replaceState(null,'','#'+page);
  chrome();
+ if(page==='playback')for(const link of document.querySelectorAll('#sidebar nav a'))link.title=link.textContent.trim();
  const views={playback:playbackPage,simulations:simulationsPage,overview,network:networkPage,
    insights:insightsPage,structure:structurePage,upstream:structurePage,capacity:structurePage,
    directions:directionsPage,lanes,replay};
- main.innerHTML=sectionNavigation(page)+views[page]();
+ main.innerHTML=(page==='playback'?'':sectionNavigation(page))+views[page]();
  if(page==='playback')loadPlayback();
  if(page==='network')paintNetwork();
  if(['structure','upstream','capacity'].includes(page))loadStructure();

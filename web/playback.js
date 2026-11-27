@@ -1,282 +1,227 @@
 'use strict';
-const playbackState={index:null,data:null,dt:60,day:'2026-08-17',time:660,cargo:'all',speed:5,playing:false,
- request:0,frame:0,lastReal:0,lastPaint:0,lastMinute:-1,cache:new Map(),scenes:null,input:null,selected:null,autoFocus:true,focus:true,hits:{},events:[]};
-function stopPlayback(){
- playbackState.playing=false;
- if(playbackState.frame)cancelAnimationFrame(playbackState.frame);
- playbackState.frame=0;
-}
+const playbackState={index:null,data:null,dt:60,day:'2026-08-17',time:660,cargo:'all',policy:'baseline',speed:5,
+ playing:false,request:0,frame:0,lastReal:0,lastPaint:0,lastMinute:-1,cache:new Map(),scenes:null,input:null,
+ selected:null,park:null,hits:[],events:[],view:{scale:1,x:0,y:0},drag:null,dragged:false,expanded:false};
+const replayPolicies={baseline:'全部直发',adaptive:'滚动校准策略'};
+function stopPlayback(){playbackState.playing=false;if(playbackState.frame)cancelAnimationFrame(playbackState.frame);playbackState.frame=0}
+function replayOptions(items,value){return items.map(([k,v])=>`<option value="${k}" ${String(value)===String(k)?'selected':''}>${v}</option>`).join('')}
 function playbackPage(){
  const p=playbackState;
- return heading('仿真回放','同一批货、同一个时钟，查看直发与滚动策略如何等待、发车和集货。',
-  select('replayDt',deltas.map(n=>[n,`等待 ${n} 分钟`]),p.dt,'回放等待上限','clock')+
-  select('replayCargo',[['all','全部货类'],...Object.entries(cls)],p.cargo,'回放货类','box'))+
-  `<div class="play-controls"><label>回放日期 <input type="date" id="replayDay" value="${p.day}" min="2026-08-01" max="2026-09-01"></label><button class="btn primary" data-play="toggle" disabled id="playToggle">播放</button>
-  ${select('replaySpeed',[1,5,10,30,60].map(n=>[n,n+' 分钟/秒']),p.speed,'播放速度','clock')}
-  <button class="btn" data-play="nextPool" id="nextPool" disabled>定位一次拼车</button><label class="focus-toggle"><input type="checkbox" id="replayFocus" ${p.focus?'checked':''}>突出相关线路</label></div>
-  <div class="play-timeline"><div><strong id="playClock">${p.day} 11:00</strong><span id="playRule">正在读取逐车计划…</span></div><input id="replayTime" aria-label="回放分钟" type="range" min="0" max="1439" step="1" value="${p.time}"><div class="timeline-ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>
-  <div id="playStatus" role="status"></div>
-  <div class="replay-maps">${['baseline','adaptive'].map((policy,i)=>`<section class="panel replay-map-panel"><div class="phead"><h2>${i?'滚动校准策略':'全部直发'}</h2>${tag(i?'此前一周选规则':'官方基准',i?'':'gray')}</div><div class="scene-metrics" id="metrics-${policy}"></div><canvas id="canvas-${policy}" class="replay-canvas" aria-label="${i?'滚动策略':'直发基准'}车辆和园区库存回放"></canvas><div class="scene-legend"><span><i></i>直发车</span><span><i></i>集货车</span><span>每个移动标记代表一辆车</span></div></section>`).join('')}</div>
-  <div class="play-explanation"><span>时效拓扑示意 · 按标准在途时间显示进度 · 月台待装按所选货类汇总各目的地，含已预留货物</span><button class="textbtn" data-play="method">回放口径</button></div>
-  <div class="play-bottom"><section class="panel" id="playInspector"><h2>查看一辆车</h2><p class="explain">点击移动的车辆或最近事件，查看路线、装载与时间。</p></section><section class="panel"><div class="phead"><h2>最近事件</h2><a class="textbtn" href="#simulations">查看完整结果</a></div><div id="playEvents"></div></section></div>
-  <div class="month-comparison" id="monthComparison"></div>`;
+ return `<section class="simulation-stage ${p.expanded?'expanded':''}" id="simulationStage" aria-label="园区运输仿真">
+ <header class="stage-header"><div class="stage-title"><button class="iconbtn mobile" aria-label="打开导航" data-do="menu">${icon('menu')}</button><div><div class="stage-eyebrow">FREIGHTWISE <span>/</span> TRANSPORT SIMULATION</div><h1>运输仿真<span>历史数据回放</span></h1></div></div>
+ <div class="stage-settings"><label class="stage-setting"><span>回放场景</span><select id="replayPolicy" aria-label="回放场景">${replayOptions(Object.entries(replayPolicies),p.policy)}</select></label>
+ <label class="stage-setting"><span>回放日期</span><input type="date" id="replayDay" aria-label="回放日期" value="${p.day}" min="2026-08-01" max="2026-09-01"></label>
+ <label class="stage-setting"><span>时效档位</span><select id="replayDt" aria-label="回放时效档位">${replayOptions(deltas.map(n=>[n,n+' 分钟']),p.dt)}</select></label>
+ <label class="stage-setting"><span>货物类型</span><select id="replayCargo" aria-label="回放货类">${replayOptions([['all','全部货类'],...Object.entries(cls)],p.cargo)}</select></label>
+ <button class="stage-expand" data-play="fullscreen" aria-label="${p.expanded?'退出展开':'展开演示'}" title="${p.expanded?'退出展开':'展开演示'}" aria-pressed="${p.expanded}">${icon('scan')}</button></div></header>
+ <div id="playStatus" role="status" aria-live="polite"></div><div class="stage-stats" id="stageMetrics" aria-label="截至回放时刻的运输状态"><p class="stage-loading">正在读取逐车计划…</p></div>
+ <div class="stage-workspace"><div class="stage-map" id="stageMap"><canvas id="replayCanvas" aria-label="园区时效拓扑，移动标记代表在途车辆；可拖动平移，通过右侧园区和事件按钮查看明细"></canvas>
+ <div class="stage-map-caption"><span class="stage-state" id="sceneState">已暂停</span><span id="mapScope">全网运输</span></div>
+ <div class="stage-map-actions"><button data-play="nextPool" id="nextPool" disabled>查看集货场景 ${icon('next',true)}</button><button data-play="clear" id="clearSelection" hidden>取消选择 ${icon('x',true)}</button></div>
+ <div class="stage-map-tooltip" id="mapTooltip" hidden></div><div class="stage-map-help">点园区查看月台 · 点车辆查看旅程 · 拖动平移</div>
+ <div class="stage-map-tools"><button data-play="zoomIn" aria-label="放大地图">＋</button><button data-play="zoomOut" aria-label="缩小地图">−</button><button data-play="resetView" aria-label="复位地图">◎</button></div>
+ <div class="stage-map-key"><span><i class="direct"></i>直发车辆</span><span><i class="pool"></i>集货车辆</span><span>圆环大小表示月台库存</span><small>时效拓扑示意 · 非地理坐标</small></div></div>
+ <section class="stage-inspector" aria-label="仿真详情"><div class="stage-inspector-head"><span id="inspectorLabel">现场动态</span><button class="textbtn" data-play="clear" id="inspectorBack" hidden>返回动态</button></div><div id="playInspector" class="stage-inspector-content"><p class="stage-loading">正在还原月台与车辆…</p></div></section></div>
+ <footer class="stage-timeline"><div class="stage-transport"><div class="stage-clock"><time id="playClock">${clockText(p.time)}</time><span id="playDate">${p.day}</span></div>
+ <div class="stage-play-buttons"><button class="stage-step" data-play="back" aria-label="后退一分钟" title="后退一分钟">−1′</button><button class="stage-play" data-play="toggle" id="playToggle" disabled aria-label="播放仿真"><span class="play-glyph"></span><span id="playToggleText">播放</span></button><button class="stage-step" data-play="forward" aria-label="前进一分钟" title="前进一分钟">+1′</button><button class="stage-next" data-play="nextEvent" id="nextEvent" disabled>下一事件 ${icon('next',true)}</button></div>
+ <label class="stage-speed"><span>播放速度</span><select id="replaySpeed" aria-label="播放速度">${replayOptions([1,5,10,30,60].map(n=>[n,n+' 分钟 / 秒']),p.speed)}</select></label><span class="stage-rule" id="playRule"></span></div>
+ <div class="stage-scrubber"><div class="stage-activity" id="replayActivity" aria-hidden="true"></div><input id="replayTime" aria-label="回放时间" aria-valuetext="${clockText(p.time)}" type="range" min="0" max="1439" step="1" value="${Math.floor(p.time)}"><div id="journeyMarkers" class="stage-journey-markers"></div><div class="timeline-ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>
+ <div class="stage-bottom-note"><span id="playSource">输入记录 2026-08-01 — 08-31 · 按实际车次回放</span><span>柱高：每 15 分钟发车数 <button class="textbtn" data-play="method">回放说明</button></span></div></footer></section>`;
 }
 async function loadPlayback(){
  const p=playbackState,id=++p.request;
  try{
-   const read=async url=>{const response=await fetch(url);if(!response.ok)throw Error('回放数据读取失败');return response.json()};
-   if(!p.index)p.index=await read('api/replay/index');
-   if(!p.index.dates.includes(p.day))p.day=p.index.dates[0];
-   const key=p.dt+'-'+p.day;
-   let data=p.cache.get(key);
-   if(!data){data=await read('api/replay?dt='+p.dt+'&day='+p.day);p.cache.set(key,data);if(p.cache.size>4)p.cache.delete(p.cache.keys().next().value)}
-   if(id!==p.request||pageName()!=='playback')return;
-   p.data=data;
-   p.events=[];
-   for(const policy of ['baseline','adaptive']){
-     for(const trip of data[policy].trips){
-       const pooled=trip[2]!==-1;
-       if(trip[5]>=0&&trip[5]<1440)p.events.push({minute:trip[5],policy,trip,type:pooled?'集货发车':trip[8]===trip[10]?'满载直发':'到期直发'});
-       if(pooled&&trip[6]>=0&&trip[6]<1440)p.events.push({minute:trip[6],policy,trip,type:'途经装货'});
-       if(trip[7]>=0&&trip[7]<1440)p.events.push({minute:trip[7],policy,trip,type:'抵达目的地'});
-     }
-   }
-   p.events.sort((a,b)=>a.minute-b.minute||a.trip[0]-b.trip[0]);
-   if(p.selected&&!data[p.selected.policy].trips.some(t=>t[0]===p.selected.id))p.selected=null;
-   if(!p.selected){
-     const active=data.adaptive.trips.find(t=>t[2]!==-1&&t[5]<=p.time&&t[7]>p.time&&matchesCargo(t));
-     if(active)p.selected={policy:'adaptive',id:active[0]};
-     else if(p.autoFocus){
-       const choices=data.adaptive.trips.filter(t=>t[2]!==-1&&t[5]>=0&&t[5]<1440&&matchesCargo(t)).sort((a,b)=>a[5]-b[5]);
-       const choice=choices.find(t=>t[5]>=p.time)||choices[0];
-       if(choice){p.selected={policy:'adaptive',id:choice[0]};p.time=choice[5]}
-     }
-   }
-   p.autoFocus=false;
-   resetScene();
-   document.querySelector('#playToggle').disabled=false;
-   document.querySelector('#playStatus').textContent='';
-   document.querySelector('#replayDay').min=p.index.dates[0];
-   document.querySelector('#replayDay').max=p.index.dates.at(-1);
-   document.querySelector('.time-context').innerHTML='<span>'+icon('clock',true)+'输入记录 '+p.index.inputStart+' — '+p.index.inputEnd+'</span><button data-play="method">逐车记录与回放口径</button>';
-   updateMonthComparison();
-   paintPlayback(true);
+  const read=async url=>{const response=await fetch(url);if(!response.ok)throw Error('回放数据读取失败');return response.json()};
+  if(!p.index)p.index=await read('api/replay/index');
+  if(!p.index.dates.includes(p.day))p.day=p.index.dates[0];
+  const key=p.dt+'-'+p.day;let data=p.cache.get(key);
+  if(!data){data=await read('api/replay?dt='+p.dt+'&day='+p.day);p.cache.set(key,data);if(p.cache.size>4)p.cache.delete(p.cache.keys().next().value)}
+  if(id!==p.request||pageName()!=='playback')return;
+  p.data=data;p.events=[];
+  for(const policy of Object.keys(replayPolicies))for(const trip of data[policy].trips){
+   const pooled=trip[2]!==-1;
+   if(trip[5]>=0&&trip[5]<1440)p.events.push({minute:trip[5],policy,trip,type:pooled?'集货发车':trip[8]===trip[10]?'满载直发':'直发出车',kind:'depart'});
+   if(pooled&&trip[6]>=0&&trip[6]<1440)p.events.push({minute:trip[6],policy,trip,type:'途经装货',kind:'pickup'});
+   if(trip[7]>=0&&trip[7]<1440)p.events.push({minute:trip[7],policy,trip,type:'送达目的地',kind:'arrival'});
+  }
+  p.events.sort((a,b)=>a.minute-b.minute||a.trip[0]-b.trip[0]);resetScene();
+  document.querySelector('#playToggle').disabled=false;document.querySelector('#playStatus').textContent='';
+  Object.assign(document.querySelector('#replayDay'),{min:p.index.dates[0],max:p.index.dates.at(-1),value:p.day});
+  document.querySelector('#playSource').textContent=`输入记录 ${p.index.inputStart.slice(0,10)} — ${p.index.inputEnd.slice(0,10)} · 指标从月初累计`;
+  paintActivity();paintPlayback(true);
  }catch(error){if(id===p.request&&pageName()==='playback')document.querySelector('#playStatus').innerHTML=esc(error.message)+' <button class="textbtn" data-play="retry">重试</button>'}
 }
 function resetScene(){
- const p=playbackState;
- p.scenes={};
- for(const key of ['baseline','adaptive']){
-   const initial=p.data[key].initial;
-   p.scenes[key]={stock:initial.stock.slice(),totals:initial.totals.map(a=>a.slice()),stockIndex:0,statsIndex:0};
- }
- p.input={values:p.data.inputInitial.slice(),index:0};
- p.lastMinute=-1;p.applied=-1;
+ const p=playbackState;p.scenes={};
+ for(const key of Object.keys(replayPolicies)){const initial=p.data[key].initial;p.scenes[key]={stock:initial.stock.slice(),totals:initial.totals.map(a=>a.slice()),stockIndex:0,statsIndex:0}}
+ p.input={values:p.data.inputInitial.slice(),index:0};p.lastMinute=-1;p.applied=-1;
 }
 function applyTime(){
- const p=playbackState,t=Math.floor(p.time);
- if(t<p.applied)resetScene();
- for(const key of ['baseline','adaptive']){
-   const scene=p.scenes[key],data=p.data[key];
-   while(scene.stockIndex<data.stock.length&&data.stock[scene.stockIndex][0]<=t){
-     const [minute,park,cargo,change]=data.stock[scene.stockIndex++];scene.stock[park*3+cargo]+=change;
-   }
-   while(scene.statsIndex<data.stats.length&&data.stats[scene.statsIndex][0]<=t){
-     const [minute,cargo,departures,cost,delivered]=data.stats[scene.statsIndex++];
-     scene.totals[cargo][0]+=departures;scene.totals[cargo][1]+=cost;scene.totals[cargo][2]+=delivered;
-   }
+ const p=playbackState,t=Math.floor(p.time);if(t<p.applied)resetScene();
+ for(const key of Object.keys(replayPolicies)){
+  const scene=p.scenes[key],data=p.data[key];
+  while(scene.stockIndex<data.stock.length&&data.stock[scene.stockIndex][0]<=t){const [,park,cargo,change]=data.stock[scene.stockIndex++];scene.stock[park*3+cargo]+=change}
+  while(scene.statsIndex<data.stats.length&&data.stats[scene.statsIndex][0]<=t){const [,cargo,departures,cost,delivered]=data.stats[scene.statsIndex++];scene.totals[cargo][0]+=departures;scene.totals[cargo][1]+=cost;scene.totals[cargo][2]+=delivered}
  }
- while(p.input.index<p.data.inputEvents.length&&p.data.inputEvents[p.input.index][0]<=t){
-   const [minute,cargo,amount]=p.data.inputEvents[p.input.index++];p.input.values[cargo]+=amount;
- }
+ while(p.input.index<p.data.inputEvents.length&&p.data.inputEvents[p.input.index][0]<=t){const [,cargo,amount]=p.data.inputEvents[p.input.index++];p.input.values[cargo]+=amount}
  p.applied=t;
 }
 function matchesCargo(trip){return playbackState.cargo==='all'||playbackState.data.classes[trip[4]]===playbackState.cargo}
+function selectReplayTrip(policy,trip){const p=playbackState;p.policy=policy;p.park=null;p.selected={policy,id:trip[0],day:p.day,trip:trip.slice()};const picker=document.querySelector('#replayPolicy');if(picker)picker.value=policy}
 function selectedTrip(){
- const p=playbackState;
- return p.selected?p.data[p.selected.policy].trips.find(t=>t[0]===p.selected.id):null;
+ const p=playbackState;if(!p.selected||!p.data)return null;
+ const current=p.data[p.selected.policy].trips.find(t=>t[0]===p.selected.id);if(current)return current;
+ if(!p.selected.trip)return null;
+ const t=p.selected.trip.slice(),offset=(Date.parse(p.selected.day+'T00:00:00Z')-Date.parse(p.day+'T00:00:00Z'))/60000;
+ for(const i of [5,7,12])t[i]+=offset;if(t[2]!==-1)for(const i of [6,13])t[i]+=offset;return t;
 }
-function sameContext(trip,selected){
- return !selected||(trip[3]===selected[3]&&trip[4]===selected[4]&&[trip[1],trip[2]].some(o=>o!==-1&&[selected[1],selected[2]].includes(o)));
-}
-function clockText(minute,full=false){
- const d=new Date(Date.parse(playbackState.day+'T00:00:00Z')+Math.floor(minute)*60000).toISOString();
- return full?d.slice(0,16).replace('T',' '):d.slice(11,16);
-}
+function clockText(minute,full=false){const d=new Date(Date.parse(playbackState.day+'T00:00:00Z')+Math.floor(minute)*60000).toISOString();return full?d.slice(0,16).replace('T',' '):d.slice(11,16)}
 function routeText(t){return t[1]+(t[2]===-1?'':' → '+t[2])+' → '+t[3]}
-function totalsFor(scene){
- const p=playbackState,indices=p.cargo==='all'?[0,1,2]:[p.data.classes.indexOf(p.cargo)];
- return {cost:indices.reduce((n,c)=>n+scene.totals[c][1],0),delivered:indices.reduce((n,c)=>n+scene.totals[c][2],0),
-   stock:p.data.parks.reduce((n,id,i)=>n+indices.reduce((a,c)=>a+scene.stock[i*3+c],0),0)};
+function replayCargoIndices(){const p=playbackState;return p.cargo==='all'?[0,1,2]:[p.data.classes.indexOf(p.cargo)]}
+function parkStock(park){const p=playbackState,index=p.data.parks.indexOf(park);return index<0?0:replayCargoIndices().reduce((sum,c)=>sum+p.scenes[p.policy].stock[index*3+c],0)}
+function tripLoad(t,time=playbackState.time){return time<t[5]||time>=t[7]?0:t[8]+(t[2]!==-1&&time>=t[6]?t[9]:0)}
+function replayTotals(){
+ const p=playbackState,indices=replayCargoIndices(),scene=p.scenes[p.policy],current=p.data[p.policy].trips.filter(t=>matchesCargo(t)&&t[5]<=p.time&&t[7]>p.time);
+ return {current,input:indices.reduce((n,c)=>n+p.input.values[c],0),stock:p.data.parks.reduce((n,id)=>n+parkStock(id),0),cost:indices.reduce((n,c)=>n+scene.totals[c][1],0),delivered:indices.reduce((n,c)=>n+scene.totals[c][2],0),inTransit:current.reduce((n,t)=>n+tripLoad(t),0),departures:indices.reduce((n,c)=>n+scene.totals[c][0],0)};
 }
-function curvedLeg(a,b){
- const dx=b.x-a.x,dy=b.y-a.y,length=Math.max(1,Math.hypot(dx,dy));
- const control={x:(a.x+b.x)/2-dy*.10,y:(a.y+b.y)/2+dx*.10};
- const beginLength=Math.max(1,Math.hypot(control.x-a.x,control.y-a.y)),endLength=Math.max(1,Math.hypot(b.x-control.x,b.y-control.y));
- return [{x:a.x+(control.x-a.x)*17/beginLength,y:a.y+(control.y-a.y)*17/beginLength},control,
-   {x:b.x-(b.x-control.x)*17/endLength,y:b.y-(b.y-control.y)*17/endLength}];
-}
-function curvePoint(curve,progress){
- const [a,c,b]=curve,u=Math.max(0,Math.min(1,progress)),v=1-u;
- return {x:v*v*a.x+2*v*u*c.x+u*u*b.x,y:v*v*a.y+2*v*u*c.y+u*u*b.y};
-}
-function paintScene(policy){
- const p=playbackState,canvas=document.querySelector('#canvas-'+policy);
- if(!canvas)return;
- const width=canvas.clientWidth,height=330,pixelRatio=Math.min(2,window.devicePixelRatio||1);
- if(canvas.width!==Math.round(width*pixelRatio)||canvas.height!==Math.round(height*pixelRatio)){canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio)}
- const context=canvas.getContext('2d');context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
- context.clearRect(0,0,width,height);context.fillStyle='#103137';context.fillRect(0,0,width,height);
- context.strokeStyle='#c1e8db0c';context.lineWidth=1;
- for(let x=15;x<width;x+=25){context.beginPath();context.moveTo(x,0);context.lineTo(x,height);context.stroke()}
- for(let y=15;y<height;y+=25){context.beginPath();context.moveTo(0,y);context.lineTo(width,y);context.stroke()}
- const nodes=window.INITIAL_NETWORK.nodes.map(n=>({id:n.id,x:30+(n.x-39)/726*(width-60),y:36+(n.y-46)/321*(height-76)}));
- const positions=new Map(nodes.map(n=>[n.id,n]));
- const current=p.data[policy].trips.filter(t=>matchesCargo(t)&&t[5]<=p.time&&t[7]>p.time);
- const selected=selectedTrip(),highlight=p.focus&&selected;
- const legs=new Map();
- for(const t of current){
-   const nodes=t[2]===-1?[t[1],t[3]]:[t[1],t[2],t[3]];
-   for(let i=0;i<nodes.length-1;i++)legs.set(nodes[i]+','+nodes[i+1],[nodes[i],nodes[i+1],sameContext(t,selected)]);
- }
- if(highlight){
-   const path=policy==='baseline'?[[selected[1],selected[3]],...(selected[2]===-1?[]:[[selected[2],selected[3]]])]:
-     selected[2]===-1?[[selected[1],selected[3]]]:[[selected[1],selected[2]],[selected[2],selected[3]]];
-   for(const [a,b] of path)legs.set(a+','+b,[a,b,true]);
- }
- for(const [a,b,related] of legs.values()){
-   const curve=curvedLeg(positions.get(a),positions.get(b));
-   context.globalAlpha=highlight?(related?.8:.12):.35;
-   context.strokeStyle=highlight&&related?'#f1be77':'#72aba8';context.lineWidth=highlight&&related?1.7:1;
-   context.beginPath();context.moveTo(curve[0].x,curve[0].y);context.quadraticCurveTo(curve[1].x,curve[1].y,curve[2].x,curve[2].y);context.stroke();
-   if(highlight&&related){
-     const tip=curvePoint(curve,.82),prior=curvePoint(curve,.78),angle=Math.atan2(tip.y-prior.y,tip.x-prior.x);
-     context.fillStyle='#f1be77';context.beginPath();context.moveTo(tip.x,tip.y);
-     context.lineTo(tip.x-7*Math.cos(angle-.5),tip.y-7*Math.sin(angle-.5));
-     context.lineTo(tip.x-7*Math.cos(angle+.5),tip.y-7*Math.sin(angle+.5));context.closePath();context.fill();
-   }
+function curvedLeg(a,b){const dx=b.x-a.x,dy=b.y-a.y,c={x:(a.x+b.x)/2-dy*.1,y:(a.y+b.y)/2+dx*.1},f=Math.max(1,Math.hypot(c.x-a.x,c.y-a.y)),e=Math.max(1,Math.hypot(b.x-c.x,b.y-c.y));return [{x:a.x+(c.x-a.x)*21/f,y:a.y+(c.y-a.y)*21/f},c,{x:b.x-(b.x-c.x)*21/e,y:b.y-(b.y-c.y)*21/e}]}
+function curvePoint(curve,progress){const [a,c,b]=curve,u=Math.max(0,Math.min(1,progress)),v=1-u;return {x:v*v*a.x+2*v*u*c.x+u*u*b.x,y:v*v*a.y+2*v*u*c.y+u*u*b.y}}
+function relatedTrip(t,s=selectedTrip()){const p=playbackState;if(p.park!==null)return [t[1],t[2],t[3]].includes(p.park);return !s||(t[3]===s[3]&&t[4]===s[4]&&[t[1],t[2]].some(o=>o!==-1&&[s[1],s[2]].includes(o)))}
+function paintScene(totals){
+ const p=playbackState,canvas=document.querySelector('#replayCanvas');if(!canvas)return;
+ const width=canvas.clientWidth,height=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);if(!width||!height)return;
+ if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const background=ctx.createRadialGradient(width*.48,height*.45,0,width*.5,height*.5,width*.8);background.addColorStop(0,'#153e43');background.addColorStop(1,'#0c272d');ctx.fillStyle=background;ctx.fillRect(0,0,width,height);
+ ctx.fillStyle='#72b8ad18';for(let x=18;x<width;x+=28)for(let y=18;y<height;y+=28){ctx.beginPath();ctx.arc(x,y,.8,0,Math.PI*2);ctx.fill()}
+ const fit=Math.min((width-110)/726,(height-160)/321),scale=fit*p.view.scale;
+ const nodes=window.INITIAL_NETWORK.nodes.map(n=>({id:n.id,x:width/2+(n.x-402)*scale+p.view.x,y:height/2+(n.y-202)*scale+p.view.y,stock:parkStock(n.id)}));
+ const positions=new Map(nodes.map(n=>[n.id,n])),selected=selectedTrip(),focused=Boolean(selected||p.park!==null),legs=new Map();
+ for(const t of totals.current){const path=t[2]===-1?[t[1],t[3]]:[t[1],t[2],t[3]];for(let i=0;i<path.length-1;i++){const key=path[i]+','+path[i+1],old=legs.get(key);legs.set(key,{a:path[i],b:path[i+1],related:relatedTrip(t,selected)||old?.related,chosen:old?.chosen||false})}}
+ if(selected){const path=selected[2]===-1?[selected[1],selected[3]]:[selected[1],selected[2],selected[3]];for(let i=0;i<path.length-1;i++)legs.set(path[i]+','+path[i+1],{a:path[i],b:path[i+1],related:true,chosen:true})}
+ for(const leg of legs.values()){
+  const a=positions.get(leg.a),b=positions.get(leg.b);if(!a||!b)continue;const curve=curvedLeg(a,b);ctx.globalAlpha=leg.chosen?1:focused?(leg.related?.55:.08):.22;
+  ctx.strokeStyle=leg.chosen?'#ffc67d':'#85b9b7';ctx.lineWidth=leg.chosen?2.5:1;ctx.beginPath();ctx.moveTo(curve[0].x,curve[0].y);ctx.quadraticCurveTo(curve[1].x,curve[1].y,curve[2].x,curve[2].y);ctx.stroke();
+  if(leg.chosen){const tip=curvePoint(curve,.78),prior=curvePoint(curve,.75),angle=Math.atan2(tip.y-prior.y,tip.x-prior.x);ctx.fillStyle='#ffc67d';ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.lineTo(tip.x-9*Math.cos(angle-.45),tip.y-9*Math.sin(angle-.45));ctx.lineTo(tip.x-9*Math.cos(angle+.45),tip.y-9*Math.sin(angle+.45));ctx.closePath();ctx.fill()}
  }
  const hits=[];
+ for(const t of totals.current){
+  const second=t[2]!==-1&&p.time>=t[6],a=positions.get(second?t[2]:t[1]),b=positions.get(second?t[3]:t[2]===-1?t[3]:t[2]);if(!a||!b)continue;
+  const begin=second?t[6]:t[5],end=second?t[7]:t[2]===-1?t[7]:t[6],curve=curvedLeg(a,b),progress=(p.time-begin)/Math.max(1,end-begin),point=curvePoint(curve,progress),picked=p.selected?.id===t[0]&&p.selected.policy===p.policy;
+  ctx.globalAlpha=focused&&!relatedTrip(t,selected)?.16:picked?1:.9;ctx.fillStyle=t[2]===-1?'#8fcee8':'#ffc174';ctx.strokeStyle=picked?'#ffffff':'#0c272d';ctx.lineWidth=picked?2:1;
+  if(picked){const next=curvePoint(curve,progress+.01);ctx.save();ctx.translate(point.x,point.y);ctx.rotate(Math.atan2(next.y-point.y,next.x-point.x));ctx.shadowColor='#ffcf80';ctx.shadowBlur=12;ctx.beginPath();ctx.roundRect(-8,-5,11,10,2);ctx.rect(3,-4,6,8);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.restore()}
+  else{ctx.beginPath();ctx.roundRect(point.x-3.5,point.y-2.5,7,5,1);ctx.fill();ctx.stroke()}hits.push({...point,trip:t,picked});
+ }
+ const maxStock=Math.max(1,...nodes.map(n=>n.stock)),nodeRadius=width<520?10:width<750?13:16;
  for(const n of nodes){
-   const index=p.data.parks.indexOf(n.id);
-   const stock=p.cargo==='all'?p.scenes[policy].stock.slice(index*3,index*3+3).reduce((a,b)=>a+b,0):p.scenes[policy].stock[index*3+p.data.classes.indexOf(p.cargo)];
-   const chosen=selected&&[selected[1],selected[2],selected[3]].includes(n.id);
-   context.globalAlpha=highlight&&!chosen?.38:1;
-   const radius=11;
-   context.beginPath();context.arc(n.x,n.y,radius,0,Math.PI*2);context.fillStyle=chosen?'#715535':'#28565a';context.fill();
-   context.strokeStyle=chosen?'#f0bc76':'#7baeb1';context.lineWidth=chosen?2:1;context.stroke();
-   context.fillStyle='#f0fbf4';context.font='600 11px Inter,Arial';context.textAlign='center';context.textBaseline='middle';context.fillText(String(n.id),n.x,n.y);
-   hits.push({x:n.x,y:n.y,node:n.id,stock});
+  const chosen=p.park===n.id||(selected&&[selected[1],selected[2],selected[3]].includes(n.id));ctx.globalAlpha=focused&&!chosen?.5:1;const ring=nodeRadius+4+Math.sqrt(n.stock/maxStock)*(width<520?8:13);
+  ctx.beginPath();ctx.arc(n.x,n.y,ring,0,Math.PI*2);ctx.fillStyle=chosen?'#efb76c16':'#73d1ba12';ctx.fill();ctx.strokeStyle=chosen?'#d7ab6b55':'#6bb6a233';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.arc(n.x,n.y,nodeRadius,0,Math.PI*2);ctx.fillStyle=chosen?'#71573b':'#244e54';ctx.fill();ctx.strokeStyle=chosen?'#ffcc8e':'#7bb7b0';ctx.lineWidth=chosen?2:1.2;ctx.stroke();
+  ctx.fillStyle='#effaf7';ctx.font=`600 ${width<520?10:12}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n.id),n.x,n.y);
+  if(chosen||(width>800&&n.stock>maxStock*.58)){const label=fmt(n.stock)+' 箱';ctx.font='11px Inter,Arial';const size=ctx.measureText(label).width;ctx.fillStyle='#0c272dd9';ctx.fillRect(n.x-size/2-5,n.y+23,size+10,18);ctx.fillStyle=chosen?'#ffdaaa':'#b5d5ca';ctx.fillText(label,n.x,n.y+32)}hits.push({...n,node:n.id});
  }
- for(const t of current){
-   const second=t[2]!==-1&&p.time>=t[6];
-   const a=second?t[2]:t[1],b=second?t[3]:(t[2]===-1?t[3]:t[2]);
-   const begin=second?t[6]:t[5],end=second?t[7]:(t[2]===-1?t[7]:t[6]);
-   const point=curvePoint(curvedLeg(positions.get(a),positions.get(b)),(p.time-begin)/Math.max(1,end-begin));
-   const picked=p.selected?.policy===policy&&p.selected.id===t[0];
-   context.globalAlpha=highlight&&!sameContext(t,selected)?.12:1;
-   context.fillStyle=t[2]===-1?'#91d5ec':'#ffba64';context.strokeStyle=picked?'#ffffff':'#0c3034';context.lineWidth=picked?2:1;
-   if(picked){
-     const next=curvePoint(curvedLeg(positions.get(a),positions.get(b)),(p.time-begin)/Math.max(1,end-begin)+.01);
-     context.save();context.translate(point.x,point.y);context.rotate(Math.atan2(next.y-point.y,next.x-point.x));
-     context.beginPath();context.roundRect(-7,-4,10,8,1.5);context.rect(3,-3,5,6);context.fill();context.stroke();
-     context.fillStyle='#132c2e';context.fillRect(-5,-5,3,2);context.fillRect(-5,3,3,2);context.fillRect(4,-4,2,2);context.fillRect(4,2,2,2);context.restore();
-   }else{context.beginPath();context.roundRect(point.x-3.5,point.y-2.7,7,5.4,1.4);context.fill();context.stroke();}
-   hits.push({...point,trip:t});
- }
- context.globalAlpha=1;p.hits[policy]=hits;
- const v=totalsFor(p.scenes[policy]);
- document.querySelector('#metrics-'+policy).innerHTML=`<div><small>在途车辆</small><b>${fmt(current.length)}<em>辆</em></b></div><div><small>月台待装</small><b>${fmt(v.stock)}<em>箱</em></b></div><div><small>累计已送达</small><b>${wan(v.delivered)}<em>万箱</em></b></div><div><small>累计承诺运费</small><b>${wan(v.cost)}<em>万元</em></b></div>`;
+ ctx.globalAlpha=1;p.hits=hits;document.querySelector('#mapScope').textContent=`${totals.current.length} 辆在途 · ${p.park!==null?'园区 '+p.park:selected?'已选 '+routeText(selected):'全网 '+p.data.parks.length+' 个园区'}`;
 }
+function paintMetrics(t){
+ const metrics=[['累计到货',fmt(t.input),'箱','自 8 月 1 日起'],['月台待装',fmt(t.stock),'箱','包括已预留货物'],['在途货物',fmt(t.inTransit),'箱',fmt(t.current.length)+' 辆正在运输'],['累计送达',fmt(t.delivered),'箱','已到达目的园区'],['已承诺运费',wan(t.cost),'万元','发车时计入整趟费用']];
+ document.querySelector('#stageMetrics').innerHTML=metrics.map(([label,value,unit,note],i)=>`<div class="stage-stat ${i===1?'stock-stat':''}"><span>${label}</span><strong>${value}<small>${unit}</small></strong><p>${note}</p></div>`).join('');
+}
+function visibleEvents(){const p=playbackState;return p.events.filter(e=>e.policy===p.policy&&matchesCargo(e.trip))}
+function paintActivity(){const p=playbackState,counts=Array(96).fill(0);for(const t of p.data[p.policy].trips)if(matchesCargo(t)&&t[5]>=0&&t[5]<1440)counts[Math.floor(t[5]/15)]++;const max=Math.max(1,...counts);document.querySelector('#replayActivity').innerHTML=counts.map((n,i)=>`<i style="height:${n?Math.max(2,n/max*100):0}%" data-bin="${i}"></i>`).join('')}
 function paintPlayback(force=false){
- const p=playbackState;if(!p.data||p.data.dt!==p.dt||p.data.date!==p.day||pageName()!=='playback')return;
- applyTime();paintScene('baseline');paintScene('adaptive');
- const minute=Math.floor(p.time);
- document.querySelector('#playClock').textContent=clockText(p.time,true);
- document.querySelector('#replayTime').value=minute;
- document.querySelector('#playToggle').textContent=p.playing?'暂停':'播放';
- const absolute=Date.parse(p.day+'T00:00:00Z')+minute*60000;
- const schedules=p.index.results[String(p.dt)].adaptive.parameters.calibration;
- const rule=[...schedules].reverse().find(r=>Date.parse(r.activeAt.replace(' ','T')+':00Z')<=absolute);
- document.querySelector('#playRule').textContent=rule?.margin==null?(rule?.selection==='warmup_direct'?'初始观察期 · 全部直发':'历史比较选择 · 全部直发'):'本期规则 · '+Math.round(rule.margin*100)+'% 缓冲保护';
- const pools=p.data.adaptive.trips.filter(t=>t[2]!==-1&&t[5]>=0&&t[5]<1440&&matchesCargo(t));
- document.querySelector('#nextPool').disabled=!pools.length;
- document.querySelector('#nextPool').textContent=pools.length?(p.selected?.policy==='adaptive'&&selectedTrip()?.[2]!==-1?'下一次拼车':'定位一次拼车'):'该日该货类无拼车';
- if(force||minute!==p.lastMinute){paintEvents();paintInspector();p.lastMinute=minute}
+ const p=playbackState;if(!p.data||p.data.dt!==p.dt||p.data.date!==p.day||pageName()!=='playback')return;applyTime();const totals=replayTotals();paintScene(totals);const minute=Math.floor(p.time);
+ document.querySelector('#playClock').textContent=clockText(p.time);document.querySelector('#playDate').textContent=p.day;
+ const slider=document.querySelector('#replayTime');slider.value=minute;slider.setAttribute('aria-valuetext',clockText(p.time));slider.style.setProperty('--progress',`${minute/1439*100}%`);
+ document.querySelector('#playToggleText').textContent=p.playing?'暂停':'播放';document.querySelector('#playToggle').classList.toggle('playing',p.playing);document.querySelector('#playToggle').setAttribute('aria-label',p.playing?'暂停仿真':'播放仿真');
+ const state=document.querySelector('#sceneState');state.textContent=p.playing?'回放中':minute===1439?'本日回放结束':'已暂停';state.classList.toggle('running',p.playing);
+ const absolute=Date.parse(p.day+'T00:00:00Z')+minute*60000,rule=[...p.index.results[String(p.dt)].adaptive.parameters.calibration].reverse().find(r=>Date.parse(r.activeAt.replace(' ','T')+':00Z')<=absolute);
+ document.querySelector('#playRule').textContent=p.policy==='baseline'?'满载即发 · 到期发尾车':rule?.margin==null?'当前规则：直发':`当前规则：${Math.round(rule.margin*100)}% 费用缓冲保护`;
+ const pools=p.data.adaptive.trips.some(t=>t[2]!==-1&&t[5]>=0&&t[5]<1440&&matchesCargo(t));document.querySelector('#nextPool').disabled=!pools;document.querySelector('#nextPool').title=pools?'跳转到滚动策略的一趟集货车':'该日所选货类没有集货车次';
+ document.querySelector('#nextEvent').disabled=!visibleEvents().some(e=>e.minute>p.time);document.querySelector('#clearSelection').hidden=!(p.selected||p.park!==null);
+ if(force||minute!==p.lastMinute){paintMetrics(totals);paintInspector();paintJourneyMarkers();for(const bar of document.querySelectorAll('#replayActivity i'))bar.classList.toggle('elapsed',Number(bar.dataset.bin)*15<=minute);p.lastMinute=minute}
 }
-function paintEvents(){
- const p=playbackState;
- const list=p.events.filter(e=>e.minute<=p.time&&matchesCargo(e.trip)).slice(-7).reverse();
- document.querySelector('#playEvents').innerHTML=list.map(e=>`<button class="replay-event" data-replay-trip="${e.policy},${e.trip[0]}"><time>${clockText(e.minute)}</time><span><b>${e.type} · ${routeText(e.trip)}</b><small>${e.policy==='baseline'?'全部直发':'滚动策略'} · ${cls[p.data.classes[e.trip[4]]]} · ${e.type==='途经装货'?'本次装 '+e.trip[9]:e.type==='抵达目的地'?'交付 '+(e.trip[8]+e.trip[9]):'出发实载 '+e.trip[8]} 箱</small></span></button>`).join('')||'<p class="empty">当前时刻之前没有事件，播放或拖动时间轴查看。</p>';
-}
+function eventRows(list){const p=playbackState;return list.map(e=>`<button class="stage-event" data-replay-event="${e.policy},${e.trip[0]},${e.minute}"><time>${clockText(e.minute)}</time><span><b>${e.type}</b><span>${routeText(e.trip)}</span><small>${cls[p.data.classes[e.trip[4]]]} · ${e.kind==='pickup'?'装入 '+e.trip[9]:e.kind==='arrival'?'送达 '+(e.trip[8]+e.trip[9]):'装载 '+e.trip[8]} 箱</small></span><i class="event-kind ${e.kind}"></i></button>`).join('')}
 function paintInspector(){
- const p=playbackState,t=selectedTrip();if(!t){document.querySelector('#playInspector').innerHTML='<h2>查看一辆车</h2><p class="explain">点击移动的车辆、最近事件，或使用“定位一次拼车”。</p>';return}
- const pooled=t[2]!==-1,loaded=p.time<t[5]?0:t[8]+(pooled&&p.time>=t[6]?t[9]:0);
- const status=p.time<t[5]?'尚未出发':p.time>=t[7]?'已抵达目的园区':pooled&&p.time<t[6]?'前往途经园区':'前往目的园区';
- document.querySelector('#playInspector').innerHTML=`<div class="phead"><h2>${routeText(t)}</h2>${tag(p.selected.policy==='baseline'?'全部直发':'滚动策略',pooled?'amber':'gray')}</div><p class="sub">${cls[p.data.classes[t[4]]]} · ${status} · 车次 ${p.selected.policy}-${String(p.dt).padStart(3,'0')}-${t[0]}</p>
- <div class="vehicle-load"><span style="width:${loaded/t[10]*100}%"></span><b>当前装载 ${loaded} / ${t[10]} 箱</b></div>
- <div class="journey-times"><button data-replay-step="${t[12]}"><small>${t[1]} 号园区首箱入月台</small><strong>${clockText(t[12],true)}</strong><span>本趟在此园区等待 ${t[5]-t[12]} 分钟后发车</span></button><button data-replay-step="${t[5]}"><small>${t[1]} 号园区发车</small><strong>${clockText(t[5],true)}</strong><span>装 ${t[8]} 箱 · 首箱 ${clockText(t[12],true)} 到月台</span></button>${pooled?`<button data-replay-step="${t[6]}"><small>${t[2]} 号园区装货</small><strong>${clockText(t[6],true)}</strong><span>装 ${t[9]} 箱 · 首箱 ${clockText(t[13],true)} 到月台</span></button>`:''}<button data-replay-step="${t[7]}"><small>${t[3]} 号园区抵达</small><strong>${clockText(t[7],true)}</strong><span>本趟承诺运费 ¥${fmt(t[11])}</span></button></div><p class="chartfoot">点击时间可跳转。图中突出同目的地、同货类的相关线路；各项指标按所选货类全网累计。</p>`;
+ const p=playbackState,t=selectedTrip(),content=document.querySelector('#playInspector');document.querySelector('#inspectorBack').hidden=!(t||p.park!==null);document.querySelector('#inspectorLabel').textContent=t?'车辆旅程':p.park!==null?'园区月台':'现场动态';
+ if(t){content.innerHTML=tripInspector(t);return}if(p.park!==null){content.innerHTML=parkInspector(p.park);return}
+ const list=visibleEvents().filter(e=>e.minute<=p.time).slice(-6).reverse(),ranked=p.data.parks.map(id=>[id,parkStock(id)]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ content.innerHTML=`<p class="stage-panel-intro">观察货物等待、车辆发出和抵达的过程。点选地图或事件查看详情。</p><div class="stage-section-title"><h2>月台待装</h2><span>箱量最多的园区</span></div><div class="stage-park-list">${ranked.map(([id,q])=>`<button data-replay-park="${id}"><span class="park-number">${id}</span><span>园区 ${id}<small>${p.cargo==='all'?'全部货类':cls[p.cargo]}</small></span><b>${fmt(q)}<small>箱</small></b></button>`).join('')}</div><div class="stage-section-title"><h2>最近事件</h2><span>点击回到发生时刻</span></div><div class="stage-event-list">${eventRows(list)||'<p class="stage-panel-intro">这个时刻之前暂无车辆事件，可点击“下一事件”。</p>'}</div>`;
 }
-function updateMonthComparison(){
- const p=playbackState,r=p.index.results[String(p.dt)];
- const cost=policy=>p.cargo==='all'?r[policy].cost:r[policy].groups.filter(g=>g.cargo===p.cargo).reduce((n,g)=>n+g.cost,0);
- const base=cost('baseline'),save=base-cost('adaptive');
- document.querySelector('#monthComparison').innerHTML=`<div><b>完整月同档结果</b><span>${p.dt} 分钟 · ${p.cargo==='all'?'全部货类':cls[p.cargo]}</span></div><strong class="${simTone(save)}">净节省 ${signedMoney(save)} 万元 · ${signedRate(base?save/base:0)}</strong><a class="textbtn" href="#simulations">查看全网九档结果</a><small>回放跟踪的是当时已承诺费用与在途状态，最终节约率按同一批完整输入及尾货结清计算。</small>`;
+function parkInspector(park){
+ const p=playbackState,index=p.data.parks.indexOf(park),stock=p.scenes[p.policy].stock,next=p.data[p.policy].trips.filter(t=>t[1]===park&&t[5]>=p.time&&t[5]<1440&&matchesCargo(t)).slice(0,5),incoming=p.data[p.policy].trips.filter(t=>t[3]===park&&t[5]<=p.time&&t[7]>p.time&&matchesCargo(t));
+ return `<div class="stage-object-title"><span class="park-number large">${park}</span><div><h2>园区 ${park}</h2><p>${clockText(p.time,true)}</p></div></div><div class="stage-stock-total"><span>当前月台待装</span><strong>${fmt(parkStock(park))}<small>箱</small></strong></div><div class="stage-cargo-stock">${replayCargoIndices().map(c=>`<div><span>${cls[p.data.classes[c]]}</span><b>${fmt(stock[index*3+c])} 箱</b></div>`).join('')}</div><p class="stage-panel-intro">月台待装汇总各目的地，包含已预留等待集货车的货物。</p><div class="stage-section-title"><h3>正在送往这里</h3><span>${incoming.length} 辆</span></div><p class="stage-panel-intro">当前在途实载 ${fmt(incoming.reduce((n,t)=>n+tripLoad(t),0))} 箱。</p><div class="stage-section-title"><h3>本日后续出发</h3><span>回放计划</span></div>${next.map(t=>`<button class="stage-planned-trip" data-replay-trip="${p.policy},${t[0]}"><time>${clockText(t[5])}</time><span>${routeText(t)}<small>${cls[p.data.classes[t[4]]]} · 首发 ${fmt(t[8])} 箱</small></span>${icon('next',true)}</button>`).join('')||'<p class="stage-panel-intro">本日所选货类没有后续出发计划。</p>'}`;
 }
-function seekPlayback(value){
- stopPlayback();playbackState.time=Math.max(0,Math.min(1439,Number(value)));paintPlayback(true);
+function tripDeadline(t){const p=playbackState,direct=o=>window.INITIAL_NETWORK.links.find(r=>r.o===o&&r.d===t[3])?.minutes,first=direct(t[1]),second=t[2]===-1?null:direct(t[2]);if(first==null||(t[2]!==-1&&second==null))return null;return Math.min(t[12]+p.dt+first,t[2]===-1?Infinity:t[13]+p.dt+second)}
+function tripInspector(t){
+ const p=playbackState,pooled=t[2]!==-1,loaded=tripLoad(t),delivered=p.time>=t[7],total=t[8]+t[9],deadline=tripDeadline(t),status=p.time<t[12]?'首批货尚未到月台':p.time<t[5]?'月台等候':delivered?'已送达':pooled&&p.time<t[6]?'前往集货园区':'前往目的园区';
+ const reason=pooled?`首发装入 ${t[8]} 箱，途经园区 ${t[2]} 再装 ${t[9]} 箱，同货类送往园区 ${t[3]}。`:t[8]===t[10]?`货物已装满 ${t[10]} 箱，执行满载直发。`:t[5]===t[12]+p.dt?`首批货已等 ${p.dt} 分钟，执行到期直发，实际装载 ${t[8]} 箱。`:`本车按计划直发，实际装载 ${t[8]} 箱，首批货等待 ${t[5]-t[12]} 分钟。`;
+ const stops=[{time:t[12],name:'首批货进入月台',detail:`园区 ${t[1]} · 此后等待 ${t[5]-t[12]} 分钟`},{time:t[5],name:`从园区 ${t[1]} 出发`,detail:`装入 ${t[8]} 箱`},...(pooled?[{time:t[6],name:`途经园区 ${t[2]} 装货`,detail:`再装 ${t[9]} 箱 · 即到即走`}]:[]),{time:t[7],name:`送达园区 ${t[3]}`,detail:`交付 ${total} 箱`}];
+ return `<div class="stage-trip-heading"><span class="stage-trip-type ${pooled?'pooled':''}">${pooled?'集货车辆':'直发车辆'}</span><span class="stage-trip-status">${status}</span><h2>${routeText(t)}</h2><p>${cls[p.data.classes[t[4]]]} · 车次 ${p.selected.policy}-${String(p.dt).padStart(3,'0')}-${t[0]}</p></div><div class="stage-load"><div><span>${delivered?'已交付箱数':'当前车上实载'}</span><strong>${fmt(delivered?total:loaded)}<small> / ${t[10]} 箱</small></strong></div><div class="stage-load-track"><i style="width:${(delivered?total:loaded)/t[10]*100}%"></i></div>${pooled&&p.time<t[6]?`<p>途经装货后：${total} / ${t[10]} 箱</p>`:''}</div><div class="stage-decision"><h3>${pooled?'集货安排':'发车依据'}</h3><p>${reason}</p></div><div class="stage-section-title"><h3>运输过程</h3><span>点时间逐步查看</span></div><div class="stage-journey">${stops.map((s,i)=>`<button class="${p.time>=s.time?'done':''} ${p.time>=s.time&&(i===stops.length-1||p.time<stops[i+1].time)?'current':''}" data-replay-step="${s.time}"><i></i><span><b>${s.name}</b><small>${s.detail}</small></span><time>${clockText(s.time)}<small>${clockText(s.time,true).slice(5,10)}</small></time></button>`).join('')}</div><div class="stage-trip-facts"><div><span>整趟运费</span><strong>¥ ${fmt(t[11])}</strong></div>${deadline!==null?`<div><span>最早到达截止</span><strong>${clockText(deadline,true).slice(5)}</strong></div><div><span>${delivered?'送达时限余量':'计划送达时限余量'}</span><strong>${deadline-t[7]} 分钟</strong></div>`:''}</div><p class="stage-panel-intro">时限取本车所装各批货的最早截止；车辆位置按标准在途时间推进。</p>`;
 }
-function jumpPlayback(minute){
- const p=playbackState;
- const target=new Date(Date.parse(p.day+'T00:00:00Z')+minute*60000);
- const day=target.toISOString().slice(0,10),value=target.getUTCHours()*60+target.getUTCMinutes();
- if(day===p.day)return seekPlayback(value);
- if(!p.index.dates.includes(day))return;
- p.day=day;p.time=value;render();
+function paintJourneyMarkers(){const t=selectedTrip(),points=t?[[t[5],'出发'],...(t[2]!==-1?[[t[6],'装货']]:[]),[t[7],'送达']]:[];document.querySelector('#journeyMarkers').innerHTML=points.filter(([m])=>m>=0&&m<1440).map(([m,name])=>`<button style="left:${m/1439*100}%" data-replay-step="${m}" aria-label="跳转到${name} ${clockText(m)}" title="${name} ${clockText(m)}"></button>`).join('')}
+function seekPlayback(value){stopPlayback();playbackState.time=Math.max(0,Math.min(1439,Number(value)));paintPlayback(true)}
+function jumpPlayback(minute){const p=playbackState,target=new Date(Date.parse(p.day+'T00:00:00Z')+minute*60000),day=target.toISOString().slice(0,10),value=target.getUTCHours()*60+target.getUTCMinutes();if(day===p.day)return seekPlayback(value);if(!p.index.dates.includes(day))return;p.day=day;p.time=value;render()}
+function playTick(now){const p=playbackState;if(!p.playing||pageName()!=='playback')return;const elapsed=Math.min(250,now-p.lastReal);p.lastReal=now;p.time=Math.min(1439,p.time+elapsed*p.speed/1000);if(now-p.lastPaint>=70){paintPlayback();p.lastPaint=now}if(p.time>=1439){stopPlayback();paintPlayback(true);return}p.frame=requestAnimationFrame(playTick)}
+function togglePlayback(){const p=playbackState;if(!p.data)return;if(p.playing){stopPlayback();paintPlayback(true)}else{if(p.time>=1439)seekPlayback(0);p.playing=true;p.lastReal=performance.now();p.frame=requestAnimationFrame(playTick);paintPlayback(true)}}
+function replayHit(event){const p=playbackState,rect=event.target.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;return p.hits.map(h=>({...h,distance:Math.hypot(h.x-x,h.y-y)})).filter(h=>h.distance<(h.trip?10:22)).sort((a,b)=>a.distance-b.distance)[0]}
+function clearReplaySelection(){playbackState.selected=null;playbackState.park=null;paintPlayback(true)}
+function setReplayPolicy(policy){const p=playbackState;stopPlayback();p.policy=policy;p.selected=null;p.park=null;if(p.data&&p.data.dt===p.dt&&p.data.date===p.day){paintActivity();paintPlayback(true)}}
+function updateStageExpansion(){
+ const p=playbackState,stage=document.querySelector('#simulationStage');if(!stage)return;
+ stage.classList.toggle('expanded',p.expanded);document.body.classList.toggle('replay-expanded',p.expanded);
+ const active=p.expanded||Boolean(document.fullscreenElement),button=stage.querySelector('[data-play="fullscreen"]');
+ button.setAttribute('aria-pressed',String(active));button.setAttribute('aria-label',active?'退出展开':'展开演示');button.title=active?'退出展开':'展开演示';paintPlayback(true);
 }
-function playTick(now){
- const p=playbackState;if(!p.playing||pageName()!=='playback')return;
- const elapsed=Math.min(250,now-p.lastReal);p.lastReal=now;
- p.time=Math.min(1439,p.time+elapsed*p.speed/1000);
- if(now-p.lastPaint>=70){paintPlayback();p.lastPaint=now}
- if(p.time>=1439){stopPlayback();paintPlayback(true);return}
- p.frame=requestAnimationFrame(playTick);
+async function expandReplayStage(){
+ if(document.fullscreenElement)await document.exitFullscreen();
+ else if(playbackState.expanded)playbackState.expanded=false;
+ else try{await document.querySelector('#simulationStage').requestFullscreen()}catch{playbackState.expanded=true}
+ updateStageExpansion();
 }
-document.addEventListener('click',event=>{
- const link=event.target.closest('a');
- if(link?.getAttribute('href')==='#simulations'&&pageName()==='playback')simState.dt=playbackState.dt;
- if(link?.getAttribute('href')==='#playback'&&pageName()==='simulations'&&playbackState.dt!==simState.dt){
-   playbackState.dt=simState.dt;playbackState.selected=null;playbackState.autoFocus=true;
- }
- const button=event.target.closest('[data-play],[data-replay-trip],[data-replay-step]');
+
+document.addEventListener('click',async event=>{
+ const p=playbackState,button=event.target.closest('[data-play],[data-replay-trip],[data-replay-event],[data-replay-step],[data-replay-park]');
  if(button){
-   const p=playbackState;
-   if(button.dataset.replayTrip){const [policy,id]=button.dataset.replayTrip.split(',');p.selected={policy,id:+id};stopPlayback();paintPlayback(true);return}
-   if(button.dataset.replayStep!==undefined)return jumpPlayback(+button.dataset.replayStep);
-   switch(button.dataset.play){
-     case 'toggle':if(p.playing){stopPlayback();paintPlayback(true)}else{if(p.time>=1439)seekPlayback(0);p.playing=true;p.lastReal=performance.now();p.frame=requestAnimationFrame(playTick);paintPlayback(true)}break;
-     case 'nextPool':{const pools=p.data.adaptive.trips.filter(t=>t[2]!==-1&&t[5]>=0&&t[5]<1440&&matchesCargo(t)).sort((a,b)=>a[5]-b[5]);const next=pools.find(t=>t[5]>p.time)||pools[0];if(next){p.selected={policy:'adaptive',id:next[0]};seekPlayback(next[5])}break}
-     case 'retry':loadPlayback();break;
-     case 'method':showModal('回放如何还原仿真', '<p class="explain">车辆来自全部直发参考实现和已通过官方校验的滚动策略逐车明细。时间轴按原始分钟记录推进，月台库存由累计到货减去实际装车量得到，包含正在等待集货车的已预留货物。</p><p class="explain">车辆移动进度按各段标准耗时插值，园区位置采用时效拓扑示意。途经装货按赛题规则即到即走。</p><p class="hint">这里回放已计算的车次。共享时钟下两边的承诺费用和已送达箱数会因发车先后而不同，完整月结果用于比较最终节约。</p>');break;
-   }
+  if(button.dataset.replayPark!==undefined){stopPlayback();p.selected=null;p.park=+button.dataset.replayPark;paintPlayback(true);return}
+  if(button.dataset.replayTrip||button.dataset.replayEvent){const [policy,id,minute]=(button.dataset.replayTrip||button.dataset.replayEvent).split(','),trip=p.data[policy].trips.find(t=>t[0]===+id);if(!trip)return;selectReplayTrip(policy,trip);if(minute!==undefined)seekPlayback(+minute);else{stopPlayback();paintPlayback(true)}return}
+  if(button.dataset.replayStep!==undefined)return jumpPlayback(+button.dataset.replayStep);
+  switch(button.dataset.play){
+   case 'toggle':togglePlayback();break;
+   case 'back':seekPlayback(Math.floor(p.time)-1);break;
+   case 'forward':seekPlayback(Math.floor(p.time)+1);break;
+   case 'nextEvent':{const next=visibleEvents().find(e=>e.minute>p.time);if(next){selectReplayTrip(next.policy,next.trip);seekPlayback(next.minute)}break}
+   case 'nextPool':{const pools=p.data.adaptive.trips.filter(t=>t[2]!==-1&&t[5]>=0&&t[5]<1440&&matchesCargo(t)).sort((a,b)=>a[5]-b[5]),next=pools.find(t=>t[5]>p.time)||pools[0];if(next){selectReplayTrip('adaptive',next);paintActivity();seekPlayback(next[5])}break}
+   case 'clear':clearReplaySelection();break;
+   case 'zoomIn':p.view.scale=Math.min(3,p.view.scale*1.2);paintPlayback();break;
+   case 'zoomOut':p.view.scale=Math.max(.65,p.view.scale/1.2);paintPlayback();break;
+   case 'resetView':p.view={scale:1,x:0,y:0};paintPlayback();break;
+   case 'fullscreen':await expandReplayStage();break;
+   case 'retry':loadPlayback();break;
+   case 'method':showModal('回放说明','<p class="explain">本页回放资料包历史货物与已计算的车次。可选择全部直发或已通过官方逐车校验的滚动校准策略。</p><p class="explain">顶部指标自 8 月 1 日累计至回放时刻，切换日期不会清零。到货箱数 = 月台待装 + 在途实载 + 已送达。月台待装含已预留货物；车辆到达目的地后不再计入在途。</p><p class="explain">圆环大小表示各园区月台库存。园区采用标准时效拓扑布局，不代表真实地理坐标；车辆位置按标准在途时间插值，途经装货即到即走。</p><p class="explain">发车时计入整趟运费。本页可查看计划中的后续车次，这属于历史回放，不表示算法在决策时已知未来实际到货。</p>');break;
+  }
  }
- if(event.target.matches('.replay-canvas')){
-   const p=playbackState,policy=event.target.id.replace('canvas-',''),rect=event.target.getBoundingClientRect();
-   const x=event.clientX-rect.left,y=event.clientY-rect.top;
-   const hit=(p.hits[policy]||[]).map(h=>({...h,distance:Math.hypot(h.x-x,h.y-y)})).filter(h=>h.distance<(h.trip?9:16)).sort((a,b)=>a.distance-b.distance)[0];
-   if(!hit)return;
-   stopPlayback();
-   if(hit.trip){p.selected={policy,id:hit.trip[0]};paintPlayback(true)}
-   else{paintPlayback(true);showModal('园区 '+hit.node+' · '+clockText(p.time,true),'<p class="explain">'+(policy==='baseline'?'全部直发':'滚动策略')+'，当前月台待装 '+fmt(hit.stock)+' 箱，汇总各目的地，包含已预留的货物。</p>')}
- }
+ if(event.target.id==='replayCanvas'){if(p.dragged){p.dragged=false;return}const hit=replayHit(event);if(!hit)return;stopPlayback();if(hit.trip)selectReplayTrip(p.policy,hit.trip);else{p.selected=null;p.park=hit.node}paintPlayback(true)}
 });
 document.addEventListener('change',event=>{
  const p=playbackState,{id,value}=event.target;
- if(id==='replayDt'){p.dt=+value;p.selected=null;p.autoFocus=true;render()}
- if(id==='replayDay'){if(!p.index?.dates.includes(value)){event.target.value=p.day;document.querySelector('#playStatus').textContent='请选择回放日期范围内的一天。';return}p.day=value;p.selected=null;p.autoFocus=true;p.time=value>p.index.inputEnd.slice(0,10)?0:660;render()}
- if(id==='replayCargo'){p.cargo=value;p.selected=null;if(p.data&&p.data.dt===p.dt&&p.data.date===p.day){updateMonthComparison();paintPlayback(true)}}
+ if(id==='replayPolicy')setReplayPolicy(value);
+ if(id==='replayDt'){p.dt=+value;p.selected=null;p.park=null;render()}
+ if(id==='replayDay'){if(!p.index?.dates.includes(value)){event.target.value=p.day;document.querySelector('#playStatus').textContent='请选择回放日期范围内的一天。';return}p.day=value;p.selected=null;p.park=null;if(value>p.index.inputEnd.slice(0,10))p.time=0;render()}
+ if(id==='replayCargo'){stopPlayback();p.cargo=value;p.selected=null;p.park=null;if(p.data&&p.data.dt===p.dt&&p.data.date===p.day){paintActivity();paintPlayback(true)}}
  if(id==='replaySpeed')p.speed=+value;
- if(id==='replayFocus'){p.focus=event.target.checked;paintPlayback(true)}
 });
 document.addEventListener('input',event=>{if(event.target.id==='replayTime')seekPlayback(event.target.value)});
+document.addEventListener('pointerdown',event=>{if(event.target.id!=='replayCanvas'||event.button!==0)return;playbackState.drag={x:event.clientX,y:event.clientY,viewX:playbackState.view.x,viewY:playbackState.view.y};playbackState.dragged=false;event.target.setPointerCapture(event.pointerId)});
+document.addEventListener('pointermove',event=>{
+ if(event.target.id!=='replayCanvas')return;const p=playbackState,tooltip=document.querySelector('#mapTooltip');
+ if(p.drag){const dx=event.clientX-p.drag.x,dy=event.clientY-p.drag.y;if(Math.hypot(dx,dy)>4)p.dragged=true;if(p.dragged){p.view.x=p.drag.viewX+dx;p.view.y=p.drag.viewY+dy;tooltip.hidden=true;paintPlayback()}return}
+ const hit=replayHit(event);event.target.style.cursor=hit?'pointer':'grab';if(!hit){tooltip.hidden=true;return}
+ tooltip.textContent=hit.trip?`${routeText(hit.trip)} · 实载 ${fmt(tripLoad(hit.trip))} 箱`:`园区 ${hit.node} · 月台待装 ${fmt(hit.stock)} 箱`;const rect=event.target.getBoundingClientRect();tooltip.hidden=false;
+ tooltip.style.left=Math.max(8,Math.min(rect.width-tooltip.offsetWidth-8,event.clientX-rect.left+14))+'px';tooltip.style.top=Math.max(48,Math.min(rect.height-80,event.clientY-rect.top-38))+'px';
+});
+document.addEventListener('pointerup',event=>{if(event.target.id==='replayCanvas')playbackState.drag=null});
+document.addEventListener('pointercancel',()=>{playbackState.drag=null});
+document.addEventListener('pointerout',event=>{if(event.target.id==='replayCanvas'){const tooltip=document.querySelector('#mapTooltip');if(tooltip)tooltip.hidden=true}});
 window.addEventListener('resize',()=>{if(typeof pageName==='function'&&pageName()==='playback')paintPlayback(true)});
+document.addEventListener('fullscreenchange',()=>{if(pageName()==='playback')updateStageExpansion()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&playbackState.expanded&&!document.querySelector('#modal').open){playbackState.expanded=false;updateStageExpansion()}});
