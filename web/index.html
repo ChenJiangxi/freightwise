@@ -1,29 +1,64 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#073d38"><title>园区路网 · Freightwise</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="network.css"><link rel="stylesheet" href="insights.css"><link rel="stylesheet" href="simulations.css"><link rel="stylesheet" href="structure.css"><link rel="stylesheet" href="navigation.css"><link rel="stylesheet" href="playback.css"></head>
-<body><svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
-<symbol id="i-brand" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="m5 20 9-10h8l-9 10 8 10h-8z"/><path d="m19 20 9-10h8l-9 10 8 10h-8z"/></g></symbol>
-<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
-<symbol id="i-lanes" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5V14a4 4 0 0 0 4 4h2m6-1.5V10a4 4 0 0 0-4-4h-2"/></symbol>
-<symbol id="i-replay" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol>
-<symbol id="i-cost" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M5 6V5a2 2 0 0 1 2-2h10m4 8h-5v4h5"/></symbol>
-<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h12v11H2zm12 4h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/></symbol>
-<symbol id="i-pie" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 2v8h8a9 9 0 0 0-8-8z"/></symbol>
-<symbol id="i-box" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10M7 5l10 5"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l3 2"/></symbol>
-<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
-<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
-<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
-<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
-<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
-<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12m-9 7h6"/></symbol>
-<symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zm3 8h7m-7 4h5"/></symbol>
-<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 13l3-3 3 2 4-5"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
-<symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></symbol>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#073d38">
+  <title>Freightwise · 园区转运分析</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/playback.css">
+  <link rel="stylesheet" href="css/pages/overview.css">
+  <link rel="stylesheet" href="css/pages/network.css">
+  <link rel="stylesheet" href="css/pages/insights.css">
+  <link rel="stylesheet" href="css/pages/simulations.css">
+  <link rel="stylesheet" href="css/pages/flow.css">
+  <link rel="stylesheet" href="css/pages/directions.css">
+  <link rel="stylesheet" href="css/pages/replay.css">
+  <link rel="stylesheet" href="css/pages/windows.css">
+  <link rel="stylesheet" href="css/pages/summary.css">
+  <link rel="modulepreload" href="js/core/router.js">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
+  <symbol id="i-brand" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="m5 20 9-10h8l-9 10 8 10h-8z"/><path d="m19 20 9-10h8l-9 10 8 10h-8z"/></g></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+  <symbol id="i-lanes" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5V14a4 4 0 0 0 4 4h2m6-1.5V10a4 4 0 0 0-4-4h-2"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5m6 5V5m6 11v-8"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8m-6 0h6v6"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="m6.2 6.8 4.8 10.4m6.8-10.4L13 17.2"/></symbol>
+  <symbol id="i-cost" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M5 6V5a2 2 0 0 1 2-2h10m4 8h-5v4h5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 5h12v11H2zm12 4h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 2v8h8a9 9 0 0 0-8-8z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10M7 5l10 5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l3 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12m-9 7h6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 13l3-3 3 2 4-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></symbol>
 </defs></svg>
-<div id="shell"><aside id="sidebar"></aside><div class="workspace"><header id="bar"></header><main id="main"><p>正在读取园区路网与分析数据…</p></main></div></div>
-<dialog id="modal"><div id="modalBody"></div></dialog><div id="shade"></div>
-<script src="boot.js"></script></body></html>
+<div id="shell">
+  <aside id="sidebar"></aside>
+  <div class="workspace">
+    <header id="bar"></header>
+    <main id="main"><p class="empty">正在读取园区路网与分析数据…</p></main>
+  </div>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
+<div id="shade"></div>
+</body>
+</html>

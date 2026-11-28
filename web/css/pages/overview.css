@@ -1,0 +1,228 @@
+/* 成本与装载 (#overview) and 线路分析 (#lanes) */
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.53fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.chart-axis {
+  margin: 13px 0 0;
+  color: var(--faint);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chart-axis .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-axis .key::before {
+  content: '';
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #168574;
+}
+
+.curve {
+  display: block;
+  width: 100%;
+  height: 179px;
+  overflow: visible;
+}
+
+.curve text {
+  font-family: Inter, Arial, sans-serif;
+  fill: #607676;
+  font-size: 11px;
+}
+
+.curve .bubble {
+  fill: #fff;
+  font-weight: 600;
+}
+
+.curve [data-dt] {
+  cursor: pointer;
+}
+
+.donutrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 13px;
+  min-height: 208px;
+}
+
+.donut {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  flex-shrink: 0;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.donut strong {
+  font: 650 23px Inter, Arial, sans-serif;
+  letter-spacing: -1px;
+}
+
+.donut small {
+  color: var(--faint);
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.legend {
+  min-width: 128px;
+  flex: 1;
+  max-width: 190px;
+}
+
+.legrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  gap: 9px;
+  padding: 5px 2px;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.legrow:hover {
+  background: #f1f6f3;
+}
+
+.legrow span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legrow i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.legrow b {
+  font: 600 14px Inter, Arial, sans-serif;
+}
+
+@media (min-width: 1650px) {
+  .curve {
+    height: 215px;
+  }
+
+  .donutrow {
+    min-height: 244px;
+  }
+
+  .donut {
+    width: 165px;
+    height: 165px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .charts {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .donut {
+    width: 108px;
+    height: 108px;
+  }
+
+  .donutrow {
+    gap: 9px;
+  }
+
+  .legend {
+    min-width: 100px;
+  }
+
+  .legrow {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 990px) {
+  .donutrow {
+    flex-direction: column;
+    min-height: 204px;
+    gap: 5px;
+    padding: 10px 0;
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: none;
+    width: 100%;
+    gap: 0 9px;
+  }
+
+  .legrow {
+    gap: 3px;
+  }
+
+  .legrow span {
+    gap: 4px;
+  }
+
+  .legrow b {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 780px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+
+  .donutrow {
+    flex-direction: row;
+    min-height: 157px;
+  }
+
+  .donut {
+    width: 135px;
+    height: 135px;
+  }
+
+  .legend {
+    display: block;
+    max-width: 210px;
+  }
+
+  .legrow {
+    padding: 6px 4px;
+    font-size: 14px;
+  }
+
+  .legrow b {
+    font-size: 14px;
+  }
+}

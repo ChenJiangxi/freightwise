@@ -1,0 +1,276 @@
+/* 货类结构 (#structure) · 上游信息 (#upstream) · 车型与容量 (#capacity) */
+
+.flow-cost-bars {
+  margin-top: 20px;
+}
+
+.flow-stack-row {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 15px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.flow-stack {
+  display: flex;
+  height: 30px;
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.flow-stack > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #518895;
+  color: white;
+  white-space: nowrap;
+  font:
+    600 12px Inter,
+    Arial,
+    sans-serif;
+  overflow: hidden;
+}
+
+.flow-stack > span + span {
+  background: #c48a43;
+}
+
+.flow-factors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.flow-factors > div {
+  background: #f1f6ef;
+  border: 1px solid #dce7d7;
+  border-radius: 7px;
+  padding: 12px;
+}
+
+.flow-factors span {
+  font-size: 12px;
+  color: #62745a;
+  display: block;
+}
+
+.flow-factors strong {
+  font:
+    650 27px/1.7 Inter,
+    Arial,
+    sans-serif;
+  color: #356446;
+}
+
+.flow-factors .flow-factor-total {
+  background: #e3f0e5;
+}
+
+.quote-control {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #526b4f;
+  margin: 15px 0;
+}
+
+.quote-control input {
+  accent-color: #397d59;
+  min-width: 100px;
+  flex: 1;
+}
+
+.quote-control output {
+  font-weight: 650;
+  min-width: 38px;
+}
+
+.flow-hour-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 14px 0 9px;
+  min-height: 155px;
+}
+
+.flow-hour-bars button {
+  flex: 1 0 25px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-end;
+  padding: 0;
+  font:
+    11px Inter,
+    Arial,
+    sans-serif;
+  color: #57735e;
+}
+
+.flow-hour-bars i {
+  width: 100%;
+  max-width: 35px;
+  display: block;
+  min-height: 1px;
+  border-radius: 3px 3px 0 0;
+}
+
+.flow-hour-bars button:hover i {
+  filter: brightness(0.8);
+}
+
+.flow-hour-bars small {
+  font:
+    11px Inter,
+    Arial,
+    sans-serif;
+}
+
+.forecast-period {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #637561;
+  margin-top: 14px;
+}
+
+.upstream-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin: 15px 0;
+}
+
+.upstream-kpis > div {
+  background: #eef5ed;
+  border: 1px solid #dce7d8;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.upstream-kpis small {
+  font-size: 13px;
+  display: block;
+  color: #586f54;
+}
+
+.upstream-kpis strong {
+  font:
+    650 31px/1.6 Inter,
+    Arial,
+    sans-serif;
+  color: #2c6946;
+}
+
+.flow-predict-head {
+  margin-top: 24px;
+}
+
+.flow-forecast-chart {
+  display: block;
+  width: 100%;
+  height: 245px;
+}
+
+.flow-forecast-chart text {
+  font:
+    11px Inter,
+    Arial,
+    sans-serif;
+  fill: #637562;
+}
+
+.forecast-point-controls {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: #f3f7ef;
+  padding: 11px;
+  border: 1px solid #e1e8d9;
+  border-radius: 7px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.forecast-point-controls small {
+  display: block;
+  color: #66785e;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.flow-lag {
+  margin-top: 24px;
+}
+
+.flow-selected-lag {
+  background: #eef6e9;
+}
+
+@media (max-width: 1100px) {
+  .flow-factors strong {
+    font-size: 23px;
+  }
+  .flow-factors {
+    gap: 8px;
+  }
+  .flow-forecast-chart {
+    height: 200px;
+  }
+}
+
+@media (max-width: 780px) {
+  .flow-factors {
+    grid-template-columns: 1fr 1fr;
+  }
+  .flow-stack-row {
+    grid-template-columns: 87px minmax(0, 1fr);
+    gap: 9px;
+    font-size: 12px;
+  }
+  .flow-stack > span {
+    font-size: 0;
+  }
+  .upstream-kpis {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .upstream-kpis > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px;
+  }
+  .upstream-kpis strong {
+    font-size: 25px;
+    line-height: 1.4;
+  }
+  .upstream-kpis small {
+    font-size: 12px;
+  }
+  .flow-forecast-chart {
+    height: 160px;
+  }
+  .flow-predict-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .forecast-point-controls {
+    padding: 10px;
+  }
+  .flow-hour-bars {
+    gap: 4px;
+  }
+}
+

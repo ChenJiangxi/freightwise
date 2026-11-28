@@ -1,0 +1,97 @@
+/* 提前拼车反例 (#replay) */
+
+.casegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.journey {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 24px 2px;
+}
+
+.stop {
+  text-align: center;
+  min-width: 67px;
+}
+
+.stop b {
+  display: block;
+  margin: 0 auto 5px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+  line-height: 46px;
+  font-size: 19px;
+}
+
+.stop small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rail {
+  flex: 1;
+  text-align: center;
+  color: #608079;
+  font-size: 12px;
+  border-bottom: 2px dashed #98c4b2;
+  padding-bottom: 6px;
+  min-width: 33px;
+}
+
+.steplist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px;
+  gap: 12px;
+  text-align: left;
+  background: #f4f7f5;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+}
+
+.step.on {
+  border-color: #a4c9b8;
+  background: #eaf5ee;
+}
+
+.step time {
+  font: 600 15px/1.5 Inter, Arial;
+  color: var(--teal);
+}
+
+.step span {
+  font-size: 14px;
+}
+
+.step span small {
+  display: block;
+  color: var(--muted);
+}
+
+.blurb {
+  padding: 16px;
+  background: #f7f4e9;
+  border-radius: 8px;
+  margin: 16px 0;
+  color: #685b38;
+  font-size: 14px;
+}
+
+@media (max-width: 780px) {
+  .casegrid {
+    grid-template-columns: 1fr;
+  }
+}

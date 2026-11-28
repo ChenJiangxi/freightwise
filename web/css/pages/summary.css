@@ -1,0 +1,122 @@
+/* 一页结论 (#summary) */
+
+.summary-hero {
+  border-color: #b9d8cb;
+  background: linear-gradient(180deg, #f2faf6, #fff 55%);
+}
+
+.summary-kicker {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.summary-hero h2 {
+  font-size: 22px;
+  line-height: 1.45;
+  margin-top: 6px;
+  max-width: 900px;
+}
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 6px;
+}
+
+.summary-stats > div {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.summary-stats small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.summary-stats strong {
+  display: block;
+  font: 650 30px/1.35 var(--font-num);
+  letter-spacing: -0.04em;
+  color: var(--ink-strong);
+  margin: 6px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-stats em {
+  font: 500 13px var(--font);
+  letter-spacing: 0;
+  color: var(--muted);
+  margin-left: 6px;
+  font-style: normal;
+}
+
+.summary-stats p {
+  font-size: 13px;
+  color: #4f6664;
+}
+
+.summary-stats > div:first-child {
+  border-color: #8cc4ae;
+}
+
+.summary-list {
+  margin: 12px 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: #455c5d;
+  line-height: 1.7;
+}
+
+.summary-list li + li {
+  margin-top: 6px;
+}
+
+.summary-findings {
+  margin: 14px 0 4px;
+  padding-left: 22px;
+  font-size: 14px;
+  color: #455c5d;
+  line-height: 1.75;
+}
+
+.summary-findings li + li {
+  margin-top: 10px;
+}
+
+.summary-findings b {
+  color: var(--ink);
+}
+
+.summary-findings .textbtn,
+.panel > .textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.panel > .textbtn {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 990px) {
+  .summary-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+#summaryBody table a {
+  color: var(--teal);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#summaryBody table a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,37 @@
+/* Shared design tokens. Page styles reuse these instead of redefining layout values. */
+:root {
+  --ink: #182f30;
+  --ink-strong: #183734;
+  --muted: #586d70;
+  --faint: #6c7d80;
+  --line: #dce5e3;
+  --line-soft: #e6ede9;
+  --bg: #f4f7f6;
+  --surface: #fff;
+  --surface-soft: #f2f6f4;
+  --teal: #077c70;
+  --deep: #083b37;
+  --green: #259a83;
+  --mint: #a8dccc;
+  --orange: #c97837;
+  --gold: #e5a656;
+  --gain: #147c5b;
+  --loss: #a04c29;
+  --focus: #e4a549;
+
+  --sidebar-bg: linear-gradient(155deg, #0e413c, #0a3632 70%);
+  --sidebar-ink: #bdd5cf;
+  --sidebar-active: #21594f;
+
+  --radius-sm: 5px;
+  --radius: 7px;
+  --radius-lg: 11px;
+  --shadow: 0 2px 4px #14392c05;
+
+  --font: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-num: Inter, 'Helvetica Neue', Arial, sans-serif;
+
+  /* One source of truth for the sidebar width at each breakpoint (see layout.css). */
+  --sidebar: 212px;
+  --sidebar-compact: 72px;
+}
