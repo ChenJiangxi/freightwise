@@ -28,7 +28,7 @@ export function render() {
   page.mount?.();
 
   const info = pageInfo(id);
-  document.title = `${info.label} · ${info.group} · Freightwise`;
+  document.title = `Freightwise · ${info.label}`;
 }
 
 export function start() {

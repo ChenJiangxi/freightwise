@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <title>Freightwise</title>
+  <rect width="40" height="40" rx="10" fill="#7ad5b2"/>
+  <g transform="translate(4 4) scale(.8)" fill="none" stroke="#12483c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m5 20 9-10h8l-9 10 8 10h-8z"/>
+    <path d="m19 20 9-10h8l-9 10 8 10h-8z"/>
+  </g>
+</svg>
