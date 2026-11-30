@@ -1,4 +1,9 @@
-"""Per-lane waiting limits: how much direct-shipping cost changes when each lane × cargo
+"""LEGACY departure-date diagnostic; not a same-cargo holdout validation.
+
+Use simulation.window_search and simulation.publish_heuristics for the current
+staging-cohort experiments. The default legacy output cannot replace that snapshot.
+
+Per-lane waiting limits: how much direct-shipping cost changes when each lane × cargo
 group gets its own ΔT instead of one network-wide value.
 
 Direct shipping treats every lane × cargo group independently, so the cost and the
@@ -12,7 +17,7 @@ the headline compares policies at the same network average wait as uniform ΔT =
 Per-group limits above the uniform ΔT relax the timing constraint for those lanes, so
 these results are reported separately from same-ΔT savings.
 
-    python lane_windows.py --db data/center.sqlite3 --out data/lane-windows.json
+    python lane_windows.py --db data/center.sqlite3 --out data/lane-windows-legacy.json
 
 Standard library only.
 """
@@ -120,7 +125,7 @@ def percentile(hist, q):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--db', type=Path, default=Path('data/center.sqlite3'))
-    parser.add_argument('--out', type=Path, default=Path('data/lane-windows.json'))
+    parser.add_argument('--out', type=Path, default=Path('data/lane-windows-legacy.json'))
     args = parser.parse_args()
     db = sqlite3.connect(args.db.resolve().as_uri() + '?mode=ro', uri=True)
 

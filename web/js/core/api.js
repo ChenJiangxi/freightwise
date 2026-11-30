@@ -31,3 +31,4 @@ export const loadBounds = () => loadOnce('api/bounds', '优化边界未读取成
 export const loadStructure = () => loadOnce('api/structure', '货流结构结果读取失败');
 export const loadReplayIndex = () => loadOnce('api/replay/index', '回放数据读取失败');
 export const loadWindows = () => loadOnce('api/windows', '按线路时限测算读取失败');
+export const loadHeuristics = () => loadOnce('api/heuristics', '启发式实验结果读取失败');

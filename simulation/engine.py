@@ -145,7 +145,7 @@ class Recorder:
             assert c==trip.cargo and d==trip.dest and o in trip.origins
             assert minute<=departures[o]
             assert arrival<=minute+self.dt+ds.std[o,d]
-            if self.policy in ('current','buffered','guarded','adaptive'):
+            if self.policy in ('current','buffered','guarded','adaptive','rollout','rollout_blind'):
                 assert minute<=trip.depart
             self.allocated[rid]+=q
             delay=arrival-minute-ds.std[o,d]

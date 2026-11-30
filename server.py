@@ -87,6 +87,8 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, database, path, params):
+    if path == '/api/heuristics':
+        return json_snapshot(DATA / 'heuristics.json', '启发式实验尚未完成')
     if path == '/api/bounds':
         return json_snapshot(DATA / 'optimization-bounds.json', '优化边界尚未生成')
     if path == '/api/bounds/certificate':

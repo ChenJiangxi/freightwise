@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from simulation.calibration import make_calibration
 from simulation.engine import Dataset, Recorder, baseline_trips, run_online
+from simulation.rollout import run_rollout
 
 
 def baseline(dataset,dt):
@@ -21,6 +22,9 @@ def run(test,out,policy,deltas,margin):
         direct=baseline(dataset,dt)
         if dt==0:
             candidate={**direct,'policy':policy}
+        elif policy in ('rollout','rollout_blind'):
+            candidate=run_rollout(dataset,dt,Recorder(dataset,dt,policy,out),
+                                  use_forecast=policy=='rollout',margin=margin)
         else:
             calibration=make_calibration(dataset,dt) if policy=='adaptive' else None
             candidate=run_online(dataset,dt,policy,Recorder(dataset,dt,policy,out),margin,calibration)
@@ -40,13 +44,13 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--test',required=True,type=Path)
     parser.add_argument('--out',required=True,type=Path)
-    parser.add_argument('--policy',choices=['current','buffered','guarded','adaptive'],default='adaptive')
-    parser.add_argument('--margin',type=float,help='Fixed buffer for guarded/buffered; default 0.10. Adaptive selects its buffer from past weeks.')
+    parser.add_argument('--policy',choices=['current','buffered','guarded','adaptive','rollout','rollout_blind'],default='adaptive')
+    parser.add_argument('--margin',type=float,help='Fixed buffer for guarded/buffered/rollout variants; default 0.10. Adaptive selects its buffer from past weeks.')
     parser.add_argument('--deltas',type=int,nargs='+',default=list(range(0,181,20)))
     args=parser.parse_args()
     if any(v not in range(0,181,20) for v in args.deltas):parser.error('deltas must be 0,20,...,180')
-    if args.margin is not None and args.policy not in ('guarded','buffered'):
-        parser.error('--margin applies to guarded or buffered; adaptive calibrates from prior weeks')
+    if args.margin is not None and args.policy not in ('guarded','buffered','rollout','rollout_blind'):
+        parser.error('--margin applies to guarded, buffered or rollout variants; adaptive calibrates from prior weeks')
     margin=.10 if args.margin is None else args.margin
     if not 0<=margin<1:parser.error('margin must be in [0,1)')
     run(args.test,args.out,args.policy,args.deltas,margin)

@@ -1,5 +1,18 @@
 /* 一页结论 (#summary) */
 
+.summary-options{table-layout:fixed;min-width:1030px}
+.summary-options th:nth-child(1){width:23%}
+.summary-options th:nth-child(2){width:13%}
+.summary-options th:nth-child(3){width:9%}
+.summary-options th:nth-child(4){width:13%}
+.summary-options th:nth-child(5){width:28%}
+.summary-options th:nth-child(6){width:14%}
+.summary-options td:first-child,.summary-options td:nth-child(5),.summary-options td:nth-child(6){white-space:normal;overflow-wrap:anywhere;text-align:left}
+.summary-options .tag{white-space:normal;line-height:1.5}
+.heuristic-results>summary{cursor:pointer;font-size:17px;font-weight:650;color:var(--ink-strong)}
+.heuristic-results>summary small{font-size:12px;font-weight:400;color:var(--muted);margin-left:8px}
+.heuristic-results>summary:focus-visible{outline:2px solid var(--teal);outline-offset:5px}
+
 .summary-hero {
   border-color: #b9d8cb;
   background: linear-gradient(180deg, #f2faf6, #fff 55%);
