@@ -1,0 +1,7 @@
+current   dt= 60 main=   9,424,371 5bf9d6e2c785  ext=   9,424,371 5bf9d6e2c785  OK
+current   dt=140 main=   6,190,162 0fe6a0b31519  ext=   6,190,162 0fe6a0b31519  OK
+buffered  dt= 60 main=   9,176,163 b67feffc339d  ext=   9,176,163 b67feffc339d  OK
+buffered  dt=140 main=   5,692,549 e6cd5edce1b7  ext=   5,692,549 e6cd5edce1b7  OK
+guarded   dt= 60 main=   6,552,827 941c3f951bdc  ext=   6,552,827 941c3f951bdc  OK
+guarded   dt=140 main=   4,252,986 5e6ad01445c8  ext=   4,252,986 5e6ad01445c8  OK
+REGRESSION OK

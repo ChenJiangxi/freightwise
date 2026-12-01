@@ -1,0 +1,462 @@
+[
+  {
+    "dt": 20,
+    "baseline": 13818525.0,
+    "baseline_trips": 55351,
+    "buffered": 13831516.0,
+    "buffered_pools": 174,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 12241,
+      "no_stock": 9287,
+      "pickup_too_late": 2779,
+      "over_capacity": 1
+    },
+    "guarded": 13819767.0,
+    "guarded_pools": 21,
+    "guarded_wmape": 0.8717816427945051,
+    "guarded_gates": {
+      "considered": 12159,
+      "no_stock": 9244,
+      "pickup_too_late": 2748,
+      "predicted_cost_risk": 139,
+      "predicted_full": 7
+    },
+    "seasonal7": 13818613.0,
+    "seasonal7_pools": 21,
+    "seasonal7_wmape": 0.6013140235338177,
+    "seasonal7_gates": {
+      "considered": 12161,
+      "no_stock": 9245,
+      "pickup_too_late": 2746,
+      "predicted_cost_risk": 138,
+      "predicted_full": 11
+    },
+    "oracle": 13815269.0,
+    "oracle_pools": 52,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 12164,
+      "no_stock": 9254,
+      "pickup_too_late": 2744,
+      "predicted_cost_risk": 101,
+      "predicted_full": 13
+    }
+  },
+  {
+    "dt": 40,
+    "baseline": 8551798.0,
+    "baseline_trips": 34588,
+    "buffered": 11056083.0,
+    "buffered_pools": 14550,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 132840,
+      "no_stock": 75732,
+      "pickup_too_late": 41565,
+      "conflicting_selection": 470,
+      "over_capacity": 228,
+      "predicted_cost_risk": 295
+    },
+    "guarded": 8553684.0,
+    "guarded_pools": 209,
+    "guarded_wmape": 0.6049384368139604,
+    "guarded_gates": {
+      "considered": 109129,
+      "no_stock": 57713,
+      "predicted_full": 1431,
+      "pickup_too_late": 45010,
+      "predicted_cost_risk": 4624,
+      "over_capacity": 140,
+      "conflicting_selection": 2
+    },
+    "seasonal7": 8550835.0,
+    "seasonal7_pools": 265,
+    "seasonal7_wmape": 0.3033197044376959,
+    "seasonal7_gates": {
+      "considered": 109121,
+      "no_stock": 57883,
+      "pickup_too_late": 44862,
+      "predicted_cost_risk": 4629,
+      "predicted_full": 1336,
+      "over_capacity": 143,
+      "conflicting_selection": 3
+    },
+    "oracle": 8529150.0,
+    "oracle_pools": 543,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 108884,
+      "no_stock": 58194,
+      "pickup_too_late": 44322,
+      "predicted_cost_risk": 4280,
+      "predicted_full": 1390,
+      "over_capacity": 144,
+      "conflicting_selection": 11
+    }
+  },
+  {
+    "dt": 60,
+    "baseline": 6570470.0,
+    "baseline_trips": 26933,
+    "buffered": 9176163.0,
+    "buffered_pools": 15465,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 173444,
+      "no_stock": 107367,
+      "pickup_too_late": 47894,
+      "over_capacity": 1027,
+      "conflicting_selection": 682,
+      "predicted_cost_risk": 1009
+    },
+    "guarded": 6552827.0,
+    "guarded_pools": 389,
+    "guarded_wmape": 0.6244891443537016,
+    "guarded_gates": {
+      "considered": 157286,
+      "no_stock": 86894,
+      "pickup_too_late": 57866,
+      "predicted_cost_risk": 7776,
+      "predicted_full": 3435,
+      "over_capacity": 921,
+      "conflicting_selection": 5
+    },
+    "seasonal7": 6563709.0,
+    "seasonal7_pools": 762,
+    "seasonal7_wmape": 0.2859792679399499,
+    "seasonal7_gates": {
+      "considered": 157443,
+      "no_stock": 87708,
+      "pickup_too_late": 57176,
+      "predicted_full": 3194,
+      "predicted_cost_risk": 7681,
+      "over_capacity": 895,
+      "conflicting_selection": 27
+    },
+    "oracle": 6530145.0,
+    "oracle_pools": 1245,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 156146,
+      "no_stock": 88068,
+      "pickup_too_late": 55723,
+      "predicted_full": 3282,
+      "predicted_cost_risk": 6937,
+      "over_capacity": 860,
+      "conflicting_selection": 31
+    }
+  },
+  {
+    "dt": 80,
+    "baseline": 5558774.0,
+    "baseline_trips": 23064,
+    "buffered": 8677456.0,
+    "buffered_pools": 15352,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 118268,
+      "no_stock": 77017,
+      "pickup_too_late": 21432,
+      "over_capacity": 1763,
+      "conflicting_selection": 692,
+      "predicted_cost_risk": 2012
+    },
+    "guarded": 5511320.0,
+    "guarded_pools": 467,
+    "guarded_wmape": 0.6387868394726051,
+    "guarded_gates": {
+      "considered": 142966,
+      "no_stock": 80027,
+      "predicted_cost_risk": 9401,
+      "pickup_too_late": 44802,
+      "over_capacity": 2494,
+      "predicted_full": 5756,
+      "conflicting_selection": 19
+    },
+    "seasonal7": 5524319.0,
+    "seasonal7_pools": 1064,
+    "seasonal7_wmape": 0.2647363096132552,
+    "seasonal7_gates": {
+      "considered": 141820,
+      "no_stock": 80327,
+      "predicted_cost_risk": 9430,
+      "pickup_too_late": 43299,
+      "over_capacity": 2458,
+      "predicted_full": 5184,
+      "conflicting_selection": 58
+    },
+    "oracle": 5490208.0,
+    "oracle_pools": 1526,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 139472,
+      "no_stock": 80234,
+      "predicted_cost_risk": 8654,
+      "pickup_too_late": 41391,
+      "over_capacity": 2368,
+      "predicted_full": 5223,
+      "conflicting_selection": 76
+    }
+  },
+  {
+    "dt": 100,
+    "baseline": 4957613.0,
+    "baseline_trips": 20765,
+    "buffered": 9019728.0,
+    "buffered_pools": 15460,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 94959,
+      "no_stock": 65031,
+      "conflicting_selection": 1055,
+      "pickup_too_late": 9424,
+      "over_capacity": 1795,
+      "predicted_cost_risk": 2194
+    },
+    "guarded": 4881861.0,
+    "guarded_pools": 881,
+    "guarded_wmape": 0.6126776569999162,
+    "guarded_gates": {
+      "considered": 132123,
+      "no_stock": 76312,
+      "predicted_cost_risk": 9547,
+      "pickup_too_late": 33754,
+      "predicted_full": 7508,
+      "over_capacity": 4076,
+      "conflicting_selection": 45
+    },
+    "seasonal7": 4912500.0,
+    "seasonal7_pools": 1107,
+    "seasonal7_wmape": 0.24816093336324946,
+    "seasonal7_gates": {
+      "considered": 130499,
+      "no_stock": 75937,
+      "predicted_cost_risk": 9785,
+      "pickup_too_late": 32613,
+      "predicted_full": 7155,
+      "over_capacity": 3839,
+      "conflicting_selection": 63
+    },
+    "oracle": 4895185.0,
+    "oracle_pools": 1402,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 128091,
+      "no_stock": 75492,
+      "predicted_cost_risk": 9185,
+      "pickup_too_late": 31169,
+      "predicted_full": 6900,
+      "over_capacity": 3852,
+      "conflicting_selection": 91
+    }
+  },
+  {
+    "dt": 120,
+    "baseline": 4577311.0,
+    "baseline_trips": 19303,
+    "buffered": 7069760.0,
+    "buffered_pools": 10633,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 67771,
+      "no_stock": 47103,
+      "over_capacity": 2455,
+      "conflicting_selection": 682,
+      "pickup_too_late": 4518,
+      "predicted_cost_risk": 2380
+    },
+    "guarded": 4500051.0,
+    "guarded_pools": 921,
+    "guarded_wmape": 0.5892559597179656,
+    "guarded_gates": {
+      "considered": 107873,
+      "no_stock": 62278,
+      "predicted_cost_risk": 8448,
+      "pickup_too_late": 22299,
+      "predicted_full": 8320,
+      "over_capacity": 5544,
+      "conflicting_selection": 63
+    },
+    "seasonal7": 4534271.0,
+    "seasonal7_pools": 1027,
+    "seasonal7_wmape": 0.22491330508481952,
+    "seasonal7_gates": {
+      "considered": 106528,
+      "no_stock": 61875,
+      "predicted_full": 8025,
+      "pickup_too_late": 21690,
+      "predicted_cost_risk": 8479,
+      "over_capacity": 5358,
+      "conflicting_selection": 74
+    },
+    "oracle": 4525468.0,
+    "oracle_pools": 1287,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 104171,
+      "no_stock": 61261,
+      "predicted_full": 7671,
+      "pickup_too_late": 20583,
+      "over_capacity": 5199,
+      "predicted_cost_risk": 8086,
+      "conflicting_selection": 84
+    }
+  },
+  {
+    "dt": 140,
+    "baseline": 4328663.0,
+    "baseline_trips": 18385,
+    "buffered": 5692549.0,
+    "buffered_pools": 7259,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 49403,
+      "no_stock": 33555,
+      "over_capacity": 3381,
+      "pickup_too_late": 2820,
+      "conflicting_selection": 412,
+      "predicted_cost_risk": 1976
+    },
+    "guarded": 4252986.0,
+    "guarded_pools": 879,
+    "guarded_wmape": 0.5972773112753884,
+    "guarded_gates": {
+      "considered": 84631,
+      "no_stock": 48209,
+      "over_capacity": 6730,
+      "pickup_too_late": 14002,
+      "predicted_full": 7807,
+      "predicted_cost_risk": 6924,
+      "conflicting_selection": 80
+    },
+    "seasonal7": 4291065.0,
+    "seasonal7_pools": 891,
+    "seasonal7_wmape": 0.2100693605411184,
+    "seasonal7_gates": {
+      "considered": 83680,
+      "no_stock": 48003,
+      "over_capacity": 6451,
+      "pickup_too_late": 13634,
+      "predicted_full": 7854,
+      "predicted_cost_risk": 6757,
+      "conflicting_selection": 90
+    },
+    "oracle": 4274960.0,
+    "oracle_pools": 1107,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 81865,
+      "no_stock": 47598,
+      "over_capacity": 6315,
+      "pickup_too_late": 12800,
+      "predicted_full": 7393,
+      "predicted_cost_risk": 6560,
+      "conflicting_selection": 92
+    }
+  },
+  {
+    "dt": 160,
+    "baseline": 4162922.0,
+    "baseline_trips": 17757,
+    "buffered": 4997131.0,
+    "buffered_pools": 5319,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 39087,
+      "no_stock": 26103,
+      "over_capacity": 3806,
+      "pickup_too_late": 2029,
+      "conflicting_selection": 282,
+      "predicted_cost_risk": 1548
+    },
+    "guarded": 4092330.0,
+    "guarded_pools": 892,
+    "guarded_wmape": 0.5913874155500036,
+    "guarded_gates": {
+      "considered": 66877,
+      "no_stock": 38072,
+      "over_capacity": 7250,
+      "pickup_too_late": 8652,
+      "predicted_full": 6473,
+      "predicted_cost_risk": 5462,
+      "conflicting_selection": 76
+    },
+    "seasonal7": 4126585.0,
+    "seasonal7_pools": 829,
+    "seasonal7_wmape": 0.19758736642247318,
+    "seasonal7_gates": {
+      "considered": 67329,
+      "no_stock": 38454,
+      "over_capacity": 6859,
+      "pickup_too_late": 8850,
+      "predicted_full": 6771,
+      "predicted_cost_risk": 5490,
+      "conflicting_selection": 76
+    },
+    "oracle": 4112107.0,
+    "oracle_pools": 953,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 65573,
+      "no_stock": 37790,
+      "over_capacity": 6795,
+      "pickup_too_late": 8318,
+      "predicted_full": 6556,
+      "predicted_cost_risk": 5075,
+      "conflicting_selection": 86
+    }
+  },
+  {
+    "dt": 180,
+    "baseline": 4033174.0,
+    "baseline_trips": 17265,
+    "buffered": 4574657.0,
+    "buffered_pools": 3966,
+    "buffered_wmape": null,
+    "buffered_gates": {
+      "considered": 32373,
+      "no_stock": 21011,
+      "over_capacity": 4299,
+      "conflicting_selection": 210,
+      "pickup_too_late": 1681,
+      "predicted_cost_risk": 1206
+    },
+    "guarded": 3981392.0,
+    "guarded_pools": 841,
+    "guarded_wmape": 0.5732039770877362,
+    "guarded_gates": {
+      "considered": 53235,
+      "no_stock": 30151,
+      "over_capacity": 7142,
+      "predicted_cost_risk": 4272,
+      "pickup_too_late": 5573,
+      "conflicting_selection": 74,
+      "predicted_full": 5182
+    },
+    "seasonal7": 4000124.0,
+    "seasonal7_pools": 705,
+    "seasonal7_wmape": 0.18689750819179174,
+    "seasonal7_gates": {
+      "considered": 54277,
+      "no_stock": 30616,
+      "over_capacity": 6837,
+      "predicted_full": 5823,
+      "pickup_too_late": 5892,
+      "predicted_cost_risk": 4335,
+      "conflicting_selection": 69
+    },
+    "oracle": 3993066.0,
+    "oracle_pools": 788,
+    "oracle_wmape": null,
+    "oracle_gates": {
+      "considered": 53044,
+      "no_stock": 30180,
+      "over_capacity": 6844,
+      "predicted_full": 5491,
+      "pickup_too_late": 5657,
+      "predicted_cost_risk": 4021,
+      "conflicting_selection": 63
+    }
+  }
+]

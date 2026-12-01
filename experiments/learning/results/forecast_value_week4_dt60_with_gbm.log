@@ -1,0 +1,13 @@
+period=week4: 314,944 rows (5s)
+gbm trained on 8/2–8/21 (43s)
+dt= 60 buffered  cost=    9,176,163 saving=-39.66% pools= 15465 (1s)
+dt= 60 guarded   cost=    6,552,827 saving= +0.27% pools=   389 (1s)
+dt= 60 seasonal7 cost=    6,563,709 saving= +0.10% pools=   762 (9s, predictor 10,953 calls 8s)
+dt= 60 gbm_up    cost=    6,556,676 saving= +0.21% pools=   634 (205s, predictor 10,904 calls 202s)
+dt= 60 oracle    cost=    6,530,145 saving= +0.61% pools=  1245 (1s, predictor 10,769 calls 0s)
+dt= 60 baseline  cost=    6,570,470
+
+  dt   buffered    guarded  seasonal7     gbm_up     oracle   (节约率 vs 全部直发)
+  60    -39.66%     +0.27%     +0.10%     +0.21%     +0.61%
+ avg    -39.66%     +0.27%     +0.10%     +0.21%     +0.61%
+done in 260s

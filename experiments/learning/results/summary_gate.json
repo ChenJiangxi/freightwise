@@ -1,0 +1,96 @@
+{
+  "rows": [
+    {
+      "delta_t": 20,
+      "no_pool": 19919511.0,
+      "guarded": 19921507.0,
+      "learned_gate": 19918202.0,
+      "trips": 79769,
+      "pools": 13,
+      "avg_load_rate": 0.2791966386273925,
+      "tail_trips": 75369
+    },
+    {
+      "delta_t": 40,
+      "no_pool": 12339331.0,
+      "guarded": 12348979.0,
+      "learned_gate": 12325383.0,
+      "trips": 49802,
+      "pools": 400,
+      "avg_load_rate": 0.4471956280203028,
+      "tail_trips": 41841
+    },
+    {
+      "delta_t": 60,
+      "no_pool": 9488455.0,
+      "guarded": 9470946.0,
+      "learned_gate": 9436610.0,
+      "trips": 38464,
+      "pools": 1518,
+      "avg_load_rate": 0.5790150963671647,
+      "tail_trips": 27618
+    },
+    {
+      "delta_t": 80,
+      "no_pool": 8033096.0,
+      "guarded": 7965186.0,
+      "learned_gate": 7907126.0,
+      "trips": 32532,
+      "pools": 2004,
+      "avg_load_rate": 0.6845947579818827,
+      "tail_trips": 19583
+    },
+    {
+      "delta_t": 100,
+      "no_pool": 7180255.0,
+      "guarded": 7076411.0,
+      "learned_gate": 7056804.0,
+      "trips": 29255,
+      "pools": 2025,
+      "avg_load_rate": 0.7612796672933378,
+      "tail_trips": 14488
+    },
+    {
+      "delta_t": 120,
+      "no_pool": 6634814.0,
+      "guarded": 6525081.0,
+      "learned_gate": 6508215.0,
+      "trips": 27190,
+      "pools": 1796,
+      "avg_load_rate": 0.8190966041436784,
+      "tail_trips": 11089
+    },
+    {
+      "delta_t": 140,
+      "no_pool": 6279358.0,
+      "guarded": 6178453.0,
+      "learned_gate": 6176913.0,
+      "trips": 25928,
+      "pools": 1690,
+      "avg_load_rate": 0.8589646971099424,
+      "tail_trips": 8726
+    },
+    {
+      "delta_t": 160,
+      "no_pool": 6039794.0,
+      "guarded": 5944104.0,
+      "learned_gate": 5939043.0,
+      "trips": 25060,
+      "pools": 1506,
+      "avg_load_rate": 0.8887165469539782,
+      "tail_trips": 6981
+    },
+    {
+      "delta_t": 180,
+      "no_pool": 5852523.0,
+      "guarded": 5782936.0,
+      "learned_gate": 5771500.0,
+      "trips": 24471,
+      "pools": 1246,
+      "avg_load_rate": 0.9101073379374228,
+      "tail_trips": 5679
+    }
+  ],
+  "avg_guarded": 0.9357894258300926,
+  "avg_learned": 1.1717276262521368
+}

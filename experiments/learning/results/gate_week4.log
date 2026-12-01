@@ -1,0 +1,38 @@
+loaded (14s)
+dt= 20 train candidates=    558 事后该拼的占比= 17.2% 平均事后节省=  -103.4 | test candidates=   172 (19s)
+dt= 40 train candidates= 19,411 事后该拼的占比= 14.6% 平均事后节省=  -132.2 | test candidates= 6,180 (31s)
+dt= 60 train candidates= 36,431 事后该拼的占比= 18.0% 平均事后节省=  -122.2 | test candidates=11,333 (50s)
+dt= 80 train candidates= 49,339 事后该拼的占比= 17.6% 平均事后节省=  -139.4 | test candidates=15,361 (75s)
+dt=100 train candidates= 57,457 事后该拼的占比= 17.5% 平均事后节省=  -163.8 | test candidates=17,701 (103s)
+dt=120 train candidates= 55,934 事后该拼的占比= 18.4% 平均事后节省=  -169.2 | test candidates=17,744 (132s)
+dt=140 train candidates= 50,201 事后该拼的占比= 21.2% 平均事后节省=  -151.2 | test candidates=16,234 (160s)
+dt=160 train candidates= 42,314 事后该拼的占比= 22.1% 平均事后节省=  -144.1 | test candidates=14,057 (187s)
+dt=180 train candidates= 35,091 事后该拼的占比= 23.0% 平均事后节省=  -137.4 | test candidates=12,183 (210s)
+gate model trained on 346,736 candidates (227s)
+  dt= 20 test 方向准确率=0.744 事后可得节省(全拼正标签)=10,730 模型选中的事后节省=503
+  dt= 40 test 方向准确率=0.860 事后可得节省(全拼正标签)=197,452 模型选中的事后节省=19,615
+  dt= 60 test 方向准确率=0.798 事后可得节省(全拼正标签)=454,668 模型选中的事后节省=46,195
+  dt= 80 test 方向准确率=0.815 事后可得节省(全拼正标签)=556,484 模型选中的事后节省=106,701
+  dt=100 test 方向准确率=0.817 事后可得节省(全拼正标签)=628,387 模型选中的事后节省=121,154
+  dt=120 test 方向准确率=0.810 事后可得节省(全拼正标签)=639,080 模型选中的事后节省=147,634
+  dt=140 test 方向准确率=0.773 事后可得节省(全拼正标签)=619,120 模型选中的事后节省=124,395
+  dt=160 test 方向准确率=0.765 事后可得节省(全拼正标签)=568,174 模型选中的事后节省=143,706
+  dt=180 test 方向准确率=0.743 事后可得节省(全拼正标签)=519,165 模型选中的事后节省=113,668
+dt= 20 guarded=-0.01% learned_tau0=+0.00% learned_tau25=+0.00% learned_tau50=+0.00% learned_tau100=+0.00% hindsight_gate=+0.06% (238s)
+dt= 40 guarded=-0.02% learned_tau0=+0.17% learned_tau25=+0.17% learned_tau50=+0.14% learned_tau100=+0.06% hindsight_gate=+0.80% (297s)
+dt= 60 guarded=+0.27% learned_tau0=+0.59% learned_tau25=+0.56% learned_tau50=+0.48% learned_tau100=+0.24% hindsight_gate=+1.67% (414s)
+dt= 80 guarded=+0.85% learned_tau0=+1.52% learned_tau25=+1.51% learned_tau50=+1.22% learned_tau100=+0.72% hindsight_gate=+1.99% (553s)
+dt=100 guarded=+1.53% learned_tau0=+1.79% learned_tau25=+1.76% learned_tau50=+1.49% learned_tau100=+0.99% hindsight_gate=+1.68% (710s)
+dt=120 guarded=+1.69% learned_tau0=+1.99% learned_tau25=+1.93% learned_tau50=+1.75% learned_tau100=+1.07% hindsight_gate=+0.65% (864s)
+dt=140 guarded=+1.75% learned_tau0=+1.76% learned_tau25=+1.78% learned_tau50=+1.53% learned_tau100=+1.09% hindsight_gate=-0.02% (1023s)
+dt=160 guarded=+1.70% learned_tau0=+1.74% learned_tau25=+1.74% learned_tau50=+1.63% learned_tau100=+1.22% hindsight_gate=-0.35% (1133s)
+dt=180 guarded=+1.28% learned_tau0=+1.46% learned_tau25=+1.58% learned_tau50=+1.45% learned_tau100=+1.08% hindsight_gate=-0.16% (1226s)
+
+平均节约率（第 4 周，9 档）:
+  guarded            +1.004%
+  learned_tau0       +1.225%
+  learned_tau25      +1.227%
+  learned_tau50      +1.076%
+  learned_tau100     +0.720%
+  hindsight_gate     +0.702%
+done in 1226s

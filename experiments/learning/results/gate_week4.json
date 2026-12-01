@@ -1,0 +1,92 @@
+[
+  {
+    "dt": 20,
+    "baseline": 13818525.0,
+    "guarded": 13819767.0,
+    "learned_tau0": 13818022.0,
+    "learned_tau25": 13818169.0,
+    "learned_tau50": 13818120.0,
+    "learned_tau100": 13818120.0,
+    "hindsight_gate": 13810641.0
+  },
+  {
+    "dt": 40,
+    "baseline": 8551798.0,
+    "guarded": 8553684.0,
+    "learned_tau0": 8537056.0,
+    "learned_tau25": 8536989.0,
+    "learned_tau50": 8540166.0,
+    "learned_tau100": 8546438.0,
+    "hindsight_gate": 8482979.0
+  },
+  {
+    "dt": 60,
+    "baseline": 6570470.0,
+    "guarded": 6552827.0,
+    "learned_tau0": 6531999.0,
+    "learned_tau25": 6533796.0,
+    "learned_tau50": 6538843.0,
+    "learned_tau100": 6554805.0,
+    "hindsight_gate": 6460839.0
+  },
+  {
+    "dt": 80,
+    "baseline": 5558774.0,
+    "guarded": 5511320.0,
+    "learned_tau0": 5474168.0,
+    "learned_tau25": 5474755.0,
+    "learned_tau50": 5490819.0,
+    "learned_tau100": 5518493.0,
+    "hindsight_gate": 5447980.0
+  },
+  {
+    "dt": 100,
+    "baseline": 4957613.0,
+    "guarded": 4881861.0,
+    "learned_tau0": 4868929.0,
+    "learned_tau25": 4870229.0,
+    "learned_tau50": 4883855.0,
+    "learned_tau100": 4908744.0,
+    "hindsight_gate": 4874415.0
+  },
+  {
+    "dt": 120,
+    "baseline": 4577311.0,
+    "guarded": 4500051.0,
+    "learned_tau0": 4486371.0,
+    "learned_tau25": 4489094.0,
+    "learned_tau50": 4497163.0,
+    "learned_tau100": 4528205.0,
+    "hindsight_gate": 4547671.0
+  },
+  {
+    "dt": 140,
+    "baseline": 4328663.0,
+    "guarded": 4252986.0,
+    "learned_tau0": 4252548.0,
+    "learned_tau25": 4251541.0,
+    "learned_tau50": 4262612.0,
+    "learned_tau100": 4281299.0,
+    "hindsight_gate": 4329736.0
+  },
+  {
+    "dt": 160,
+    "baseline": 4162922.0,
+    "guarded": 4092330.0,
+    "learned_tau0": 4090474.0,
+    "learned_tau25": 4090593.0,
+    "learned_tau50": 4095202.0,
+    "learned_tau100": 4112126.0,
+    "hindsight_gate": 4177330.0
+  },
+  {
+    "dt": 180,
+    "baseline": 4033174.0,
+    "guarded": 3981392.0,
+    "learned_tau0": 3974139.0,
+    "learned_tau25": 3969265.0,
+    "learned_tau50": 3974807.0,
+    "learned_tau100": 3989642.0,
+    "hindsight_gate": 4039626.0
+  }
+]

@@ -1,0 +1,59 @@
+period=week4: 314,944 rows (5s)
+dt= 20 buffered  cost=   13,831,516 saving= -0.09% pools=   174 (1s)
+dt= 20 guarded   cost=   13,819,767 saving= -0.01% pools=    21 (1s)
+dt= 20 seasonal7 cost=   13,818,613 saving= -0.00% pools=    21 (1s, predictor 170 calls 0s)
+dt= 20 oracle    cost=   13,815,269 saving= +0.02% pools=    52 (1s, predictor 166 calls 0s)
+dt= 20 baseline  cost=   13,818,525
+dt= 40 buffered  cost=   11,056,083 saving=-29.28% pools= 14550 (1s)
+dt= 40 guarded   cost=    8,553,684 saving= -0.02% pools=   209 (1s)
+dt= 40 seasonal7 cost=    8,550,835 saving= +0.01% pools=   265 (5s, predictor 6,032 calls 4s)
+dt= 40 oracle    cost=    8,529,150 saving= +0.26% pools=   543 (1s, predictor 6,021 calls 0s)
+dt= 40 baseline  cost=    8,551,798
+dt= 60 buffered  cost=    9,176,163 saving=-39.66% pools= 15465 (1s)
+dt= 60 guarded   cost=    6,552,827 saving= +0.27% pools=   389 (1s)
+dt= 60 seasonal7 cost=    6,563,709 saving= +0.10% pools=   762 (8s, predictor 10,953 calls 7s)
+dt= 60 oracle    cost=    6,530,145 saving= +0.61% pools=  1245 (1s, predictor 10,769 calls 0s)
+dt= 60 baseline  cost=    6,570,470
+dt= 80 buffered  cost=    8,677,456 saving=-56.10% pools= 15352 (1s)
+dt= 80 guarded   cost=    5,511,320 saving= +0.85% pools=   467 (1s)
+dt= 80 seasonal7 cost=    5,524,319 saving= +0.62% pools=  1064 (11s, predictor 14,479 calls 10s)
+dt= 80 oracle    cost=    5,490,208 saving= +1.23% pools=  1526 (1s, predictor 14,151 calls 0s)
+dt= 80 baseline  cost=    5,558,774
+dt=100 buffered  cost=    9,019,728 saving=-81.94% pools= 15460 (1s)
+dt=100 guarded   cost=    4,881,861 saving= +1.53% pools=   881 (1s)
+dt=100 seasonal7 cost=    4,912,500 saving= +0.91% pools=  1107 (13s, predictor 16,397 calls 11s)
+dt=100 oracle    cost=    4,895,185 saving= +1.26% pools=  1402 (1s, predictor 16,012 calls 0s)
+dt=100 baseline  cost=    4,957,613
+dt=120 buffered  cost=    7,069,760 saving=-54.45% pools= 10633 (1s)
+dt=120 guarded   cost=    4,500,051 saving= +1.69% pools=   921 (1s)
+dt=120 seasonal7 cost=    4,534,271 saving= +0.94% pools=  1027 (12s, predictor 16,036 calls 11s)
+dt=120 oracle    cost=    4,525,468 saving= +1.13% pools=  1287 (1s, predictor 15,611 calls 0s)
+dt=120 baseline  cost=    4,577,311
+dt=140 buffered  cost=    5,692,549 saving=-31.51% pools=  7259 (1s)
+dt=140 guarded   cost=    4,252,986 saving= +1.75% pools=   879 (1s)
+dt=140 seasonal7 cost=    4,291,065 saving= +0.87% pools=   891 (11s, predictor 14,317 calls 10s)
+dt=140 oracle    cost=    4,274,960 saving= +1.24% pools=  1107 (1s, predictor 13,859 calls 0s)
+dt=140 baseline  cost=    4,328,663
+dt=160 buffered  cost=    4,997,131 saving=-20.04% pools=  5319 (1s)
+dt=160 guarded   cost=    4,092,330 saving= +1.70% pools=   892 (1s)
+dt=160 seasonal7 cost=    4,126,585 saving= +0.87% pools=   829 (9s, predictor 12,120 calls 8s)
+dt=160 oracle    cost=    4,112,107 saving= +1.22% pools=   953 (1s, predictor 11,644 calls 0s)
+dt=160 baseline  cost=    4,162,922
+dt=180 buffered  cost=    4,574,657 saving=-13.43% pools=  3966 (1s)
+dt=180 guarded   cost=    3,981,392 saving= +1.28% pools=   841 (1s)
+dt=180 seasonal7 cost=    4,000,124 saving= +0.82% pools=   705 (8s, predictor 10,140 calls 7s)
+dt=180 oracle    cost=    3,993,066 saving= +0.99% pools=   788 (1s, predictor 9,633 calls 0s)
+dt=180 baseline  cost=    4,033,174
+
+  dt   buffered    guarded  seasonal7     oracle   (节约率 vs 全部直发)
+  20     -0.09%     -0.01%     -0.00%     +0.02%
+  40    -29.28%     -0.02%     +0.01%     +0.26%
+  60    -39.66%     +0.27%     +0.10%     +0.61%
+  80    -56.10%     +0.85%     +0.62%     +1.23%
+ 100    -81.94%     +1.53%     +0.91%     +1.26%
+ 120    -54.45%     +1.69%     +0.94%     +1.13%
+ 140    -31.51%     +1.75%     +0.87%     +1.24%
+ 160    -20.04%     +1.70%     +0.87%     +1.22%
+ 180    -13.43%     +1.28%     +0.82%     +0.99%
+ avg    -36.28%     +1.00%     +0.57%     +0.89%
+done in 112s
