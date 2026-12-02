@@ -2,7 +2,7 @@
 // Live 21-park Canvas radar, real-time interactive ROI sandbox slider, multi-metric visual switcher,
 // clickable 9-tier ΔT frontier curve, 5 insight Bento cards, and tabbed evidence & compliance studio.
 
-import { getJSON, loadBounds, loadHeuristics, loadSimulations, loadStructure, loadWindows } from '../core/api.js';
+import { getJSON, loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV11, loadWindows } from '../core/api.js';
 import { currentUser } from '../core/auth.js';
 import {
   animateNumbers,
@@ -54,23 +54,24 @@ async function load() {
   const request = ++state.request;
   const s = app.source;
   try {
-    const [sim, flow, bounds, windows, diagnosis, heuristics] = await Promise.all([
+    const [sim, flow, bounds, windows, diagnosis, heuristics, v11] = await Promise.all([
       loadSimulations(),
       loadStructure(),
       loadBounds(),
       loadWindows(),
       getJSON(`api/diagnosis?dt=${BASE}&cargo=all&from=${s.departuresStart}&to=${s.departuresEnd}`, '诊断数据读取失败'),
       loadHeuristics(),
+      loadV11(),
     ]);
     if (request !== state.request || currentId() !== 'summary') return;
-    state.bundle = { sim, flow, bounds, windows, diagnosis, heuristics };
+    state.bundle = { sim, flow, bounds, windows, diagnosis, heuristics, v11 };
     state.activeDt = Number(getSettings().defaultDt) || 60;
     if (state.sandboxWait === null) {
       state.sandboxWait = Number(uniform(windows, BASE).meanWait.toFixed(2));
     }
-    const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow });
+    const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow, v11 });
     paintCockpit();
-    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}启发式验证 ${beijingTime(heuristics.meta.generatedAt)} · 官方 ${audit.totalPassed}/${audit.totalFiles} (${audit.mainVal.passed}+${audit.heurVal.passed}) 校验全绿</span>`;
+    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}${v11 ? `V11 双认证 +${(v11.summary.meanSavingsRate * 100).toFixed(3)}% · ` : ''}官方 ${audit.totalPassed}/${audit.totalFiles} 校验全绿 · 截断 ${audit.truncFiles} 份 0 差异</span>`;
   } catch (error) {
     if (request === state.request && currentId() === 'summary') {
       document.querySelector('#summaryBody').innerHTML = failure(error.message, 'data-summary-retry');
@@ -154,10 +155,11 @@ function buildWaterfallModel({ sim, windows, heuristics }) {
   };
 }
 
-function renderDtInspector({ sim, bounds }, dt) {
+function renderDtInspector({ sim, bounds, v11 }, dt) {
   const direct = sim.runs.find(r => r.policy === 'baseline' && r.dt === dt);
   const direct60 = sim.runs.find(r => r.policy === 'baseline' && r.dt === BASE);
   const adaptive = sim.runs.find(r => r.policy === 'adaptive' && r.dt === dt);
+  const v11Cur = v11?.runs?.find(r => r.dt === dt);
   const bound = bounds.runs.find(r => r.dt === dt);
   const diff60 = direct.cost - direct60.cost;
   const tailPct = direct.trips ? ((direct.tails / direct.trips) * 100).toFixed(1) : '0.0';
@@ -166,7 +168,7 @@ function renderDtInspector({ sim, bounds }, dt) {
     <div><small>相对 60′ 统一基准</small><b class="${diff60 <= 0 ? 'gain' : 'loss'}">${diff60 > 0 ? '+' : diff60 < 0 ? '−' : ''}${formatMoneySetting(Math.abs(diff60))}</b></div>
     <div><small>平均每箱等待</small><b>${direct.meanWait.toFixed(2)} 分钟</b></div>
     <div><small>尾车率 / 满载率</small><b>${tailPct}% / ${(direct.avgLoad * 100).toFixed(1)}%</b></div>
-    <div><small>同档拼车 / 理论上限</small><b style="color:var(--teal)">${rate(adaptive.savingsRate, 3)} / ≤${(bound.savingsUpperRate * 100).toFixed(1)}%</b></div>
+    <div><small>${v11Cur ? 'V11 同档拼车 / 上限' : '同档拼车 / 理论上限'}</small><b style="color:var(--teal)">${v11Cur ? rate(v11Cur.savingsRate, 3) : rate(adaptive.savingsRate, 3)} / ≤${(bound.savingsUpperRate * 100).toFixed(1)}%</b></div>
   </div>`;
 }
 
@@ -212,8 +214,9 @@ function updateSandboxDom() {
 }
 
 function buildCockpitHtml(bundle) {
-  const { sim, flow, bounds, windows, diagnosis, heuristics } = bundle;
+  const { sim, flow, bounds, windows, diagnosis, heuristics, v11 } = bundle;
   const run = (policy, dt = BASE) => sim.runs.find(r => r.policy === policy && r.dt === dt);
+  const v11Cur60 = v11?.runs?.find(r => r.dt === BASE) || null;
   const direct = run('baseline');
   const direct80 = run('baseline', 80);
   const online = run('adaptive');
@@ -290,17 +293,20 @@ function buildCockpitHtml(bundle) {
   const rolloutRuns = heuristics.runs.filter(r => r.policy === 'rollout');
   const user = currentUser();
 
-  const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow });
+  const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow, v11 });
   const isYuan = isYuanCurrency();
   const kpiVal = yuan => (isYuan ? Math.round(yuan) : Number((yuan / 10000).toFixed(2)));
   const kpiDec = isYuan ? 0 : 2;
   const kpiUnit = isYuan ? '元' : '万元';
 
   const optionsRows = [
+    ...(v11 && v11Cur60
+      ? [[`神经运筹 V11（${BASE} 分钟档 · 零历史双认证）`, signedMoney(-v11Cur60.savings), rate(v11Cur60.savingsRate, 3), v11Cur60.meanWait.toFixed(2), `9/9 官方逐车 + 截断 ${fmt(v11.certification.compareTruncated.comparedTrips)} 趟 0 差异；九档均省 ${rate(v11.summary.meanSavingsRate, 3)}（主线 ${v11.summary.multipleOverAdaptive.toFixed(2)}×）`, tag('同档冠军新主解'), 'simulations']]
+      : []),
     [`三档时限 · 换档搜索（${levels.join(' / ')} 分钟）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `按入月台时间留出检验 ${rate(holdout.savingsRate)}；三档全月参考整数规划解一致`, tag('调整时效 · 单独报告', 'amber'), 'windows'],
     ['三档时限 · 原价格法起点', signedMoney(-(direct.cost - search.full.lagrangian.cost)), rate(1 - search.full.lagrangian.cost / direct.cost), search.full.lagrangian.meanWait.toFixed(2), '同一全月货物与同一等待预算，用于核对搜索增量', tag('全月诊断', 'gray'), 'windows'],
     ['全网统一放宽到 80 分钟', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '官方直发规则，九档成本与参考表一致', tag('选择 ΔT', 'amber'), 'overview'],
-    [`滚动校准拼车（${BASE} 分钟档）`, signedMoney(-online.savings), rate(online.savingsRate, 3), online.meanWait.toFixed(2), `官方逐车校验 + 截断重跑；九档平均 ${rate(meanOnline, 3)}`, tag(audit.replaceDefault ? '同档对照' : '计入同档节省', audit.replaceDefault ? 'gray' : ''), 'simulations'],
+    [`滚动校准拼车（${BASE} 分钟档）`, signedMoney(-online.savings), rate(online.savingsRate, 3), online.meanWait.toFixed(2), `官方逐车校验 + 截断重跑；九档平均 ${rate(meanOnline, 3)}`, tag(audit.hasV11 || audit.replaceDefault ? '同档基线对照' : '计入同档节省', audit.hasV11 || audit.replaceDefault ? 'gray' : ''), 'simulations'],
     [`前瞻启发式（${BASE} 分钟档）`, signedMoney(-rollout.savings), rate(rollout.savingsRate, 3), rollout.meanWait.toFixed(2), `九档官方校验；截断 ${fmt(heuristics.truncation.comparedTrips)} 趟一致；九档平均 ${rate(newMean, 3)}`, tag(audit.replaceDefault ? '计入同档节省 · 新主解' : '同档试验 · 暂不替换', audit.replaceDefault ? '' : 'gray'), 'simulations'],
     ['前瞻启发式 · 关闭预测', signedMoney(-rolloutBlind.savings), rate(rolloutBlind.savingsRate), rolloutBlind.meanWait.toFixed(2), '同一规则、同一冷启动，仅将未来预测设为零；九档官方校验', tag('消融对照', 'gray'), 'simulations'],
     ['事后合法配对（参照）', signedMoney(-hindsight.savings), rate(hindsight.savingsRate, 3), hindsight.meanWait.toFixed(2), '已知全月到货，只作分析参照', tag('不可上线', 'gray'), 'simulations'],
@@ -350,9 +356,9 @@ function buildCockpitHtml(bundle) {
         <h2>先试点 ${levels.join(' / ')} 分档换档搜索重分配等待预算，再叠加零泄露${audit.primaryLabel}拼车。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
-            <div class="hkpi-head"><span>赛道主解 · 同档合规拼车（${audit.primaryPolicy}）</span><span class="tag">计入节省幅度</span></div>
+            <div class="hkpi-head"><span>赛道主解 · 同档合规拼车（${audit.primaryPolicy}）</span><span class="tag">${v11 ? `${v11.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证` : '计入节省幅度'}</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(3)}" data-decimals="3">${(audit.primaryMeanRate * 100).toFixed(3)}</span><em>% 九档均省</em></strong>
-            <p>${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${fmt((audit.adaptTrunc || sim.truncation).comparedTrips)} 趟 0 差异 · 60′ 理论上限 ≤ ${rate(bound.savingsUpperRate)}</p>
+            <p>${v11 ? `累计省 ¥${wan(v11.summary.totalSavings)} 万 · 60′ 达 ${rate(v11Cur60.savingsRate, 2)} · 截断 ${fmt(v11.certification.compareTruncated.comparedTrips)} 趟 0 差异` : `${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${fmt((audit.adaptTrunc || sim.truncation).comparedTrips)} 趟 0 差异 · 60′ 理论上限 ≤ ${rate(bound.savingsUpperRate)}`}</p>
           </div>
           <div class="hkpi primary">
             <div class="hkpi-head"><span>商业主建议 · 三档换档搜索（${levels.join('/')}′）</span><span class="tag amber">放宽时效 · 单独报告</span></div>

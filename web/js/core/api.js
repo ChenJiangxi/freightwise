@@ -32,3 +32,4 @@ export const loadStructure = () => loadOnce('api/structure', '货流结构结果
 export const loadReplayIndex = () => loadOnce('api/replay/index', '回放数据读取失败');
 export const loadWindows = () => loadOnce('api/windows', '按线路时限测算读取失败');
 export const loadHeuristics = () => loadOnce('api/heuristics', '启发式实验结果读取失败');
+export const loadV11 = () => loadOnce('api/v11', '神经运筹 V11 结果读取失败').catch(() => null);

@@ -87,6 +87,8 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, database, path, params):
+    if path == '/api/v11':
+        return json_snapshot(DATA / 'v11-neural-or.json', '神经运筹 V11 快照尚未生成')
     if path == '/api/heuristics':
         return json_snapshot(DATA / 'heuristics.json', '启发式实验尚未完成')
     if path == '/api/bounds':

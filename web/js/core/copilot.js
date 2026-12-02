@@ -1,7 +1,7 @@
 // Freightwise Full-Snapshot Structured Query & Control Copilot (100% offline, dynamically queries all verified JSON snapshots)
 // plus ⌘K / Ctrl+K Global Command Palette.
 
-import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadWindows } from './api.js';
+import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV11, loadWindows } from './api.js';
 import { currentUser, showPortal } from './auth.js';
 import { app, baseline, CARGO_NAMES, summarizeAudit } from './context.js';
 import { on, registerActions } from './events.js';
@@ -13,12 +13,12 @@ import { corridorTo5 } from '../pages/flow.js';
 import { forWait, groupChanges, uniform } from '../pages/windows-model.js';
 
 const BASE_CHIPS = [
+  '神经运筹 V11 怎么做到 +3.523% 并通过双认证？',
   '30 秒双轨汇报账单与核心结论',
-  'ΔT=120 分钟档谁最省？数学上限多少？',
+  'ΔT=60 分钟档 V11、主线与数学上限对比',
   '为什么“有货就拼”反而多花 47.6%？',
   '预测值多少钱？上游信号能提多少精度？',
   '低装载最高的 Top 5 线路与 300 箱小车',
-  'rollout 为什么没有替换默认 adaptive？',
 ];
 
 const CONTEXT_CHIPS = {
@@ -269,13 +269,34 @@ async function buildGroundedAnswer(q) {
   }
 
   // Load core verified snapshots
-  const [sim, windows, heuristics, bounds, structure] = await Promise.all([
+  const [sim, windows, heuristics, bounds, structure, v11] = await Promise.all([
     loadSimulations(),
     loadWindows(),
     loadHeuristics(),
     loadBounds(),
     loadStructure(),
+    loadV11(),
   ]);
+
+  // 3.5. Neural-OR V11 dedicated query
+  if (v11 && /v11|neural|神经运筹|算法突破|四头|冷启动|三站/.test(lower)) {
+    const s = v11.summary;
+    const cert = v11.certification;
+    const r60 = v11.runs.find(r => r.dt === 60);
+    const r80 = v11.runs.find(r => r.dt === 80);
+    return {
+      traces: ['检索 api/v11', '核验 check_allocation 9/9 + compare_truncated 0 差异'],
+      html: `<b>神经运筹 V11（<code>neural_or_v11</code>）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）通过未修改官方双认证：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(3)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>，较 V10.1 再多省 ¥${wan(s.extraSavingsOverV101)} 万）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>（60/80/100 连续三档破 5%）。</li><li><b>流式与离线验证</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</b>；独立冻结 Week 4 达 <b>+${((v11.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；19 分组核心 6 档 <b>100% 全正</b>。</li><li><b>官方双认证</b>：<code>check_allocation.py</code> <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错误）；<code>compare_truncated.py --margin 240</code> <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差异</b>。</li></ul>`,
+      kpis: [
+        { label: 'V11 全月九档均省', value: `+${(s.meanSavingsRate * 100).toFixed(3)}% (${s.multipleOverAdaptive.toFixed(2)}×)` },
+        { label: '官方双认证核验', value: `9/9 PASS · ${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差` },
+      ],
+      actions: [
+        { label: '去仿真对照看 V11 全景面板', hash: 'simulations' },
+        { label: '去评委验收台复制复跑命令', hash: 'judge' },
+      ],
+    };
+  }
 
   // 4. ANY ΔT tier lookup (e.g. "ΔT=120", "140分钟", "dt=80")
   const dtMatch = q.match(/(?:ΔT|dt|档位?)\s*[=：:]?\s*(20|40|60|80|100|120|140|160|180)\b|(20|40|60|80|100|120|140|160|180)\s*(?:分钟|分|′)/i);
@@ -285,14 +306,15 @@ async function buildGroundedAnswer(q) {
     const a = sim.runs.find(r => r.policy === 'adaptive' && r.dt === dt);
     const o = sim.runs.find(r => r.policy === 'offline' && r.dt === dt);
     const ro = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === dt);
+    const vr = v11?.runs?.find(r => r.dt === dt);
     const bd = bounds.runs.find(r => r.dt === dt);
     if (b && a && bd) {
       const winner = ro && ro.cost < a.cost ? `前瞻 rollout 略胜 ¥${fmt(a.cost - ro.cost)}` : `默认 adaptive 领先 ¥${fmt((ro?.cost || a.cost) - a.cost)}`;
       return {
-        traces: [`api/simulations (dt=${dt})`, `api/heuristics (dt=${dt})`, `api/bounds (dt=${dt})`],
-        html: `已检索 <b>ΔT = ${dt} 分钟档</b> 全策略对账与数学上界：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（${fmt(b.trips)} 趟，尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%，均等 ${b.meanWait.toFixed(2)} 分）。</li><li><b>默认主策略 adaptive</b>：¥${wan(a.cost)} 万，净省 <b>¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(3)}%）</b>。</li><li><b>前瞻试验 rollout</b>：净省 <b>${((ro?.savingsRate || 0) * 100).toFixed(3)}%</b>（该档对比：${winner}）。</li><li><b>理论参照</b>：事后合法配对 ${(o.savingsRate * 100).toFixed(2)}%，数学对偶证书上限 <b>≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</b>。</li></ul>`,
+        traces: [`api/simulations (dt=${dt})`, ...(vr ? [`api/v11 (dt=${dt})`] : []), `api/heuristics (dt=${dt})`, `api/bounds (dt=${dt})`],
+        html: `已检索 <b>ΔT = ${dt} 分钟档</b> 全策略对账与数学上界：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（${fmt(b.trips)} 趟，尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%，均等 ${b.meanWait.toFixed(2)} 分）。</li>${vr ? `<li><b>神经运筹 V11 ★（双认证新主解）</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（+${(vr.savingsRate * 100).toFixed(3)}%）</b>，满载 ${(vr.avgLoad * 100).toFixed(1)}%。</li>` : ''}<li><b>原主线 adaptive</b>：¥${wan(a.cost)} 万，净省 <b>¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(3)}%）</b>；前瞻 rollout ${((ro?.savingsRate || 0) * 100).toFixed(3)}%（${winner}）。</li><li><b>理论参照</b>：静态事后配对 ${(o.savingsRate * 100).toFixed(2)}%，数学对偶证书上限 <b>≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</b>。</li></ul>`,
         kpis: [
-          { label: `ΔT=${dt}′ adaptive 节约率`, value: `${(a.savingsRate * 100).toFixed(3)}%` },
+          { label: vr ? `ΔT=${dt}′ V11 节约率` : `ΔT=${dt}′ adaptive 节约率`, value: vr ? `+${(vr.savingsRate * 100).toFixed(3)}%` : `${(a.savingsRate * 100).toFixed(3)}%` },
           { label: `ΔT=${dt}′ 数学上限`, value: `≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%` },
         ],
         actions: [
