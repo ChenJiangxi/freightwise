@@ -16,13 +16,13 @@
   flex: 1;
   min-width: 280px;
   font-size: 13px;
-  color: #526b4f;
+  color: var(--muted);
 }
 
 .win-target input {
   flex: 1;
   min-width: 140px;
-  accent-color: #0f7d68;
+  accent-color: var(--teal);
 }
 
 .win-target output {
@@ -39,17 +39,17 @@
 }
 
 .win-chart text {
-  font: 11px Inter, Arial, sans-serif;
-  fill: #637666;
+  font: 11px var(--font-num);
+  fill: var(--chart-axis);
 }
 
 .win-chart .win-dt {
-  fill: #6b7c78;
+  fill: var(--muted);
   font-size: 10px;
 }
 
 .win-chart .win-axis {
-  fill: #7a8a86;
+  fill: var(--faint);
 }
 
 .line-legend i.dot {

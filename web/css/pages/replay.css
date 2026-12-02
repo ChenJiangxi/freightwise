@@ -24,10 +24,14 @@
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  background: var(--deep);
-  color: #fff;
+  background: var(--teal);
+  color: #ffffff;
   line-height: 46px;
   font-size: 19px;
+}
+
+:root[data-mode="dark"] .stop b {
+  color: #031520;
 }
 
 .stop small {
@@ -38,9 +42,9 @@
 .rail {
   flex: 1;
   text-align: center;
-  color: #608079;
+  color: var(--muted);
   font-size: 12px;
-  border-bottom: 2px dashed #98c4b2;
+  border-bottom: 2px dashed color-mix(in srgb, var(--teal) 45%, var(--line));
   padding-bottom: 6px;
   min-width: 33px;
 }
@@ -57,18 +61,19 @@
   padding: 12px;
   gap: 12px;
   text-align: left;
-  background: #f4f7f5;
+  background: var(--surface-soft);
   border-radius: var(--radius);
-  border: 1px solid transparent;
+  border: 1px solid var(--line-soft);
+  color: var(--ink);
 }
 
 .step.on {
-  border-color: #a4c9b8;
-  background: #eaf5ee;
+  border-color: var(--teal);
+  background: var(--tag-bg);
 }
 
 .step time {
-  font: 600 15px/1.5 Inter, Arial;
+  font: 600 15px/1.5 var(--font-num);
   color: var(--teal);
 }
 
@@ -83,10 +88,10 @@
 
 .blurb {
   padding: 16px;
-  background: #f7f4e9;
+  background: var(--tag-amber-bg);
   border-radius: 8px;
   margin: 16px 0;
-  color: #685b38;
+  color: var(--tag-amber-ink);
   font-size: 14px;
 }
 

@@ -8,6 +8,7 @@ import { esc, fmt, wan } from '../core/format.js';
 import { modalOpen, showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
+import { getSettings } from '../core/settings.js';
 import { icon, options } from '../core/ui.js';
 
 const POLICIES = { baseline: '全部直发', adaptive: '滚动校准策略' };
@@ -24,7 +25,7 @@ const NO_VIA = -1;
 const state = {
   index: null,
   data: null,
-  dt: 60,
+  dt: Number(getSettings().defaultDt) || 60,
   day: '2026-08-17',
   time: 660,
   cargo: 'all',
@@ -836,6 +837,17 @@ document.addEventListener('pointercancel', () => (state.drag = null));
 window.addEventListener('resize', () => {
   if (isHere()) paint(true);
 });
+window.addEventListener('fw-settings-change', e => {
+  const nextDt = Number(e.detail?.defaultDt);
+  if (app.deltas.includes(nextDt) && nextDt !== state.dt) {
+    state.dt = nextDt;
+    if (isHere()) {
+      const sel = document.querySelector('#replayDt');
+      if (sel) sel.value = String(nextDt);
+      render();
+    }
+  }
+});
 document.addEventListener('fullscreenchange', () => {
   if (isHere()) updateExpansion();
 });
@@ -852,7 +864,7 @@ function page() {
   const p = state;
   const setting = (label, control) => `<label class="stage-setting"><span>${label}</span>${control}</label>`;
   return `<section class="simulation-stage ${p.expanded ? 'expanded' : ''}" id="simulationStage" aria-label="园区运输仿真">
-  <header class="stage-header"><div class="stage-title"><button type="button" class="iconbtn mobile" aria-label="打开导航" data-action="menu">${icon('menu')}</button><div><div class="stage-eyebrow">FREIGHTWISE <span>/</span> TRANSPORT SIMULATION</div><h1>运输仿真<span>历史数据回放</span></h1></div></div>
+  <header class="stage-header"><div class="stage-title"><div><div class="stage-eyebrow">FREIGHTWISE <span>/</span> TRANSPORT SIMULATION</div><h1>运输仿真<span>历史数据回放</span></h1></div></div>
     <div class="stage-settings">
       ${setting('回放场景', `<select id="replayPolicy" aria-label="回放场景">${options(Object.entries(POLICIES), p.policy)}</select>`)}
       ${setting('回放日期', `<input type="date" id="replayDay" aria-label="回放日期" value="${p.day}">`)}

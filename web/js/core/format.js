@@ -18,6 +18,36 @@ export const fmt = value => numberFormat.format(value);
 export const wan = value =>
   (value / 10000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Whether the global Control-Tower setting requests exact yuan instead of 万元. */
+export const isYuanCurrency = () => document.documentElement?.dataset?.currency === 'yuan';
+
+/** Dynamic currency number (no symbol/unit) honoring global currencyUnit setting. */
+export const moneyNum = yuan =>
+  isYuanCurrency()
+    ? Math.round(Number(yuan || 0)).toLocaleString('zh-CN')
+    : wan(Number(yuan || 0));
+
+/** Dynamic currency unit label honoring global currencyUnit setting. */
+export const moneyUnit = (suffix = '') => (isYuanCurrency() ? `元${suffix}` : `万元${suffix}`);
+
+/** Dynamic signed currency number honoring global currencyUnit setting. */
+export const signedMoneySetting = yuan => {
+  const n = Number(yuan || 0);
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+  return sign + moneyNum(Math.abs(n));
+};
+
+/** Full formatted currency phrase ("¥3,068.11 万" or "¥30,681,100 元"). */
+export const moneyPhrase = (yuan, { signed = false, compact = false } = {}) => {
+  const n = Number(yuan || 0);
+  const sign = signed ? (n > 0 ? '+' : n < 0 ? '−' : '') : n < 0 ? '−' : '';
+  const abs = Math.abs(n);
+  if (isYuanCurrency()) {
+    return `${sign}¥${Math.round(abs).toLocaleString('zh-CN')}${compact ? '' : ' 元'}`;
+  }
+  return `${sign}¥${wan(abs)}${compact ? '万' : ' 万'}`;
+};
+
 /** Share of x in y as a percentage string. */
 export const pct = (x, y, digits = 1) => (y ? (x / y) * 100 : 0).toFixed(digits) + '%';
 

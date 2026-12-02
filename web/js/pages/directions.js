@@ -4,7 +4,7 @@
 import { loadSimulations, loadStructure, loadWindows } from '../core/api.js';
 import { app, CARGO_NAMES } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, esc, fmt, pct, wan } from '../core/format.js';
+import { beijingTime, esc, fmt, moneyNum, moneyUnit, pct, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
@@ -43,7 +43,7 @@ function windowsCard(windows) {
     badge: tag('分段检验稳定 · 需下游确认', 'amber'),
     icon: 'sliders',
     title: '按线路分档设定等待时长',
-    value: `${wan(saving)}<small>万元 / 月 · 平均等待不变</small>`,
+    value: `${moneyNum(saving)}<small>${moneyUnit(' / 月')} · 平均等待不变</small>`,
     text: `货量大、车基本装得满的线路缩短时限，货少的线路延长。分 ${policy.levels.join(' / ')} 分钟三档，全网平均每箱等待保持 ${base.meanWait.toFixed(2)} 分钟，全部直发少花 ${pct(saving, base.cost, 2)}；前 21 天定档、其余天检验仍省 ${pct(policy.holdout.savings, policy.holdout.baselineCost, 2)}。`,
     how: '调度系统按线路配置时限，每周用最近一周数据重算档位；先在节省最集中的线路试点。',
     limits: '延长线路超出统一时限的承诺，属于调整时效约束，需要下游确认能接受更晚到达；未叠加拼车。',
@@ -80,7 +80,7 @@ function content(sim, flow, windows) {
     badge: tag('服务时限待确认', 'amber'),
     icon: 'clock',
     title: '按成本与延迟选择等待上限',
-    value: `${wan(a.cost - b.cost)}<small>万元 · 直发 ${a.dt}→${b.dt} 分钟</small>`,
+    value: `${moneyNum(a.cost - b.cost)}<small>${moneyUnit()} · 直发 ${a.dt}→${b.dt} 分钟</small>`,
     text: `同一批货平均多等 ${(b.meanWait - a.meanWait).toFixed(2)} 分钟，95% 箱子的等待门槛由 ${a.p95Wait} 增至 ${b.p95Wait} 分钟。`,
     how: '结合补货与拣货的下游截止时间，讨论各类货物可接受的等待预算。',
     limits: '这项节省来自放宽时效，业务需要确认延迟带来的履约代价。',

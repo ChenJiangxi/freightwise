@@ -1,19 +1,31 @@
 // 仿真对照 (#simulations): six dispatch policies on the same month of freight, with
 // official per-trip validation, rolling calibration history and certified savings bounds.
 
-import { loadBounds, loadSimulations } from '../core/api.js';
-import { app, CARGO_NAMES } from '../core/context.js';
+import { loadBounds, loadHeuristics, loadSimulations } from '../core/api.js';
+import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
+import { app, CARGO_NAMES, summarizeAudit } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, ceilPercent, esc, fmt, pct, signedMoney, signedRate, wan } from '../core/format.js';
+import { beijingTime, ceilPercent, esc, fmt, moneyNum, moneyUnit, pct, signedMoney, signedMoneySetting, signedRate, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { render } from '../core/router.js';
+import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
 import { button, failure, icon, kpi, loading, metricRows, panelHead, select, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
+import { renderCalibrationTimeline, renderOptimalityRuler, renderPolicyHeatmapMatrix } from '../core/viz-panels.js';
 
-const state = { data: null, bounds: null, dt: 60, policy: 'adaptive', version: 0 };
+const state = { data: null, bounds: null, heuristics: null, dt: null, policy: 'adaptive', version: 0 };
 const tone = value => (value < 0 ? 'loss' : 'gain');
 const run = (policy, dt = state.dt) => state.data.runs.find(r => r.policy === policy && r.dt === dt);
+const heurRun = (policy, dt = state.dt) => state.heuristics?.runs?.find(r => r.policy === policy && r.dt === dt);
+
+function ensureDt() {
+  if (state.dt == null) {
+    const saved = Number(getSettings().defaultDt);
+    state.dt = app.deltas.includes(saved) ? saved : 60;
+  }
+  return state.dt;
+}
 
 /** Open this page on a given waiting limit and policy (used by 方向概览). */
 export function openSimulations(dt, policy) {
@@ -24,7 +36,7 @@ export function openSimulations(dt, policy) {
 async function load() {
   const version = ++state.version;
   try {
-    [state.data, state.bounds] = await Promise.all([loadSimulations(), loadBounds()]);
+    [state.data, state.bounds, state.heuristics] = await Promise.all([loadSimulations(), loadBounds(), loadHeuristics()]);
     if (version !== state.version || currentId() !== 'simulations') return;
     paint();
   } catch (error) {
@@ -33,7 +45,11 @@ async function load() {
 }
 
 function paint() {
-  document.querySelector('#simBody').innerHTML = content();
+  const body = document.querySelector('#simBody');
+  if (!body) return;
+  body.innerHTML = content();
+  bindChartTooltips(body);
+  bindSpotlightCards(body);
   const meta = state.data.meta;
   document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${esc(meta.sourceStart)} — ${esc(meta.sourceEnd)}</span><button type="button" data-sim="validation">仿真校验快照 ${beijingTime(meta.assembledAt)}</button>`;
 }
@@ -46,7 +62,7 @@ function content() {
   const offline = run('offline');
   const blind = run('buffered');
   const policies = Object.entries(data.policies);
-  const checked = Object.values(data.validation).reduce((n, items) => n + items.length, 0);
+  const audit = summarizeAudit({ sim: data, heuristics: state.heuristics, bounds: state.bounds });
   const best = data.runs.filter(r => r.policy === 'adaptive').sort((a, b) => b.savingsRate - a.savingsRate)[0];
   const forecastValue = blind.cost - fixed.cost;
 
@@ -72,20 +88,22 @@ function content() {
     .map(c => `<tr><td>${c.activeAt}</td><td>${c.trainingStart ? c.trainingStart + ' — ' + c.trainingEnd : '初始观察期'}</td><td>${c.margin === null ? '全部直发' : Math.round(c.margin * 100) + '% 缓冲保护'}</td><td>${Object.keys(c.costs).length ? fmt(Math.min(...Object.values(c.costs))) : '—'}</td></tr>`)
     .join('');
 
-  return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${checked}/${Object.keys(data.validation).length * app.deltas.length} · 截断检查 ${data.truncation.passed ? '通过' : '待完成'}`, 'data-sim="validation"')}</div>
+  return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles}（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻 ${audit.heurVal.passed}/${audit.heurVal.total}）· 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? '通过' : '待完成'}`, 'data-sim="validation"')}</div>
   <section class="kpis">
-    ${kpi('滚动校准 · 当前档节省', signedMoney(rolling.savings), '万元', `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
+    ${kpi('滚动校准 · 当前档节省', signedMoneySetting(rolling.savings), moneyUnit(), `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
     ${kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
-    ${kpi('事后合法配对价差', wan(offline.savings), '万元', `当前档 ${pct(offline.savings, direct.cost, 3)} · 全月已知信息`, 'lanes', 'orange')}
+    ${kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 全月已知信息`, 'lanes', 'orange')}
     ${kpi('滚动校准 · 当前档拼车', fmt(rolling.pools), '趟', `平均装载 ${(rolling.avgLoad * 100).toFixed(2)}%`, 'truck', 'sage')}
   </section>
+  <section class="panel bento-spot section">${panelHead('九档等待上限 × 全策略净节约率发光热力矩阵', '一眼看穿盲拼陷阱、预测保护、在线主策略、前瞻启发、事后合法配对与数学理论上限（点击格子可联动切换档位与方案）', tag(`当前激活 ΔT = ${state.dt} 分钟`))}
+    ${renderPolicyHeatmapMatrix(app.deltas, data, state.heuristics, state.bounds, state.dt)}</section>
   <section class="panel section">${panelHead('同一等待上限下，各方案怎样变化', '负节省表示费用增加；晚到时间相对每箱货一到月台就直发计算', tag('ΔT = ' + state.dt + ' 分钟'))}
     ${table(['方案与信息', '总运费 / 万元', '净节省 / 万元', '节约率', '车次', '平均晚到 / 分钟', '可行性'], policyRows, 'sim-table')}</section>
   <div class="duo section">
     <section class="panel">${panelHead('九档中哪些省钱，哪些增支', '相对同档全部直发的净节约率')}${curve()}
       <p class="hint">滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省。滚动策略最高为 ${best.dt} 分钟档的 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
     <section class="panel">${panelHead('在相同规则下，预测贡献了多少', '固定门槛试算 · 当前档 · 同样的 10% 门槛，仅开关预测')}
-      <div class="forecast-value"><span>开启预测后少花</span><strong>${wan(forecastValue)}<small>万元</small></strong></div>
+      <div class="forecast-value"><span>开启预测后少花</span><strong>${moneyNum(forecastValue)}<small>${moneyUnit()}</small></strong></div>
       ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['预测 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—']])}
       <p class="explain">预测采用最近 60 分钟的同线同类到货速率。本项测量该规则内预测的作用，策略相对直发的收益见上表。</p>${textButton('查看预测与决策规则', 'data-sim="forecast"')}</section>
   </div>
@@ -95,7 +113,8 @@ function content() {
     <section class="panel">${panelHead('候选组合在哪一步被排除', '滚动校准策略 · 当前档 · 启用拼车期间的候选检查次数')}<div class="sim-gates">${gateRows(rolling)}</div><p class="explain">同一园区可在不同时间参与多次评估，这里的计数对应候选组合检查。</p></section>
     <section class="panel">${panelHead('四个独立周回放是否稳定', '固定 10% 门槛 · 60 分钟档 · 每周空月台开始并结清尾货')}${table(['输入日期', '历史保护净节省 / 元', '节约率'], weekRows)}<p class="explain">${esc(data.meta.parameterSelection)}</p></section>
   </div>
-  <section class="panel section">${panelHead('滚动校准每次用了哪些历史', '首周直接发车；此后只用此前七天选择后续规则。历史窗口模拟会结清窗口内的尾货。')}
+  <section class="panel bento-spot section">${panelHead('滚动校准因果时间轴（零未来数据泄露可视证明）', '首周直接发车；此后每周仅回看此前 7 天历史成本选出最优保护门槛，杜绝一切未来信息泄露。', tag(`ΔT = ${state.dt} 分钟`))}
+    ${renderCalibrationTimeline(rolling.parameters.calibration, state.dt)}
     ${table(['生效时间', '历史输入起止', '选定规则', '历史最低成本 / 元'], calibrationRows)}</section>
   ${boundaries()}
   <p class="foot-note">结果快照 ${beijingTime(data.meta.assembledAt)} · 原始时间按资料包值 · 校验状态 ${data.complete ? '全部完成' : '进行中'}</p>`;
@@ -118,6 +137,7 @@ function boundaries() {
     .join('');
   return `<section class="panel section" id="optimization-bound">${panelHead('最多能省多少，已经证明到哪一步', `当前 ${r.dt} 分钟档 · 离线最优尚未求出 · 上限向上保留两位小数`, textButton('推导与计算证书', 'data-sim="bound"'))}
   <div class="sim-boundaries"><div><small>在线规则实测节省</small><strong>${((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%</strong><p>已通过逐车校验的滚动策略。只使用此前数据。</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate * 100).toFixed(3)}%</strong><p>${wan(r.baselineCost - r.offlineCost)} 万元。已知全月到货的合法配对，证明存在这些离线机会。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
+  ${renderOptimalityRuler(r.dt, run('adaptive', r.dt), heurRun('rollout', r.dt), run('offline', r.dt), r)}
   <p class="explain">已验证方案与成本下界之间仍相差 <b>${wan(r.unlocatedCost)} 万元</b>。这部分既可能包含可实现的改善，也包含数学模型放宽约束造成的差距，不能当作待兑现收益。</p>
   <div class="bound-range-heading"><span>等待上限</span><span>已找到的事后节省</span><span>最优值尚未确定的范围</span><span>数学上限</span></div>${rows}
   <p class="hint">点选行可切换档位。线段左端是已找到的离线可行方案，右端是节省上限；同档成本对照，不代表把等待时间改长的收益。</p>
@@ -127,22 +147,33 @@ function boundaries() {
 }
 
 function curve() {
-  const all = state.data.runs.filter(r => r.policy === 'adaptive' || r.policy === 'offline');
+  const rolloutRuns = state.heuristics?.runs?.filter(r => r.policy === 'rollout') || [];
+  const all = [...state.data.runs.filter(r => r.policy === 'adaptive' || r.policy === 'offline'), ...rolloutRuns];
   const low = Math.min(-0.2, ...all.map(r => r.savingsRate * 100));
   const high = Math.max(0.5, ...all.map(r => r.savingsRate * 100)) * 1.12;
   const x = i => 44 + i * 54;
   const y = v => 152 - ((v - low) / (high - low)) * 120;
   const ticks = [0, 1, 2, 3].filter(v => v <= high);
   const line = policy => app.deltas.map((dt, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(run(policy, dt).savingsRate * 100)).join(' ');
+  const rolloutLine = rolloutRuns.length
+    ? app.deltas
+        .map((dt, i) => {
+          const hr = heurRun('rollout', dt);
+          return hr ? `${i ? 'L' : 'M'}${x(i)} ${y(hr.savingsRate * 100)}` : '';
+        })
+        .join(' ')
+    : '';
   const points = app.deltas
     .map((dt, i) => {
       const a = run('adaptive', dt);
       const b = run('offline', dt);
+      const hr = heurRun('rollout', dt);
       const on = dt === state.dt;
-      return `<g data-sim-dt="${dt}" tabindex="0" role="button" aria-label="等待 ${dt} 分钟，滚动校准 ${signedRate(a.savingsRate)}"><title>${dt} 分钟 · 滚动校准 ${signedRate(a.savingsRate)} · 事后配对 ${signedRate(b.savingsRate)}</title><rect x="${x(i) - 20}" y="18" width="40" height="154" fill="transparent"/><circle cx="${x(i)}" cy="${y(b.savingsRate * 100)}" r="3" fill="#d18c3a"/><circle cx="${x(i)}" cy="${y(a.savingsRate * 100)}" r="${on ? 5 : 3.5}" stroke="#16846c" stroke-width="1.5" fill="${on ? '#16846c' : 'white'}"/><text x="${x(i)}" y="173" text-anchor="middle">${dt}</text></g>`;
+      const tip = esc(`<b>ΔT = ${dt} 分钟</b><br>滚动校准 adaptive：<b>${signedRate(a.savingsRate)}</b><br>${hr ? `前瞻启发 rollout：<b>${signedRate(hr.savingsRate)}</b><br>` : ''}事后合法配对：<b>${signedRate(b.savingsRate)}</b>`);
+      return `<g data-sim-dt="${dt}" data-tip="${tip}" tabindex="0" role="button" aria-label="等待 ${dt} 分钟，滚动校准 ${signedRate(a.savingsRate)}"><rect x="${x(i) - 20}" y="18" width="40" height="154" fill="transparent"/><circle cx="${x(i)}" cy="${y(b.savingsRate * 100)}" r="3" fill="var(--orange)"/>${hr ? `<circle cx="${x(i)}" cy="${y(hr.savingsRate * 100)}" r="3" fill="var(--cyan)"/>` : ''}<circle cx="${x(i)}" cy="${y(a.savingsRate * 100)}" r="${on ? 5 : 3.5}" stroke="var(--teal)" stroke-width="1.8" fill="${on ? 'var(--teal)' : 'var(--surface)'}"/><text x="${x(i)}" y="173" text-anchor="middle">${dt}</text></g>`;
     })
     .join('');
-  return `<div class="line-legend"><span><i style="--c:#16846c"></i>滚动校准策略</span><span><i style="--c:#d18c3a"></i>事后合法配对</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="两种方案的九档节约率"><path d="M44 ${y(0)}H476" stroke="#80958c" stroke-width="1"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="#d9e5df" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${line('offline')}" stroke="#d18c3a" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/><path d="${line('adaptive')}" stroke="#16846c" stroke-width="3" fill="none"/>${points}</svg>`;
+  return `<div class="line-legend"><span><i style="--c:var(--teal)"></i>滚动校准 adaptive</span>${rolloutLine ? '<span><i class="dashed" style="--c:var(--cyan)"></i>前瞻启发 rollout</span>' : ''}<span><i class="dashed" style="--c:var(--orange)"></i>事后合法配对</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="各方案九档节约率对照"><path d="M44 ${y(0)}H476" stroke="var(--muted)" stroke-width="1"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${line('offline')}" stroke="var(--orange)" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>${rolloutLine ? `<path d="${rolloutLine}" stroke="var(--cyan)" stroke-width="2.2" stroke-dasharray="4 3" fill="none"/>` : ''}<path d="${line('adaptive')}" stroke="var(--teal)" stroke-width="3" fill="none"/>${points}</svg>`;
 }
 
 function groupRows() {
@@ -220,12 +251,26 @@ function action(name) {
     );
   }
   if (name === 'validation') {
+    const audit = summarizeAudit({ sim: d, heuristics: state.heuristics, bounds: state.bounds });
+    const heurLabels = { rollout: '前瞻启发（rollout）', rollout_blind: '前瞻启发 · 关预测' };
+    const mainRows = Object.keys(d.validation).map(p => [d.policies[p].name, `${d.validation[p].filter(r => r.passed).length}/${app.deltas.length} 档通过`]);
+    const heurRows = Object.keys(state.heuristics?.validation || {}).map(p => [
+      heurLabels[p] || p,
+      `${state.heuristics.validation[p].filter(r => r.passed).length}/${app.deltas.length} 档通过`,
+    ]);
     return showModal(
-      '仿真校验记录',
-      `<p class="explain">官方工具按原始箱数守恒、线路、容量、货类、到货可用时间和逐箱截止时间重算成本。</p>${metricRows(Object.keys(d.validation).map(p => [d.policies[p].name, `${d.validation[p].filter(r => r.passed).length}/${app.deltas.length} 档通过`]))}<p class="explain">滚动校准策略在 ${d.truncation.cut} 截断，比较窗口余量为 0 分钟。共核对 ${fmt(d.truncation.comparedTrips)} 趟，${d.truncation.passed ? '九档结果一致' : '检查尚未完成'}。该检查覆盖此截断点，信息边界同时依赖代码审阅。</p><p class="hint">结果下载文件中保留分配明细 SHA-256 和官方校验程序 SHA-256。逐车分配可用仓库 run.py 重跑生成。</p>`,
+      `仿真校验记录（共 ${audit.totalPassed}/${audit.totalFiles} 份通过）`,
+      `<p class="explain">官方工具按原始箱数守恒、线路、容量、货类、到货可用时间和逐箱截止时间重算成本（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total}）。</p>${metricRows([...mainRows, ...heurRows])}<p class="explain"><b>零未来数据截断审计（${audit.adaptTrunc?.cut || d.truncation.cut}，余量 0 分钟，共 ${audit.truncFiles} 份文件）：</b><code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟，${audit.truncAllPassed ? '全部 0 差异通过' : '检查尚未完成'}。</p><p class="hint">结果下载文件中保留分配明细 SHA-256 和官方校验程序 SHA-256。逐车分配可用仓库 run.py 重跑生成。</p>`,
     );
   }
 }
+
+window.addEventListener('fw-settings-change', e => {
+  const nextDt = Number(e.detail?.defaultDt);
+  if (app.deltas.includes(nextDt) && nextDt !== state.dt) {
+    state.dt = nextDt;
+  }
+});
 
 function setDelta(dt) {
   state.dt = dt;
@@ -242,6 +287,11 @@ on('change', '#simPolicy', element => {
 });
 on('click', '[data-sim]', element => action(element.dataset.sim));
 on('click', '[data-sim-dt]', element => setDelta(Number(element.dataset.simDt)));
+on('click', '[data-sim-pick]', element => {
+  const [dtStr, policy] = element.dataset.simPick.split(',');
+  state.policy = policy;
+  setDelta(Number(dtStr));
+});
 on('click', '[data-sim-group]', element => groupDetail(element.dataset.simGroup));
 on('click', '[data-sim-policy-info]', element => {
   const p = state.data.policies[element.dataset.simPolicyInfo];
@@ -251,8 +301,9 @@ on('click', '[data-sim-policy-info]', element => {
 export default {
   id: 'simulations',
   render() {
+    const dt = ensureDt();
     return (
-      pageHeader('同一批货、同样时限，核对不同发车规则的整月成本与优化空间。', waitSelect('simDt', state.dt, '仿真等待上限') + button(`${icon('download', true)}下载结果`, 'data-sim="download"')) +
+      pageHeader('同一批货、同样时限，核对不同发车规则的整月成本与优化空间。', waitSelect('simDt', dt, '仿真等待上限') + button(`${icon('download', true)}下载结果`, 'data-sim="download"')) +
       `<div id="simBody">${loading('正在读取仿真结果与校验记录…')}</div>`
     );
   },

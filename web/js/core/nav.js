@@ -1,41 +1,39 @@
-// Site map: every page appears once in the sidebar under its group.
-// The page label is used verbatim in the sidebar, the page title and the browser tab.
+// Site map organized around the official SHEIN F2 100-point rubric mental model.
+// Every page appears once in the sidebar under its scoring-aligned group.
 
 export const NAV = [
   {
-    title: '结论',
-    pages: [{ id: 'summary', label: '一页结论', icon: 'flag' }],
-  },
-  {
-    title: '仿真回放',
+    title: '核心结论',
     pages: [
-      { id: 'playback', label: '逐车回放', icon: 'replay' },
-      { id: 'simulations', label: '仿真对照', icon: 'bars' },
+      { id: 'summary', label: '一页结论', icon: 'flag' },
+      { id: 'judge', label: '评委验收与落地', icon: 'shield' },
     ],
   },
   {
-    title: '业务总览',
+    title: '业务诊断 · 25分',
     pages: [
       { id: 'overview', label: '成本与装载', icon: 'grid' },
       { id: 'network', label: '园区路网', icon: 'location' },
+      { id: 'insights', label: '时段与线路', icon: 'clock' },
+      { id: 'structure', label: '货类结构', icon: 'pie' },
       { id: 'lanes', label: '线路分析', icon: 'lanes' },
     ],
   },
   {
-    title: '问题诊断',
+    title: '同档拼车与边界 · 30分',
     pages: [
-      { id: 'insights', label: '时段与线路', icon: 'clock' },
-      { id: 'structure', label: '货类结构', icon: 'pie' },
-      { id: 'upstream', label: '上游信息', icon: 'trend' },
+      { id: 'playback', label: '逐车回放', icon: 'replay' },
+      { id: 'simulations', label: '同档仿真与上界', icon: 'bars' },
+      { id: 'replay', label: '提前拼车反例', icon: 'merge' },
     ],
   },
   {
-    title: '改进方向',
+    title: '商业方案与演进 · 20分',
     pages: [
-      { id: 'directions', label: '方向概览', icon: 'truck' },
       { id: 'windows', label: '按线路定时限', icon: 'sliders' },
+      { id: 'upstream', label: '上游信息', icon: 'trend' },
       { id: 'capacity', label: '车型与容量', icon: 'box' },
-      { id: 'replay', label: '提前拼车反例', icon: 'merge' },
+      { id: 'directions', label: '方向概览', icon: 'truck' },
     ],
   },
 ];

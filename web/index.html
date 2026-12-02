@@ -4,8 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#073d38">
-  <title>Freightwise · 园区转运分析</title>
+  <title>Freightwise · SHEIN 智联履约决策控制塔</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    (function(){
+      var map={daylight:'daylight',skyline:'skyline',jade:'jade',champagne:'champagne',obsidian:'obsidian',aurora:'aurora',light:'daylight',platinum:'daylight',dark:'obsidian',gilded:'obsidian'};
+      var darkSet={obsidian:1,aurora:1};
+      var root=document.documentElement;
+      try{
+        var raw=localStorage.getItem('fw_theme_v5');
+        var t=map[raw]||'daylight';
+        root.dataset.theme=t;
+        root.dataset.mode=darkSet[t]?'dark':'light';
+        var sRaw=localStorage.getItem('fw_settings_v1');
+        var s=sRaw?JSON.parse(sRaw):{};
+        root.dataset.density=s.density||'standard';
+        root.dataset.motion=s.motion||'vivid';
+        root.dataset.spotlight=s.spotlight===false?'off':'on';
+        root.dataset.currency=s.currencyUnit||'wan';
+      }catch(e){
+        root.dataset.theme='daylight';
+        root.dataset.mode='light';
+        root.dataset.density='standard';
+        root.dataset.motion='vivid';
+        root.dataset.spotlight='on';
+        root.dataset.currency='wan';
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -20,6 +46,11 @@
   <link rel="stylesheet" href="css/pages/replay.css">
   <link rel="stylesheet" href="css/pages/windows.css">
   <link rel="stylesheet" href="css/pages/summary.css">
+  <link rel="stylesheet" href="css/pages/judge.css">
+  <link rel="stylesheet" href="css/viz-panels.css">
+  <link rel="stylesheet" href="css/copilot.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/portal.css">
   <link rel="modulepreload" href="js/core/router.js">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -50,14 +81,26 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
   <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7zM18.5 3.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6z"/><path d="m9.2 12.2 1.9 2 3.9-4.1"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-9.5 9.5M21 3l-6.5 18-3-8.5L3 9.5z"/></symbol>
 </defs></svg>
+<div id="portalRoot" class="portal-root"></div>
 <div id="shell">
   <aside id="sidebar"></aside>
   <div class="workspace">
     <header id="bar"></header>
-    <main id="main"><p class="empty">正在读取园区路网与分析数据…</p></main>
+    <main id="main"><div class="fw-boot-loader"><span class="fw-boot-ring"></span><p>正在连接园区转运数字孪生与决策数据引擎…</p></div></main>
   </div>
 </div>
+<aside id="copilotDrawer" class="copilot-drawer" aria-label="AI 智能决策副驾" aria-hidden="true"></aside>
+<div id="copilotBackdrop" class="copilot-backdrop"></div>
+<aside id="settingsDrawer" class="settings-drawer" aria-label="控制塔系统设置" aria-hidden="true"></aside>
+<div id="settingsBackdrop" class="settings-backdrop"></div>
+<div id="cmdOverlay" class="cmd-overlay" aria-hidden="true"></div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
 <div id="shade"></div>
 </body>

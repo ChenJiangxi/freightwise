@@ -3,7 +3,7 @@
 
 import { app, CARGO_NAMES, cargoOptions } from '../core/context.js';
 import { on } from '../core/events.js';
-import { amount, esc, fmt, hourLabel, pct, wan } from '../core/format.js';
+import { amount, esc, fmt, hourLabel, moneyNum, moneyUnit, pct, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { render } from '../core/router.js';
@@ -79,7 +79,7 @@ function kpis() {
     ['location', '活跃园区', parks.size, '个'],
     ['lanes', '有货线路', links.length, '条'],
     ['box', scope + '月台货量', wan(sum('boxes')), '万箱'],
-    ['cost', scope + '直发运费', wan(sum('cost')), '万元'],
+    ['cost', scope + '直发运费', moneyNum(sum('cost')), moneyUnit()],
   ]
     .map(([name, label, value, unit]) => `<div class="atlas-kpi"><span class="atlas-symbol">${icon(name)}</span><div><small>${label}</small><b>${value}<em>${unit}</em></b></div></div>`)
     .join('');

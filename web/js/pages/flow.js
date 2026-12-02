@@ -4,17 +4,24 @@
 //   车型与容量 (#capacity) capacity counterfactual and small-vehicle break-even quotes
 
 import { loadStructure } from '../core/api.js';
-import { CARGO_NAMES } from '../core/context.js';
+import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
+import { baseline, CARGO_NAMES } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, esc, fmt, hourLabel, pct, signedMoney, wan } from '../core/format.js';
+import { beijingTime, esc, fmt, hourLabel, moneyNum, moneyUnit, pct, signedMoney, signedMoneySetting, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
 import { button, failure, icon, kpi, loading, panelHead, route, select, smallGrid, tag, table, textButton } from '../core/ui.js';
+import {
+  renderCapacity720Bars,
+  renderCapacityQuoteCurve,
+  renderStructureProofStrip,
+  renderUpstreamDumbbellChart,
+} from '../core/viz-panels.js';
 
 const BASE_DT = 60;
 const CLASS_ORDER = ['repl', 'rbc', 'non'];
-const state = { data: null, group: null, quote: 80, sample: 0, request: 0 };
+const state = { data: null, group: null, quote: 80, sample: 0, showAllUp: false, request: 0 };
 
 const trial60 = () => state.data.capacityTrials.find(t => t.dt === BASE_DT);
 /** The three low-load non-RBC lanes into park 5 used as the quote shortlist. */
@@ -31,7 +38,10 @@ async function load() {
       const first = [...upstream.groups].sort((a, b) => b.validationBoxes - a.validationBoxes)[0];
       state.group = first.origin + ',' + first.cargo;
     }
-    document.querySelector('#flowBody').innerHTML = { structure: structureContent, upstream: upstreamContent, capacity: capacityContent }[page]();
+    const body = document.querySelector('#flowBody');
+    body.innerHTML = { structure: structureContent, upstream: upstreamContent, capacity: capacityContent }[page]();
+    bindChartTooltips(body);
+    bindSpotlightCards(body);
     const meta = state.data.meta;
     document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${esc(meta.sourceStart)} — ${esc(meta.sourceEnd)}</span><button type="button" data-flow="method">复算生成 ${beijingTime(meta.generatedAt)}</button>`;
   } catch (error) {
@@ -63,14 +73,15 @@ function structureContent() {
   return `<section class="kpis">
     ${kpi('非 RBC 单箱成本', c.non.unitCost.toFixed(4), '元', `补货 ${c.repl.unitCost.toFixed(4)} 元 / 箱`, 'cost')}
     ${kpi('统一线路权重后差距', ((shared.fixedWeightRatio - 1) * 100).toFixed(2), '%', `两类共同使用的 ${shared.routes} 条线路`, 'lanes', 'blue')}
-    ${kpi('空余容量对应费用', wan(d.baseline.unusedCost), '万元', '按各车空余比例分摊的诊断指标', 'box', 'orange')}
+    ${kpi('空余容量对应费用', moneyNum(d.baseline.unusedCost), moneyUnit(), '按各车空余比例分摊的诊断指标', 'box', 'orange')}
     ${kpi('尾车平均装载率', pct(d.baseline.tailMeanLoad, 1, 2).slice(0, -1), '%', fmt(d.baseline.tailTrips) + ' 趟未满载车', 'truck', 'sage')}
   </section>
   <section class="panel section">${panelHead('三类货物的成本结构', `完整输入，包含月底剩货结清 · 统一 ΔT = ${BASE_DT} 分钟`, textButton('分摊口径', 'data-flow="emptyCost"'))}
     ${table(['货类', '箱量 / 万箱', '运费 / 万元', '单箱 / 元', '单趟 / 元', '平均装载率', '尾车比例', '空余分摊 / 万元'], classRows)}
     <div class="flow-cost-bars"><div class="line-legend"><span><i class="block" style="--c:#518895"></i>已用容量分摊</span><span><i class="block" style="--c:#c48a43"></i>空余容量分摊</span></div>${stacks}</div>
     <p class="chartfoot">单位为万元。单趟费用按线路计，实际节省由车次重排或运价变化决定。</p></section>
-  <section class="panel section"><h2>非 RBC 单箱成本高，哪些因素混在一起</h2><p class="sub">全网单箱成本比补货高 ${gap(comparison.ratio)}。以下为会计恒等式分解。</p>
+  <section class="panel bento-spot section"><h2>非 RBC 单箱成本高，哪些因素混在一起（附 67 号园区 RBC 实时自证）</h2><p class="sub">全网单箱成本比补货高 ${gap(comparison.ratio)}。以下为会计恒等式三因子可视化拆解及 67 号园区汇集核验。</p>
+    ${renderStructureProofStrip(baseline(BASE_DT)?.lanes, comparison)}
     <div class="flow-factors">${factors}<div class="flow-factor-total"><span>三项相乘 · 单箱成本比</span><strong>${comparison.ratio.toFixed(4)}</strong></div></div>
     <p class="explain">单箱成本 = 平均每趟运费 ÷（平均车辆容量 × 总容量利用率）。这些比值用于解释账目构成，因果影响需用受控反事实检验。</p>
     ${table(['比较范围与权重', '补货 / 元每箱', '非 RBC / 元每箱', '差距'], sharedRows)}
@@ -85,12 +96,13 @@ function capacityContent() {
   const rows = corridorTo5(d)
     .map(r => `<tr><td>${route(r.origin, r.dest)}</td><td>${fmt(r.baselineTrips)}</td><td>${pct(r.meanLoad, 1, 2)}</td><td>${fmt(r.smallTrips)}</td><td>¥${fmt(r.directFare)}</td><td>¥${r.breakEvenFare.toFixed(2)}</td></tr>`)
     .join('');
-  return `<div class="duo even"><section class="panel">${panelHead('把车容扩大 20%，会怎样', '非 RBC · 600→720 箱 · 67 号起点保持 600 箱', tag('约束放宽试验', 'amber'))}
-      ${smallGrid([['车次', `${fmt(t.baseline.trips)} → ${fmt(t.capacity720.trips)}`], ['货类成本减少', `${wan(t.largeSavings)} 万元`]])}
+  return `<div class="duo even"><section class="panel bento-spot">${panelHead('把车容扩大 20%，会怎样', '非 RBC · 600→720 箱 · 67 号起点保持 600 箱', tag('约束放宽试验', 'amber'))}
+      ${smallGrid([['车次', `${fmt(t.baseline.trips)} → ${fmt(t.capacity720.trips)}`], ['货类成本减少', `${moneyNum(t.largeSavings)} ${moneyUnit()}`]])}
+      ${renderCapacity720Bars(d.capacityTrials, BASE_DT)}
       <p class="explain">保持原始到货、每箱时效和单趟运价，${BASE_DT} 分钟档成本下降 ${pct(t.largeSavingsRate, 1, 3)}。大量尾车仍会在到点时发出。</p>
       <p class="hint">此试验改变容量参数。真实大车报价和物理装载条件需要业务补充。</p>${textButton('查看九档容量敏感性', 'data-flow="capacities"')}</section>
-    <section class="panel">${panelHead('小车报价多少才值得换', '非 RBC 的非 67 起点改用 300 箱车，按原到货重新排直发')}
-      <p class="explain">全部适用线路一起更换，临界单趟运价为原价的 <b>${pct(t.smallBreakEvenFareRatio, 1, 2)}</b>。长期低载线路的报价门槛可能更宽。</p>
+    <section class="panel bento-spot">${panelHead('小车报价多少才值得换（实时盈亏平衡敏感性曲线）', '非 RBC 的非 67 起点改用 300 箱车，按原到货重新排直发')}
+      <p class="explain">全部适用线路一起更换，临界单趟运价为原价的 <b>${pct(t.smallBreakEvenFareRatio, 1, 2)}</b>。拖动下方滑块实时预览盈亏临界点。</p>
       <label class="quote-control">假设小车单趟价格为原价的 <input type="range" id="flowQuote" min="40" max="100" step="1" value="${state.quote}"><output id="quoteValue">${state.quote}%</output></label>
       <div id="quoteResult">${quoteResult()}</div></section></div>
   <section class="panel section">${panelHead('24、25、15 发往 5 号的低载货流', '非 RBC · 共同目的地 · 原车平均装载不足三分之一')}
@@ -102,7 +114,8 @@ function quoteResult() {
   const t = trial60();
   const cost = t.capacity300.unchanged67Cost + ((t.capacity300.cost - t.capacity300.unchanged67Cost) * state.quote) / 100;
   return (
-    smallGrid([['假设报价下的非 RBC 成本', wan(cost) + ' 万元'], ['相对原车的净节省', signedMoney(t.baseline.cost - cost) + ' 万元']]) +
+    smallGrid([['假设报价下的非 RBC 成本', `${moneyNum(cost)} ${moneyUnit()}`], ['相对原车的净节省', `${signedMoneySetting(t.baseline.cost - cost)} ${moneyUnit()}`]]) +
+    renderCapacityQuoteCurve(t, state.quote) +
     '<p class="explain">运价按输入比例假设，67 号起点费用维持原值；车辆数由 300 箱容量重新回放得到。</p>'
   );
 }
@@ -111,8 +124,14 @@ function quoteResult() {
 
 function upstreamContent() {
   const d = state.data;
+  // Dynamically highlight the 3 lowest-load hours instead of hardcoding specific clock hours
+  const lowCut = [...d.hourly].sort((a, b) => a.meanLoad - b.meanLoad)[2]?.meanLoad ?? 0;
   const bars = d.hourly
-    .map(h => `<button type="button" data-flow-hour="${h.hour}" title="${h.hour}:00 · 装载率 ${pct(h.meanLoad, 1, 2)}"><span>${pct(h.meanLoad, 1, 0)}</span><i style="height:${h.meanLoad * 100}px;background:${[11, 17, 23].includes(h.hour) ? '#be772e' : '#4c9d87'}"></i><small>${String(h.hour).padStart(2, '0')}</small></button>`)
+    .map(h => {
+      const isTrough = h.meanLoad <= lowCut;
+      const tip = esc(`<b>${hourLabel(h.hour)}—${hourLabel(h.hour + 1)}</b><br>平均装载率：<b>${pct(h.meanLoad, 1, 2)}</b>${isTrough ? '（全日低谷前三）' : ''}<br>尾车比例：${pct(h.tailRate, 1, 1)} · 发车 ${fmt(h.trips)} 趟（点击查看明细）`);
+      return `<button type="button" data-flow-hour="${h.hour}" data-tip="${tip}"><span>${pct(h.meanLoad, 1, 0)}</span><i style="height:${h.meanLoad * 100}px;background:${isTrough ? 'var(--orange)' : 'var(--teal)'}"></i><small>${String(h.hour).padStart(2, '0')}</small></button>`;
+    })
     .join('');
   return `<section class="panel">${panelHead('按发车小时看装载与到货', '点击柱子查看该小时的装载、尾车及上下游箱量。原始到货按发生小时统计。')}<div class="flow-hour-bars">${bars}</div><p class="chartfoot">基准发车包含月底尾货结清。单看发车小时的装载率，尚不能确定上游波动成因。</p></section>
   ${forecastSection()}
@@ -127,7 +146,11 @@ function forecastSection() {
   return `<section class="panel section">${panelHead('上游完工量能否改善短时预测', '预测对象为起点园区×货类的下一 15 分钟到货量', tag('时间留出验证'))}<div class="forecast-period"><span>训练 ${u.trainStart} — ${u.trainedThrough}</span><span>验证目标 ${u.testStart} — ${u.testEnd}</span></div>
     <div class="upstream-kpis"><div><small>月台历史预测 WMAPE</small><strong>${pct(a.baselineWmape, 1, 2)}</strong></div><div><small>加入上游后的 WMAPE</small><strong>${pct(a.upstreamWmape, 1, 2)}</strong></div><div><small>绝对误差总量相对下降</small><strong>${pct(a.relativeErrorReduction, 1, 2)}</strong></div></div>
     <p class="explain">${u.groups.length} 组、${fmt(a.calls)} 个预测窗口，其中 ${improved} 组误差下降。两组模型均使用训练期估计的日内均值和相同岭回归设置，加入上游时仅增加已知完工量特征。</p>
-    ${textButton('查看所有预测组的改善与变差', 'data-flow="groups"')}
+    ${textButton('查看所有预测组完整表格', 'data-flow="groups"')}
+    <div style="margin-top:16px">
+      ${panelHead('全网园区×货类 WMAPE 改善哑铃斜率图（点击行可切换下方明细曲线）', '灰点为月台历史预测误差，绿点为加入上游完工量后误差；线条越长代表改善幅度越大', tag(`${improved}/${u.groups.length} 组改善`), 3)}
+      <div id="upstreamDumbbell">${renderUpstreamDumbbellChart(u.groups, state.group, state.showAllUp)}</div>
+    </div>
     <div class="flow-predict-head">${panelHead('按园区与货类查证据', '默认展示验证期箱量最多的组，样例曲线取验证期最后一天。', select('flowGroup', u.groups.map(g => [g.origin + ',' + g.cargo, `园区 ${g.origin} · ${CARGO_NAMES[g.cargo]}`]), state.group, '上游预测组', 'location'), 3)}</div>
     <div id="upstreamDetail">${upstreamDetail()}</div>
     <p class="hint">月度上游完工比月台到货多 ${wan(state.data.upstreamTotal - state.data.stagingTotal)} 万箱。两表缺共同货物 ID，上游也缺目的园区字段；这里以起点×货类聚合验证。</p><p class="explain">预测精度的变化已测算。将上游模型接入同一排车规则、计算其运费价值，是后续可检验的实验。</p></section>`;
@@ -157,9 +180,17 @@ function forecastPlot(group) {
   const x = i => 45 + (i / Math.max(1, points.length - 1)) * 655;
   const y = v => 154 - (v / maximum) * 125;
   const line = key => points.map((p, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(p[key])).join(' ');
-  const grid = [0, 0.5, 1].map(v => `<path d="M45 ${y(v * maximum)}H700" stroke="#e0e8de" stroke-dasharray="3 4"/><text x="37" y="${y(v * maximum) + 4}" text-anchor="end">${fmt(Math.round(v * maximum))}</text>`).join('');
+  const grid = [0, 0.5, 1].map(v => `<path d="M45 ${y(v * maximum)}H700" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="37" y="${y(v * maximum) + 4}" text-anchor="end">${fmt(Math.round(v * maximum))}</text>`).join('');
   const labels = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (points.length - 1))).map(i => `<text x="${x(i)}" y="176" text-anchor="middle">${points[i].targetStart.slice(11)}</text>`).join('');
-  return `<svg class="flow-forecast-chart" viewBox="0 0 725 183" role="img" aria-label="验证期最后一天的实际到货与两种预测，单位箱"><path d="M45 154H700" stroke="#cadbd0"/>${grid}<path d="${line('actual')}" fill="none" stroke="#147864" stroke-width="2.2"/><path d="${line('baseline')}" fill="none" stroke="#87979e" stroke-width="1.5" stroke-dasharray="5 3"/><path d="${line('upstream')}" fill="none" stroke="#cf7b28" stroke-width="2"/>${labels}</svg>`;
+  const hitStep = Math.max(1, Math.floor(points.length / 24));
+  const hitPts = points
+    .map((p, i) => {
+      if (i % hitStep !== 0 && i !== points.length - 1) return '';
+      const tip = esc(`<b>${p.targetStart}—${p.targetEnd.slice(11)}</b><br>实际到货：<b>${fmt(p.actual)} 箱</b><br>月台历史预测：${p.baseline.toFixed(1)} 箱 · 加入上游：<b>${p.upstream.toFixed(1)} 箱</b>`);
+      return `<g tabindex="0" role="group" data-tip="${tip}"><rect x="${(x(i) - 10).toFixed(1)}" y="24" width="20" height="130" fill="transparent"/><circle cx="${x(i).toFixed(1)}" cy="${y(p.actual).toFixed(1)}" r="3.2" fill="var(--teal)" stroke="var(--surface)" stroke-width="1.2"/></g>`;
+    })
+    .join('');
+  return `<svg class="flow-forecast-chart" viewBox="0 0 725 183" role="img" aria-label="验证期最后一天的实际到货与两种预测，单位箱"><path d="M45 154H700" stroke="var(--line)"/>${grid}<path d="${line('actual')}" fill="none" stroke="var(--teal)" stroke-width="2.4"/><path d="${line('baseline')}" fill="none" stroke="var(--faint)" stroke-width="1.6" stroke-dasharray="5 3"/><path d="${line('upstream')}" fill="none" stroke="var(--orange)" stroke-width="2.2"/>${hitPts}${labels}</svg>`;
 }
 
 function forecastPoint() {
@@ -210,10 +241,32 @@ function hourDetail(hour) {
 
 on('click', '[data-flow]', element => action(element.dataset.flow));
 on('click', '[data-flow-hour]', element => hourDetail(Number(element.dataset.flowHour)));
-on('change', '#flowGroup', element => {
-  state.group = element.value;
+function syncUpstreamGroup(groupKey) {
+  state.group = groupKey;
   state.sample = 0;
-  document.querySelector('#upstreamDetail').innerHTML = upstreamDetail();
+  const sel = document.querySelector('#flowGroup');
+  if (sel) sel.value = groupKey;
+  const db = document.querySelector('#upstreamDumbbell');
+  if (db && state.data?.upstream) {
+    db.innerHTML = renderUpstreamDumbbellChart(state.data.upstream.groups, state.group, state.showAllUp);
+    bindChartTooltips(db);
+  }
+  const detail = document.querySelector('#upstreamDetail');
+  if (detail) {
+    detail.innerHTML = upstreamDetail();
+    bindChartTooltips(detail);
+  }
+}
+
+on('change', '#flowGroup', element => syncUpstreamGroup(element.value));
+on('click', '[data-vz-upgroup]', element => syncUpstreamGroup(element.dataset.vzUpgroup));
+on('click', '[data-vz-uptoggle]', () => {
+  state.showAllUp = !state.showAllUp;
+  const db = document.querySelector('#upstreamDumbbell');
+  if (db && state.data?.upstream) {
+    db.innerHTML = renderUpstreamDumbbellChart(state.data.upstream.groups, state.group, state.showAllUp);
+    bindChartTooltips(db);
+  }
 });
 on('change', '#flowSample', element => {
   state.sample = Number(element.value);
@@ -222,7 +275,11 @@ on('change', '#flowSample', element => {
 on('input', '#flowQuote', element => {
   state.quote = Number(element.value);
   document.querySelector('#quoteValue').textContent = state.quote + '%';
-  document.querySelector('#quoteResult').innerHTML = quoteResult();
+  const qr = document.querySelector('#quoteResult');
+  if (qr) {
+    qr.innerHTML = quoteResult();
+    bindChartTooltips(qr);
+  }
 });
 
 const flowPage = (id, desc, badge) => ({

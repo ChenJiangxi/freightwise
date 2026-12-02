@@ -3,13 +3,15 @@
 // saves direct-shipping cost without adding average delay.
 
 import { loadWindows } from '../core/api.js';
+import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
 import { CARGO_NAMES } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, esc, fmt, pct, signedMoney, wan } from '../core/format.js';
+import { beijingTime, esc, fmt, moneyPhrase, moneyUnit, pct, signedMoney, signedMoneySetting, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
 import { failure, icon, kpi, loading, options, panelHead, route, table, tag, textButton } from '../core/ui.js';
+import { renderLorenzConcentrationChart, renderWindowButterflyChart } from '../core/viz-panels.js';
 import { forWait, frontier, groupChanges, uniform, waitRange } from './windows-model.js';
 
 const state = { data: null, set: null, target: null, view: 'longer', all: false, request: 0 };
@@ -59,7 +61,11 @@ function skeleton(low, high) {
     <div class="line-legend"><span><i style="--c:#7a8c88"></i>全网统一时限</span><span><i style="--c:#0f7d68"></i>按线路分配</span><span><i class="dot" style="--c:#cf7b28"></i>当前选择</span></div>
     <div id="winChart"></div>
     <p class="chartfoot">${icon('info', true)}统一 ${state.data.meta.baseDt} 分钟时平均每箱等待 ${minutes(base.meanWait)} 分钟。同一横坐标下，曲线越低越省钱。</p></section>
-  <section class="panel section" id="winLevels"></section>
+  <section class="panel bento-spot section" id="winButterfly"></section>
+  <div class="duo section">
+    <section class="panel bento-spot" id="winLorenz"></section>
+    <section class="panel bento-spot" id="winLevels"></section>
+  </div>
   <section class="panel section" id="winCheck"></section>
   <section class="panel section" id="winTable"></section>
   <section class="panel section">${panelHead('适用边界')}
@@ -81,16 +87,27 @@ function paintResults() {
   const matched = Math.abs(state.target - base.meanWait) < 0.05;
   const holdout = spec.holdout;
   document.querySelector('#winKpis').innerHTML = [
-    kpi('相对统一 60 分钟的月运费', signedMoney(-saving), '万元', `${saving >= 0 ? '少花' : '多花'} <b>${pct(Math.abs(saving), base.cost, 2)}</b> · 全部直发`, 'cost'),
+    kpi('相对统一 60 分钟的月运费', signedMoneySetting(-saving), moneyUnit(), `${saving >= 0 ? '少花' : '多花'} <b>${pct(Math.abs(saving), base.cost, 2)}</b> · 全部直发`, 'cost'),
     kpi('平均每箱等待', minutes(result.meanWait), '分钟', `统一 60 分钟为 ${minutes(base.meanWait)} 分钟`, 'clock', 'blue'),
     kpi('时间留出检验', pct(holdout.savings, holdout.baselineCost, 2).slice(0, -1), '%', `前 21 天定档，后 ${dayCount(holdout.test)} 天同批货检验`, 'scan', 'sage'),
     kpi('调整时限的箱量', pct(shorter + longer, boxes, 1).slice(0, -1), '%', `缩短 <b>${pct(shorter, boxes, 1)}</b> · 延长 <b>${pct(longer, boxes, 1)}</b>`, 'box', 'orange'),
   ].join('');
   document.querySelector('#winChart').innerHTML = chart(result);
+  document.querySelector('#winButterfly').innerHTML =
+    panelHead('实时响应双向蝴蝶图：哪些稀疏线省钱 vs 哪些干线提速', '拖动上方平均等待预算滑块，左右柱状图实时联动重算各线路贡献', tag('实时联动重算')) +
+    renderWindowButterflyChart(changes, state.data.meta.baseDt);
+  document.querySelector('#winLorenz').innerHTML =
+    panelHead('帕累托降本集中度曲线（洛伦兹曲线）', '揭示“少量稀疏低载箱量驱动绝大部分省钱收益”的灰度试点规律', tag('灰度优先切入')) +
+    renderLorenzConcentrationChart(changes, state.data.meta.baseDt);
   document.querySelector('#winLevels').innerHTML = levelsPanel(changes, boxes);
   document.querySelector('#winCheck').innerHTML = checkPanel(matched);
   document.querySelector('#winTable').innerHTML = groupTable(changes);
   document.querySelector('#winTargetValue').textContent = `${minutes(state.target)} 分钟`;
+  const winRoot = document.querySelector('#windowsBody');
+  if (winRoot) {
+    bindChartTooltips(winRoot);
+    bindSpotlightCards(winRoot);
+  }
 }
 
 const shortDate = iso => `${Number(iso.slice(5, 7))} 月 ${Number(iso.slice(8, 10))} 日`;
@@ -121,12 +138,16 @@ function chart(result) {
   const yStart = Math.ceil(yMin/yStep)*yStep;
   const yTicks = Array.from({length: Math.floor((yMax-yStart)/yStep)+1}, (_,i) => yStart+i*yStep);
   const grid =
-    yTicks.map(v => `<path d="M${left} ${y(v * 10000)}H${right}" stroke="#e1e9e4" stroke-dasharray="3 4"/><text x="${left - 8}" y="${y(v * 10000) + 4}" text-anchor="end">${fmt(v)}</text>`).join('') +
+    yTicks.map(v => `<path d="M${left} ${y(v * 10000)}H${right}" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="${left - 8}" y="${y(v * 10000) + 4}" text-anchor="end">${fmt(v)}</text>`).join('') +
     xTicks.map(v => `<text x="${x(v)}" y="${bottom + 18}" text-anchor="middle">${v}</text>`).join('');
   const dots = uniformPoints
-    .map(u => `<g><circle cx="${x(u.meanWait)}" cy="${y(u.cost)}" r="3.5" fill="white" stroke="#7a8c88" stroke-width="1.6"/><text x="${x(u.meanWait) + 6}" y="${y(u.cost) - 7}" class="win-dt">${u.dt}′</text></g>`)
+    .map(u => {
+      const tip = esc(`<b>全网统一 ΔT = ${u.dt} 分钟（全部直发）</b><br>月运费：<b>${moneyPhrase(u.cost)}</b><br>平均每箱等待：<b>${u.meanWait.toFixed(2)} 分钟</b>`);
+      return `<g tabindex="0" role="group" data-tip="${tip}"><circle cx="${x(u.meanWait)}" cy="${y(u.cost)}" r="8" fill="transparent"/><circle cx="${x(u.meanWait)}" cy="${y(u.cost)}" r="3.8" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.6"/><text x="${x(u.meanWait) + 6}" y="${y(u.cost) - 7}" class="win-dt">${u.dt}′</text></g>`;
+    })
     .join('');
-  return `<svg class="win-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="平均等待预算与月运费：全网统一时限和局部搜索找到的分档"><defs><clipPath id="winClip"><rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"/></clipPath></defs>${grid}<text x="${left}" y="${top - 2}" class="win-axis">万元</text><text x="${right}" y="${bottom + 32}" text-anchor="end" class="win-axis">平均等待预算 / 分钟</text><g clip-path="url(#winClip)"><path d="${path(uniformPoints)}" fill="none" stroke="#7a8c88" stroke-width="1.6" stroke-dasharray="5 4"/>${dots}<path d="${staircase(points)}" fill="none" stroke="#0f7d68" stroke-width="2.6"/><circle cx="${x(result.meanWait)}" cy="${y(result.cost)}" r="6" fill="#cf7b28" stroke="white" stroke-width="2"/></g></svg>`;
+  const curTip = esc(`<b>当前三档分流选择</b><br>月运费：<b>${moneyPhrase(result.cost)}</b><br>实际平均等待：<b>${result.meanWait.toFixed(2)} 分钟</b>`);
+  return `<svg class="win-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="平均等待预算与月运费：全网统一时限和局部搜索找到的分档"><defs><clipPath id="winClip"><rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"/></clipPath></defs>${grid}<text x="${left}" y="${top - 2}" class="win-axis">万元</text><text x="${right}" y="${bottom + 32}" text-anchor="end" class="win-axis">平均等待预算 / 分钟</text><g clip-path="url(#winClip)"><path d="${path(uniformPoints)}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4"/>${dots}<path d="${staircase(points)}" fill="none" stroke="var(--teal)" stroke-width="2.8"/><g tabindex="0" role="group" data-tip="${curTip}"><circle cx="${x(result.meanWait)}" cy="${y(result.cost)}" r="10" fill="transparent"/><circle cx="${x(result.meanWait)}" cy="${y(result.cost)}" r="6" fill="var(--orange)" stroke="var(--surface)" stroke-width="2"/></g></g></svg>`;
 }
 
 function levelsPanel(changes, boxes) {

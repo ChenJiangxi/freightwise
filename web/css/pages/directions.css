@@ -17,17 +17,17 @@
 }
 
 .direction-value {
-  font: 650 34px/1.4 Inter, Arial, sans-serif;
+  font: 650 34px/1.4 var(--font-num);
   letter-spacing: -0.04em;
-  color: #205b40;
+  color: var(--teal);
   margin: 14px 0 8px;
 }
 
 .direction-value small {
-  font: 500 13px system-ui;
+  font: 500 13px var(--font);
   letter-spacing: 0;
   margin-left: 7px;
-  color: #66795f;
+  color: var(--muted);
 }
 
 .direction-value.compact {
@@ -36,13 +36,13 @@
 
 .direction-caption {
   font-size: 12px;
-  color: #6b7b62;
+  color: var(--faint);
   margin-bottom: 9px;
 }
 
 .direction-card > p {
   font-size: 14px;
-  color: #526a54;
+  color: var(--muted);
   line-height: 1.8;
 }
 
@@ -55,13 +55,13 @@
 }
 
 .direction-card dt {
-  color: #2c5a3d;
+  color: var(--teal);
   font-weight: 600;
 }
 
 .direction-card dd {
   margin: 0;
-  color: #5f725a;
+  color: var(--muted);
   line-height: 1.7;
 }
 
@@ -72,7 +72,7 @@
   flex-wrap: wrap;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid #e2e9dd;
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 1000px) {
@@ -104,5 +104,5 @@
 /* The first direction is the recommendation; it spans the full row. */
 .direction-cards > .direction-card:first-child {
   grid-column: 1 / -1;
-  border-color: #b9d8cb;
+  border-color: color-mix(in srgb, var(--teal) 38%, var(--line));
 }

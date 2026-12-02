@@ -1,12 +1,14 @@
 // 时段与线路 (#insights): low-load cost by departure date and hour, the lanes behind it,
 // trip-level evidence with source line numbers, and the cost of waiting longer.
 
+import { bindChartTooltips } from '../core/charts.js';
 import { app, CARGO_NAMES, cargoOptions } from '../core/context.js';
 import { on } from '../core/events.js';
-import { esc, fmt, hourLabel, pct, wan } from '../core/format.js';
+import { esc, fmt, hourLabel, moneyNum, moneyUnit, pct, wan } from '../core/format.js';
 import { closeModal, modalOpen, showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
+import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
 import { button, icon, kpi, metricRows, panelHead, route, select, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
 import { showLaneOnMap } from './network.js';
@@ -17,7 +19,7 @@ const EVIDENCE_PAGE_SIZE = 20;
 /** “2026-09-01” → “9 月 1 日” */
 const dayLabel = iso => `${Number(iso.slice(5, 7))} 月 ${Number(iso.slice(8, 10))} 日`;
 const monthLabel = () => `${Number(app.source.sourceEnd.slice(5, 7))} 月`;
-const state = { start: '', end: '', cargo: 'all', dt: 60, request: 0, result: null, metric: 'low_cost', evidence: null, trips: [] };
+const state = { start: '', end: '', cargo: 'all', dt: null, request: 0, result: null, metric: 'low_cost', evidence: null, trips: [] };
 
 const body = () => document.querySelector('#diagnosticBody');
 
@@ -39,6 +41,7 @@ async function load() {
     if (!response.ok) throw new Error(result.error || '数据读取失败');
     state.result = result;
     body().innerHTML = content(result);
+    bindChartTooltips(body());
   } catch (e) {
     if (id === state.request && currentId() === 'insights') {
       error.textContent = e.message;
@@ -77,8 +80,8 @@ function content(r) {
   const heatToggle = `<div class="segment"><button type="button" class="${state.metric === 'low_cost' ? 'on' : ''}" data-heat="low_cost">运费</button><button type="button" class="${state.metric === 'rate' ? 'on' : ''}" data-heat="rate">成本占比</button></div>`;
   return `<div class="diagnostic-scope">当前查询为 ${r.start} 至 ${r.end} 发出的直发车 · ${r.cargo === 'all' ? '全部货类' : CARGO_NAMES[r.cargo]} · ΔT = ${r.dt} 分钟</div>
   <section class="kpis">
-    ${kpi('不足半载运费', wan(s.low_cost), '万元', `占该范围总运费 <b>${pct(s.low_cost, s.cost)}</b>`, 'cost', 'orange')}
-    ${kpi('每千箱运费', s.boxes ? fmt(Math.round(s.costPer1000)) : '—', '元', `发运 ${wan(s.boxes)} 万箱 · 运费 ${wan(s.cost)} 万元`, 'box')}
+    ${kpi('不足半载运费', moneyNum(s.low_cost), moneyUnit(), `占该范围总运费 <b>${pct(s.low_cost, s.cost)}</b>`, 'cost', 'orange')}
+    ${kpi('每千箱运费', s.boxes ? fmt(Math.round(s.costPer1000)) : '—', '元', `发运 ${wan(s.boxes)} 万箱 · 运费 ${moneyNum(s.cost)} ${moneyUnit()}`, 'box')}
     ${kpi('平均实际等待', s.waitMean === null ? '—' : s.waitMean.toFixed(2), '分钟', '按箱数加权，计入满载提前出发的车', 'clock', 'blue')}
     ${kpi('95% 的箱子等待不超过', s.waitP95 ?? '—', '分钟', `上限 ${r.dt} 分钟 · 覆盖 ${fmt(s.trips)} 趟`, 'truck', 'sage')}
   </section>
@@ -145,7 +148,8 @@ function heatmap(result) {
         const level = scale.level(value);
         const ink = level === scale.palette.length - 1 ? '#ffffff' : '#1e1308';
         const description = item ? `不足半载运费 ${fmt(item.low_cost)} 元，占该小时运费 ${pct(item.low_cost, item.cost)}，共 ${fmt(item.trips)} 趟车` : '无发车记录';
-        return `<button type="button" class="heat-cell" data-cell="${day},${hour}" ${item ? '' : 'disabled'} style="--cell-color:${scale.palette[level]};--cell-ink:${ink}" title="${day} ${hourLabel(hour)} · ${description}" aria-label="${day} ${hourLabel(hour)}，${description}">${item ? scale.cellValue(value) : '—'}</button>`;
+        const tipAttr = item ? `data-tip="${esc(`<b>${day} ${hourLabel(hour)}—${hourLabel(hour + 1)}</b><br>不足半载运费：<b>¥${fmt(item.low_cost)}</b>（占 ${pct(item.low_cost, item.cost)}）<br>发车数：${fmt(item.trips)} 趟（点击查看明细）`)}"` : '';
+        return `<button type="button" class="heat-cell" data-cell="${day},${hour}" ${item ? '' : 'disabled'} style="--cell-color:${scale.palette[level]};--cell-ink:${ink}" ${tipAttr} aria-label="${day} ${hourLabel(hour)}，${description}">${item ? scale.cellValue(value) : '—'}</button>`;
       }).join('');
       return `<span class="heat-date">${day.slice(5)}</span>${cells}`;
     })
@@ -298,6 +302,14 @@ on('click', '[data-evidence-map]', element => {
 on('click', '[data-heat]', element => {
   state.metric = element.dataset.heat;
   body().innerHTML = content(state.result);
+  bindChartTooltips(body());
+});
+
+window.addEventListener('fw-settings-change', e => {
+  const nextDt = Number(e.detail?.defaultDt);
+  if (app.deltas.includes(nextDt) && nextDt !== state.dt) {
+    state.dt = nextDt;
+  }
 });
 
 export default {
@@ -307,6 +319,10 @@ export default {
     if (!state.start) {
       state.start = s.departuresStart;
       state.end = s.departuresEnd;
+    }
+    if (state.dt == null) {
+      const saved = Number(getSettings().defaultDt);
+      state.dt = app.deltas.includes(saved) ? saved : 60;
     }
     const range = `min="${s.departuresStart}" max="${s.departuresEnd}"`;
     return (

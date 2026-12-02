@@ -8,8 +8,8 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
+  border-radius: 12px;
+  background: var(--surface);
   margin-bottom: 15px;
   box-shadow: var(--shadow);
 }
@@ -33,9 +33,9 @@
 }
 
 .atlas-symbol {
-  background: #e5f2e9;
-  color: #30785c;
-  border: 1px solid #d9eade;
+  background: var(--tag-bg);
+  color: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--teal) 24%, transparent);
   border-radius: 11px;
   width: 38px;
   height: 38px;
@@ -44,21 +44,21 @@
 }
 
 .atlas-kpi:nth-child(2) .atlas-symbol {
-  background: #e6f2f4;
-  color: #437682;
-  border-color: #dbe9ec;
+  background: color-mix(in srgb, var(--cyan) 12%, transparent);
+  color: var(--cyan);
+  border-color: color-mix(in srgb, var(--cyan) 26%, transparent);
 }
 
 .atlas-kpi:nth-child(3) .atlas-symbol {
-  background: #eef1e3;
-  color: #738448;
-  border-color: #e4e9d7;
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+  color: var(--violet);
+  border-color: color-mix(in srgb, var(--violet) 26%, transparent);
 }
 
 .atlas-kpi:nth-child(4) .atlas-symbol {
-  background: #fbf0e0;
-  color: #9e7334;
-  border-color: #f0e2c9;
+  background: var(--tag-amber-bg);
+  color: var(--orange);
+  border-color: color-mix(in srgb, var(--orange) 26%, transparent);
 }
 
 .atlas-kpi small,
@@ -70,19 +70,15 @@
 
 .atlas-kpi b {
   font:
-    650 clamp(22px, 2vw, 31px)/1.25 Inter,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
+    650 clamp(22px, 2vw, 31px)/1.25 var(--font-num);
   letter-spacing: -0.04em;
   white-space: nowrap;
-  color: #173b35;
+  color: var(--ink-strong);
 }
 
 .atlas-kpi em {
   font:
-    500 12px system-ui,
-    sans-serif;
+    500 12px var(--font);
   letter-spacing: 0;
   margin-left: 5px;
   color: var(--muted);
@@ -98,10 +94,11 @@
 .atlas-panel,
 .inspector {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
+  border-radius: 12px;
+  background: var(--surface);
   overflow: hidden;
   min-width: 0;
+  box-shadow: var(--shadow);
 }
 
 .atlas-toolbar {
@@ -121,32 +118,33 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #4f6664;
+  color: var(--muted);
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: 7px;
 }
 
 .atlas-tabs button.chosen {
-  background: #dfede6;
-  color: #165c4a;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
 }
 
 .map-surface {
   position: relative;
   overflow: hidden;
-  background-color: #102f36;
+  background-color: #0d2233;
   background-image:
-    radial-gradient(ellipse at 48% 55%, #25525280 0, transparent 65%),
-    linear-gradient(90deg, #91c4bc11 1px, transparent 1px), linear-gradient(#91c4bc11 1px, transparent 1px),
-    radial-gradient(#94bcb72c 0.8px, transparent 0.8px);
+    radial-gradient(ellipse at 48% 55%, color-mix(in srgb, var(--cyan) 28%, transparent) 0, transparent 65%),
+    linear-gradient(90deg, rgba(148, 196, 224, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(148, 196, 224, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(148, 196, 224, 0.16) 0.8px, transparent 0.8px);
   background-size:
     auto,
     49px 49px,
     49px 49px,
     9.8px 9.8px;
-  color: #dbf0eb;
+  color: #e2f1f8;
 }
 
 .map-title {
@@ -281,7 +279,7 @@
 
 .npick > span {
   font-size: 12px;
-  color: #62736e;
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -290,16 +288,16 @@
   max-width: 100%;
   font-size: 12px;
   font-weight: 550;
-  color: #28463e;
-  border: 1px solid #d7e1da;
-  border-radius: 4px;
-  background: white;
-  padding: 4px 5px;
+  color: var(--ink-strong);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 4px 6px;
   min-height: 27px;
 }
 
 .mapnote {
-  color: #6d7569;
+  color: var(--muted);
 }
 
 .inspect-in {
@@ -308,7 +306,7 @@
 
 .inspect-head {
   font-size: 13px;
-  color: #52726a;
+  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -317,11 +315,9 @@
 
 .route-big {
   font:
-    650 clamp(31px, 3vw, 47px)/1.4 Inter,
-    Arial,
-    sans-serif;
+    650 clamp(31px, 3vw, 47px)/1.4 var(--font-num);
   letter-spacing: -0.045em;
-  color: #173b33;
+  color: var(--ink-strong);
   margin: 12px 0 4px;
 }
 
@@ -329,7 +325,7 @@
   font-style: normal;
   font-weight: 400;
   margin: 0 9px;
-  color: #81a295;
+  color: var(--faint);
 }
 
 .route-big.compact {
@@ -348,10 +344,11 @@
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #436456;
-  background: #edf3ed;
-  border-radius: 4px;
-  padding: 4px 6px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  padding: 4px 7px;
 }
 
 .inspect-grid {
@@ -365,16 +362,14 @@
 
 .inspect-grid strong {
   font:
-    650 clamp(13px, 1.25vw, 19px)/1.9 Inter,
-    system-ui,
-    sans-serif;
-  color: #244439;
+    650 clamp(13px, 1.25vw, 19px)/1.9 var(--font-num);
+  color: var(--ink-strong);
   letter-spacing: -0.03em;
 }
 
 .inspect-source {
   font-size: 12px;
-  color: #58736b;
+  color: var(--muted);
   line-height: 1.65;
   display: flex;
   align-items: flex-start;
@@ -399,7 +394,7 @@
   align-items: end;
   gap: 3px;
   margin: 18px 2px 0;
-  background: repeating-linear-gradient(to top, #e4ece7 0 1px, transparent 1px 33%);
+  background: repeating-linear-gradient(to top, var(--chart-grid) 0 1px, transparent 1px 33%);
 }
 
 .hist-bar {
@@ -414,36 +409,34 @@
 .hist-bar i {
   width: 100%;
   display: block;
-  background: linear-gradient(0deg, #2b8c72, #81cbb0);
+  background: linear-gradient(0deg, var(--teal), var(--cyan));
   border-radius: 2px 2px 0 0;
 }
 
 .hist-bar:hover i,
 .hist-bar.active i,
 .hist-bar:focus-visible i {
-  background: #cb8b40;
+  background: var(--orange);
 }
 
 .hist-axis {
   display: flex;
   justify-content: space-between;
   font:
-    11px Inter,
-    Arial,
-    sans-serif;
-  color: #687d77;
+    11px var(--font-num);
+  color: var(--muted);
   margin-top: 5px;
 }
 
 .hist-foot {
   margin-top: 14px;
-  border-top: 1px solid #e1e9e4;
+  border-top: 1px solid var(--line);
   padding-top: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #546c63;
+  color: var(--muted);
   gap: 8px;
 }
 
@@ -458,19 +451,18 @@
   gap: 8px;
   align-items: center;
   text-align: left;
-  padding: 5px 1px;
-  border-radius: 4px;
+  padding: 5px 4px;
+  border-radius: 6px;
 }
 
 .rankrow:hover {
-  background: #eef5ef;
+  background: var(--surface-hover);
 }
 
 .rankrow small {
-  color: #789085;
+  color: var(--faint);
   font:
-    12px Inter,
-    Arial;
+    12px var(--font-num);
 }
 
 .rankrow .route,
@@ -481,7 +473,7 @@
 .rankrow i {
   display: block;
   height: 5px;
-  background: #eaf0ea;
+  background: var(--line-soft);
   border-radius: 4px;
 }
 
@@ -489,11 +481,11 @@
   height: 100%;
   border-radius: inherit;
   display: block;
-  background: #76ad94;
+  background: var(--cyan);
 }
 
 .rankrow:first-child i b {
-  background: #1a826c;
+  background: var(--teal);
 }
 
 .rankrow strong {

@@ -1,0 +1,823 @@
+/* Freightwise AI Copilot Drawer, ⌘K Command Palette, and Full-App Dark Control-Tower Polish */
+
+/* ---------- AI Copilot Slide-Over Drawer ---------- */
+
+.copilot-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 18, 20, 0.44);
+  backdrop-filter: blur(3px);
+  z-index: 44;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+body.copilot-open .copilot-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.copilot-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: -16px 0 48px rgba(4, 24, 26, 0.24);
+  transform: translateX(102%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.copilot-open .copilot-drawer {
+  transform: translateX(0);
+}
+
+.cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 18px;
+  background: linear-gradient(135deg, #072628 0%, #09353a 60%, #082d40 100%);
+  color: #f0fdfb;
+  border-bottom: 1px solid rgba(45, 226, 197, 0.22);
+  flex-shrink: 0;
+}
+
+:root[data-mode="light"] .cp-head {
+  background: linear-gradient(135deg, var(--cyan) 0%, var(--teal) 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+:root[data-mode="light"] .cp-head small {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cp-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cp-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2ee6c5, #38bdf8);
+  color: #052225;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(45, 226, 197, 0.35);
+}
+
+.cp-head strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.cp-head small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #8ee5d8;
+  margin-top: 1px;
+}
+
+.cp-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  animation: fwPulse 2.2s infinite;
+}
+
+.cp-close {
+  color: #b4dcd6;
+  padding: 6px;
+  border-radius: 7px;
+}
+
+.cp-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.cp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cp-chips-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--faint);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cp-chip {
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6.5px 10px;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: border-color 0.15s, background-color 0.15s, transform 0.14s;
+}
+
+.cp-chip:hover {
+  border-color: var(--teal);
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  transform: translateY(-1px);
+}
+
+.cp-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: fwFadeUp 0.24s ease both;
+}
+
+.cp-msg.user {
+  align-items: flex-end;
+}
+
+.cp-bubble {
+  max-width: 94%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.62;
+}
+
+.cp-msg.user .cp-bubble {
+  background: linear-gradient(135deg, #06786a, #0284c7);
+  color: #ffffff;
+  border-bottom-right-radius: 3px;
+}
+
+.cp-msg.ai .cp-bubble {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-bottom-left-radius: 3px;
+}
+
+.cp-traces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.cp-trace {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  border: 1px solid rgba(16, 185, 158, 0.22);
+}
+
+.cp-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 8px 0;
+}
+
+.cp-kpi {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+
+.cp-kpi small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.cp-kpi strong {
+  display: block;
+  font: 700 15px/1.3 var(--font-num);
+  color: var(--teal);
+  margin-top: 2px;
+}
+
+.cp-bubble ul {
+  margin: 6px 0 4px;
+  padding-left: 16px;
+}
+
+.cp-bubble li + li {
+  margin-top: 4px;
+}
+
+.cp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.cp-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 640;
+  padding: 4.5px 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--teal);
+  color: var(--teal);
+  transition: background-color 0.14s, color 0.14s;
+}
+
+.cp-act-btn:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.cp-foot {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.cp-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.cp-form:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(16, 185, 158, 0.12);
+}
+
+.cp-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.cp-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #067a6b, #0284c7);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cp-send:hover {
+  filter: brightness(1.08);
+}
+
+.cp-note {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* ---------- ⌘K Global Command Palette ---------- */
+
+.cmd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 11vh;
+  background: rgba(5, 18, 22, 0.56);
+  backdrop-filter: blur(6px);
+}
+
+body.cmd-open .cmd-overlay {
+  display: flex;
+}
+
+.cmd-box {
+  width: min(560px, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: fwFadeUp 0.18s ease both;
+}
+
+.cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--teal);
+}
+
+.cmd-input-row input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 14.5px;
+  color: var(--ink-strong);
+}
+
+.cmd-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13.5px;
+  transition: background-color 0.12s;
+}
+
+.cmd-item:hover,
+.cmd-item.selected {
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+}
+
+.cmd-item-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cmd-item small {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* ---------- Full-App Dark Control Tower Cohesion Across All 14 Pages (obsidian / aurora / gilded) ---------- */
+
+:root[data-mode="dark"] .sim-verification,
+:root[data-mode="dark"] .forecast-value > span,
+:root[data-mode="dark"] .sim-boundaries small,
+:root[data-mode="dark"] .sim-boundaries p,
+:root[data-mode="dark"] .bound-range-heading,
+:root[data-mode="dark"] .win-target,
+:root[data-mode="dark"] .inspect-head,
+:root[data-mode="dark"] .inspect-source,
+:root[data-mode="dark"] .hist-foot,
+:root[data-mode="dark"] .npick > span,
+:root[data-mode="dark"] .mapnote,
+:root[data-mode="dark"] .rankrow small {
+  color: var(--muted);
+}
+
+:root[data-mode="dark"] .sim-table .sim-highlight,
+:root[data-mode="dark"] .bound-range-row:hover,
+:root[data-mode="dark"] .bound-range-row.selected,
+:root[data-mode="dark"] .rankrow:hover {
+  background: var(--surface-hover);
+}
+
+:root[data-mode="dark"] .sim-boundaries > div,
+:root[data-mode="dark"] .atlas-kpis,
+:root[data-mode="dark"] .atlas-panel,
+:root[data-mode="dark"] .inspector {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+:root[data-mode="dark"] .sim-boundaries strong,
+:root[data-mode="dark"] .forecast-value strong,
+:root[data-mode="dark"] .bound-range-row,
+:root[data-mode="dark"] .atlas-kpi b,
+:root[data-mode="dark"] .route-big,
+:root[data-mode="dark"] .inspect-grid strong {
+  color: var(--ink-strong);
+}
+
+:root[data-mode="dark"] .bound-range-row {
+  border-bottom-color: var(--line-soft);
+}
+
+:root[data-mode="dark"] .bound-range-row b {
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .bound-range-row strong {
+  color: var(--gold);
+}
+
+:root[data-mode="dark"] .bound-track {
+  background: linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
+}
+
+:root[data-mode="dark"] .bound-track i {
+  background: repeating-linear-gradient(135deg, rgba(245, 181, 84, 0.35), rgba(245, 181, 84, 0.35) 4px, rgba(245, 181, 84, 0.1) 4px, rgba(245, 181, 84, 0.1) 8px);
+}
+
+:root[data-mode="dark"] .sim-gates i,
+:root[data-mode="dark"] .rankrow i {
+  background: var(--surface-soft);
+}
+
+:root[data-mode="dark"] .sim-curve text,
+:root[data-mode="dark"] .win-chart text,
+:root[data-mode="dark"] .win-chart .win-dt,
+:root[data-mode="dark"] .win-chart .win-axis {
+  fill: var(--chart-axis);
+}
+
+:root[data-mode="dark"] .atlas-tabs button {
+  color: var(--muted);
+}
+
+:root[data-mode="dark"] .atlas-tabs button.chosen {
+  background: var(--tag-bg);
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .npick select {
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-mode="dark"] .route-params span {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .atlas-symbol,
+:root[data-mode="dark"] .atlas-kpi:nth-child(n) .atlas-symbol {
+  background: var(--tag-bg);
+  color: var(--teal);
+  border-color: var(--line);
+}
+
+:root[data-mode="dark"] .atlas-toolbar,
+:root[data-mode="dark"] .atlas-filters,
+:root[data-mode="dark"] .inspect-in {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .rankrow,
+:root[data-mode="dark"] .rankrow .route,
+:root[data-mode="dark"] .rankrow strong,
+:root[data-mode="dark"] .hist-axis {
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .histogram {
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 33%);
+}
+
+:root[data-mode="dark"] .hist-foot {
+  border-top-color: var(--line);
+}
+
+/* Playback (#playback) complete dark-mode theater styling */
+:root[data-mode="dark"] .simulation-stage,
+:root[data-mode="dark"] .stage-header,
+:root[data-mode="dark"] .stage-inspector,
+:root[data-mode="dark"] .stage-timeline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-mode="dark"] .stage-stats {
+  background: var(--surface-elevated);
+  border-color: var(--line);
+}
+
+:root[data-mode="dark"] .stage-stat,
+:root[data-mode="dark"] .stage-inspector-head,
+:root[data-mode="dark"] .stage-park-list button,
+:root[data-mode="dark"] .stage-event,
+:root[data-mode="dark"] .stage-cargo-stock > div,
+:root[data-mode="dark"] .stage-planned-trip,
+:root[data-mode="dark"] .stage-load,
+:root[data-mode="dark"] .stage-trip-facts {
+  border-color: var(--line-soft);
+}
+
+:root[data-mode="dark"] .stage-setting select,
+:root[data-mode="dark"] .stage-setting input,
+:root[data-mode="dark"] .stage-title h1,
+:root[data-mode="dark"] .stage-stat strong,
+:root[data-mode="dark"] .stage-inspector-head,
+:root[data-mode="dark"] .stage-section-title h2,
+:root[data-mode="dark"] .stage-section-title h3,
+:root[data-mode="dark"] .stage-park-list b,
+:root[data-mode="dark"] .stage-event b,
+:root[data-mode="dark"] .stage-object-title h2,
+:root[data-mode="dark"] .stage-cargo-stock b,
+:root[data-mode="dark"] .stage-trip-heading h2,
+:root[data-mode="dark"] .stage-load strong,
+:root[data-mode="dark"] .stage-journey b,
+:root[data-mode="dark"] .stage-trip-facts strong,
+:root[data-mode="dark"] .stage-clock time {
+  color: var(--ink-strong);
+}
+
+:root[data-mode="dark"] .stage-stat.stock-stat strong,
+:root[data-mode="dark"] .stage-stock-total strong,
+:root[data-mode="dark"] .stage-next {
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .stage-eyebrow,
+:root[data-mode="dark"] .stage-setting > span,
+:root[data-mode="dark"] .stage-stat > span,
+:root[data-mode="dark"] .stage-stat strong small,
+:root[data-mode="dark"] .stage-stat p,
+:root[data-mode="dark"] .stage-panel-intro,
+:root[data-mode="dark"] .stage-section-title > span,
+:root[data-mode="dark"] .stage-park-list button > span:nth-child(2),
+:root[data-mode="dark"] .stage-park-list small,
+:root[data-mode="dark"] .stage-event time,
+:root[data-mode="dark"] .stage-event > span,
+:root[data-mode="dark"] .stage-event small,
+:root[data-mode="dark"] .stage-object-title p,
+:root[data-mode="dark"] .stage-stock-total > span,
+:root[data-mode="dark"] .stage-stock-total small,
+:root[data-mode="dark"] .stage-cargo-stock > div,
+:root[data-mode="dark"] .stage-planned-trip,
+:root[data-mode="dark"] .stage-planned-trip time,
+:root[data-mode="dark"] .stage-planned-trip small,
+:root[data-mode="dark"] .stage-trip-status,
+:root[data-mode="dark"] .stage-trip-heading p,
+:root[data-mode="dark"] .stage-load > div:first-child,
+:root[data-mode="dark"] .stage-load strong small,
+:root[data-mode="dark"] .stage-load p,
+:root[data-mode="dark"] .stage-journey small,
+:root[data-mode="dark"] .stage-journey time,
+:root[data-mode="dark"] .stage-trip-facts > div,
+:root[data-mode="dark"] .stage-clock > span,
+:root[data-mode="dark"] .stage-speed,
+:root[data-mode="dark"] .stage-rule,
+:root[data-mode="dark"] .timeline-ticks,
+:root[data-mode="dark"] .stage-bottom-note {
+  color: var(--muted);
+}
+
+:root[data-mode="dark"] .stage-park-list button:hover,
+:root[data-mode="dark"] .stage-planned-trip:hover,
+:root[data-mode="dark"] .stage-event:hover,
+:root[data-mode="dark"] .stage-journey button:hover {
+  background: var(--surface-hover);
+}
+
+:root[data-mode="dark"] .park-number {
+  background: var(--tag-bg);
+  border-color: var(--line);
+  color: var(--teal-bright);
+}
+
+:root[data-mode="dark"] .stage-title h1 > span,
+:root[data-mode="dark"] .stage-trip-type {
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+}
+
+:root[data-mode="dark"] .stage-trip-type.pooled {
+  background: var(--tag-amber-bg);
+  color: var(--tag-amber-ink);
+}
+
+:root[data-mode="dark"] .stage-decision {
+  background: var(--surface-soft);
+  border-left-color: var(--teal);
+}
+
+:root[data-mode="dark"] .stage-decision h3 {
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .stage-decision p {
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .stage-load-track {
+  background: var(--surface-soft);
+}
+
+:root[data-mode="dark"] .stage-load-track i {
+  background: linear-gradient(90deg, var(--teal), var(--cyan));
+}
+
+:root[data-mode="dark"] .stage-play {
+  background: linear-gradient(135deg, var(--teal), var(--cyan));
+  color: #041520;
+  font-weight: 700;
+}
+
+:root[data-mode="dark"] .play-glyph {
+  border-left-color: #041520;
+}
+
+:root[data-mode="dark"] .playing .play-glyph {
+  border-left-color: #041520;
+  border-right-color: #041520;
+}
+
+:root[data-mode="dark"] .stage-expand,
+:root[data-mode="dark"] .stage-step,
+:root[data-mode="dark"] .stage-speed select {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .stage-expand:hover,
+:root[data-mode="dark"] .stage-step:hover {
+  background: var(--surface-hover);
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .stage-activity i {
+  background: var(--line);
+}
+
+:root[data-mode="dark"] .stage-activity i.elapsed {
+  background: var(--teal);
+}
+
+:root[data-mode="dark"] #replayTime::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--teal) var(--progress), var(--line) var(--progress));
+}
+
+:root[data-mode="dark"] #replayTime::-webkit-slider-thumb {
+  background: var(--teal);
+  border-color: var(--surface);
+  box-shadow: 0 0 0 1px var(--teal);
+}
+
+:root[data-mode="dark"] .stage-journey button:before {
+  border-left-color: var(--line);
+}
+
+:root[data-mode="dark"] .stage-journey i {
+  background: var(--surface);
+  border-color: var(--muted);
+}
+
+:root[data-mode="dark"] .stage-journey .done i {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+/* Overview / Flow / Insights / Directions / Replay dark & light token coherence (Fixes Pro Reviewer Contrast Audit) */
+:root[data-mode="dark"] .gap-grid > div,
+:root[data-mode="dark"] .dir-card,
+:root[data-mode="dark"] .case-card,
+:root[data-mode="dark"] .flow-box,
+:root[data-mode="dark"] .ev-card,
+:root[data-mode="dark"] .bar-panel,
+:root[data-mode="dark"] .waiting-cohorts > div,
+:root[data-mode="dark"] .flow-factors > div,
+:root[data-mode="dark"] .upstream-kpis > div,
+:root[data-mode="dark"] .forecast-point-controls,
+:root[data-mode="dark"] .step,
+:root[data-mode="dark"] .heat-summary {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-mode="dark"] .diagnostic-filters input {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink-strong);
+}
+
+:root[data-mode="dark"] .diagnostic-filters > label,
+:root[data-mode="dark"] .diagnostic-scope,
+:root[data-mode="dark"] .tradeoff-main small,
+:root[data-mode="dark"] .tradeoff-main > span,
+:root[data-mode="dark"] .waiting-cohorts small,
+:root[data-mode="dark"] .waiting-cohorts span,
+:root[data-mode="dark"] .gap-grid p,
+:root[data-mode="dark"] .heat-scale > strong,
+:root[data-mode="dark"] .heat-swatches span,
+:root[data-mode="dark"] .heat-hour,
+:root[data-mode="dark"] .heat-date,
+:root[data-mode="dark"] .heat-rank > p,
+:root[data-mode="dark"] .heat-rank-row > span,
+:root[data-mode="dark"] .heat-rank-row small,
+:root[data-mode="dark"] .heat-reading,
+:root[data-mode="dark"] .flow-factors span,
+:root[data-mode="dark"] .quote-control,
+:root[data-mode="dark"] .flow-hour-bars button,
+:root[data-mode="dark"] .forecast-period,
+:root[data-mode="dark"] .upstream-kpis small,
+:root[data-mode="dark"] .forecast-point-controls small,
+:root[data-mode="dark"] .direction-value small,
+:root[data-mode="dark"] .direction-caption,
+:root[data-mode="dark"] .direction-card > p,
+:root[data-mode="dark"] .direction-card dd {
+  color: var(--muted);
+}
+
+:root[data-mode="dark"] .tradeoff-main > b,
+:root[data-mode="dark"] .tradeoff-main strong,
+:root[data-mode="dark"] .waiting-cohorts b,
+:root[data-mode="dark"] .gap-grid b,
+:root[data-mode="dark"] .heat-rank > h3,
+:root[data-mode="dark"] .flow-factors strong,
+:root[data-mode="dark"] .upstream-kpis strong,
+:root[data-mode="dark"] .direction-value,
+:root[data-mode="dark"] .direction-card dt {
+  color: var(--teal);
+}
+
+:root[data-mode="dark"] .heat-rank-row strong {
+  color: var(--orange);
+}
+
+:root[data-mode="dark"] .heat-rank-row:hover,
+:root[data-mode="dark"] .legrow:hover,
+:root[data-mode="dark"] .flow-selected-lag,
+:root[data-mode="dark"] .step.on,
+:root[data-mode="dark"] .flow-factors .flow-factor-total {
+  background: var(--tag-bg);
+  border-color: var(--teal);
+  color: var(--ink-strong);
+}
+
+:root[data-mode="dark"] .heat-cell:disabled,
+:root[data-mode="dark"] .heat-swatches .no-trips {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--faint);
+}
+
+:root[data-mode="dark"] .blurb {
+  background: var(--tag-amber-bg);
+  color: var(--tag-amber-ink);
+}
+
+:root[data-mode="dark"] .direction-actions,
+:root[data-mode="dark"] .heat-rank,
+:root[data-mode="dark"] .heat-rank-row {
+  border-color: var(--line);
+}
+
+:where(:root[data-mode="dark"] svg) text:not([fill]) {
+  fill: var(--chart-axis);
+}
+
+:root[data-mode="dark"] .map-surface svg text,
+:root[data-mode="dark"] .donut-center-num {
+  fill: var(--ink-strong);
+}

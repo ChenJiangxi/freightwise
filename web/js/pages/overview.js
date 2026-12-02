@@ -2,19 +2,22 @@
 // lanes where low-load freight concentrates.
 
 import { app, baseline } from '../core/context.js';
+import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
 import { on } from '../core/events.js';
-import { fmt, pct, wan } from '../core/format.js';
+import { esc, fmt, moneyNum, moneyPhrase, moneyUnit, pct, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
 import { icon, kpi, panelHead, smallGrid, tag, textButton, waitSelect } from '../core/ui.js';
-import { changeSharedDt, exportButton, laneTable } from './lanes.js';
+import { renderLoadCompositionStrip, renderParkQuadrantScatter } from '../core/viz-panels.js';
+import { changeSharedDt, exportButton, laneTable, openParkInLanes } from './lanes.js';
 
 // Totals layout from api/analysis → deltas[dt].total
 const T = { trips: 0, cost: 1, tails: 2, low: 4, lowCost: 5, load: 10 };
 const BANDS = ['不足 25%', '25%–50%', '50%–80%', '80%–不足满载'];
-const BAND_COLORS = ['#08695d', '#36a78b', '#99d2b6', '#edb46b'];
+// Unified severity palette strictly matching renderLoadCompositionStrip (.vz-seg-b0..b3)
+const BAND_COLORS = ['#dc2626', '#d97706', '#0d9488', '#0284c7'];
 const compactQuery = window.matchMedia('(max-width:600px)');
 const state = { metric: 'cost' };
 
@@ -41,16 +44,22 @@ function curve() {
   const by = Math.max(0, cy - 34);
   const ticks = costMode ? [0, 2000, 4000, 6000] : [0, 25, 50, 75, 100];
   const grid = ticks
-    .map(v => `<path d="M${left} ${y(v)} H${right}" stroke="#dae6e0" stroke-dasharray="3 4"/><text x="${left - 7}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`)
+    .map(v => `<path d="M${left} ${y(v)} H${right}" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="${left - 7}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`)
     .join('');
   const dots = points
     .map(([px, py], i) => {
       const dt = app.deltas[i];
       const on = index === i;
-      return `<g role="button" tabindex="0" data-dt="${dt}" aria-label="等待 ${dt} 分钟，${name} ${values[i].toFixed(2)}"><title>${dt} 分钟 · ${values[i].toFixed(2)}${costMode ? ' 万元' : '%'}</title><rect x="${px - 20}" y="14" width="40" height="145" fill="transparent"/><circle cx="${px}" cy="${py}" r="12" fill="transparent"/><circle cx="${px}" cy="${py}" r="${on ? 5 : 3.6}" fill="${on ? '#147f6b' : 'white'}" stroke="#148371" stroke-width="2"/><text text-anchor="middle" x="${px}" y="155">${dt}</text></g>`;
+      const bt = baseline(dt).total;
+      const tip = esc(
+        `<b>ΔT = ${dt} 分钟 · 直发基准（点击切换全页档位）</b><br>` +
+          `总运费：<b>${moneyPhrase(bt[T.cost])}</b> · 共 ${fmt(bt[T.trips])} 趟<br>` +
+          `尾车率：<b>${pct(bt[T.tails], bt[T.trips])}</b> · 平均装载 <b>${(bt[T.load] * 100).toFixed(1)}%</b>`,
+      );
+      return `<g role="button" tabindex="0" data-dt="${dt}" data-tip="${tip}" aria-label="等待 ${dt} 分钟，${name} ${values[i].toFixed(2)}"><rect x="${px - 20}" y="14" width="40" height="145" fill="transparent"/><circle cx="${px}" cy="${py}" r="12" fill="transparent"/><circle cx="${px}" cy="${py}" r="${on ? 5 : 3.6}" fill="${on ? 'var(--teal)' : 'var(--surface)'}" stroke="var(--teal)" stroke-width="2"/><text text-anchor="middle" x="${px}" y="155">${dt}</text></g>`;
     })
     .join('');
-  return `<div class="chart-axis"><span>${costMode ? '单位：万元' : '单位：%'}</span><span class="key">全部直发</span></div><svg class="curve" viewBox="0 0 ${width} 162" preserveAspectRatio="xMidYMid meet" role="group" aria-label="各等待上限的${name}，点击圆点切换档位"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#56b599" stop-opacity=".37"/><stop offset="100%" stop-color="#a8dcc4" stop-opacity=".08"/></linearGradient></defs>${grid}<path d="${line} L${right} 136 H${left} Z" fill="url(#area)"/><path d="${line}" fill="none" stroke="#148371" stroke-width="3" stroke-linejoin="round"/><path d="M${cx} ${cy} V136" stroke="#5eaa94" stroke-dasharray="3 3"/>${dots}<g pointer-events="none"><rect x="${bx}" y="${by}" width="97" height="22" rx="5" fill="#15574c"/><text class="bubble" x="${bx + 48.5}" y="${by + 15}" text-anchor="middle">${bubble}</text></g></svg>`;
+  return `<div class="chart-axis"><span>${costMode ? '单位：万元' : '单位：%'}</span><span class="key">全部直发</span></div><svg class="curve" viewBox="0 0 ${width} 162" preserveAspectRatio="xMidYMid meet" role="group" aria-label="各等待上限的${name}，点击圆点切换档位"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--teal)" stop-opacity=".30"/><stop offset="100%" stop-color="var(--teal)" stop-opacity=".03"/></linearGradient></defs>${grid}<path d="${line} L${right} 136 H${left} Z" fill="url(#area)"/><path d="${line}" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round"/><path d="M${cx} ${cy} V136" stroke="var(--teal-bright)" stroke-dasharray="3 3"/>${dots}<g pointer-events="none"><rect x="${bx}" y="${by}" width="97" height="22" rx="6" fill="var(--teal)"/><text class="bubble" x="${bx + 48.5}" y="${by + 15}" text-anchor="middle">${bubble}</text></g></svg>`;
 }
 
 function curveCard() {
@@ -95,6 +104,7 @@ on('click', '[data-metric]', element => {
   render();
 });
 on('click', '[data-band]', element => bandDetail(Number(element.dataset.band)));
+on('click', '[data-vz-park]', element => openParkInLanes(Number(element.dataset.vzPark)));
 compactQuery.addEventListener('change', () => {
   if (currentId() === 'overview') render();
 });
@@ -102,18 +112,26 @@ compactQuery.addEventListener('change', () => {
 export default {
   id: 'overview',
   render() {
-    const t = baseline().total;
-    const top = [...baseline().lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
+    const b = baseline();
+    const t = b.total;
+    const top = [...b.lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
     return (
       pageHeader('先看运输成本、装载结构和园区货流，再定位具体问题。', waitSelect('dt', app.dt) + exportButton()) +
       `<section class="kpis" aria-label="全网直发指标">
-        ${kpi('全网运输成本', wan(t[T.cost]), '万元', '共发出 <b>' + fmt(t[T.trips]) + '</b> 趟车', 'cost')}
+        ${kpi('全网运输成本', moneyNum(t[T.cost]), moneyUnit(), '共发出 <b>' + fmt(t[T.trips]) + '</b> 趟车', 'cost')}
         ${kpi('尾车占比', pct(t[T.tails], t[T.trips]).slice(0, -1), '%', '未满载发车 <b>' + fmt(t[T.tails]) + '</b> 趟', 'truck', 'orange')}
         ${kpi('平均装载率', (t[T.load] * 100).toFixed(1), '%', '按单车实际箱数与容量计算', 'box', 'blue')}
-        ${kpi('不足半载运费', wan(t[T.lowCost]), '万元', '占全网运费 <b>' + pct(t[T.lowCost], t[T.cost]) + '</b>', 'pie', 'sage')}
+        ${kpi('不足半载运费', moneyNum(t[T.lowCost]), moneyUnit(), '占全网运费 <b>' + pct(t[T.lowCost], t[T.cost]) + '</b>', 'pie', 'sage')}
       </section>
+      <section class="panel bento-spot section">${panelHead('全网五档装载率车次构成', `含 100% 满载车与四档未满载尾车 · ΔT = ${app.dt} 分钟（点击任意尾车段可查明细）`, tag(`共 ${fmt(t[T.trips])} 趟`))}${renderLoadCompositionStrip(b.bands, t, app.dt)}</section>
       <section class="charts">${curveCard()}${donutCard()}</section>
+      <section class="panel bento-spot section">${panelHead('21 发货园区「箱量 × 尾车率 × 运费」四象限诊断气泡图', `实时聚合 ΔT = ${app.dt} 分钟全部发货园区 · 点击任意园区气泡直达该园区线路明细`, tag('高耗低载精准定位', 'amber'))}${renderParkQuadrantScatter(b.lanes, app.dt)}</section>
       <section class="panel section">${panelHead('低装载运费集中的线路', '按线路与货类拆分，优先列出不足半载运费最高的五组', textButton('全部线路', 'data-action="goLanes"'))}${laneTable(top)}</section>`
     );
+  },
+  mount() {
+    const root = document.querySelector('#main');
+    bindChartTooltips(root);
+    bindSpotlightCards(root);
   },
 };

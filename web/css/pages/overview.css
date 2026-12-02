@@ -26,7 +26,7 @@
   width: 16px;
   height: 3px;
   border-radius: 2px;
-  background: #168574;
+  background: var(--teal);
 }
 
 .curve {
@@ -37,14 +37,18 @@
 }
 
 .curve text {
-  font-family: Inter, Arial, sans-serif;
-  fill: #607676;
+  font-family: var(--font-num);
+  fill: var(--chart-axis);
   font-size: 11px;
 }
 
 .curve .bubble {
-  fill: #fff;
+  fill: #ffffff;
   font-weight: 600;
+}
+
+:root[data-mode="dark"] .curve .bubble {
+  fill: #031520;
 }
 
 .curve [data-dt] {
@@ -110,7 +114,7 @@
 }
 
 .legrow:hover {
-  background: #f1f6f3;
+  background: var(--surface-hover);
 }
 
 .legrow span {

@@ -110,6 +110,14 @@ export function changeSharedDt(value) {
   render();
 }
 
+/** Jump directly to 线路分析 pre-filtered for a specific park (used by Overview quadrant scatter). */
+export function openParkInLanes(parkId) {
+  state.query = String(parkId);
+  state.cargo = 'all';
+  state.page = 0;
+  go('lanes');
+}
+
 registerActions({
   exportLanes: exportCsv,
   goLanes: () => go('lanes'),

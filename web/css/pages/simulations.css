@@ -8,7 +8,7 @@
   margin: -2px 0 17px;
   flex-wrap: wrap;
   font-size: 12px;
-  color: #52715e;
+  color: var(--muted);
 }
 
 .sim-verification > span {
@@ -26,7 +26,7 @@
 }
 
 .sim-table .sim-highlight {
-  background: #edf6ef;
+  background: var(--tag-bg);
 }
 
 .sim-curve {
@@ -38,10 +38,8 @@
 
 .sim-curve text {
   font:
-    11px Inter,
-    Arial,
-    sans-serif;
-  fill: #637666;
+    11px var(--font-num);
+  fill: var(--chart-axis);
 }
 
 .sim-curve g[role='button'] {
@@ -57,20 +55,18 @@
 
 .forecast-value > span {
   font-size: 13px;
-  color: #557060;
+  color: var(--muted);
 }
 
 .forecast-value strong {
   font:
-    650 35px Inter,
-    Arial,
-    sans-serif;
+    650 35px var(--font-num);
   letter-spacing: -0.04em;
-  color: #255f47;
+  color: var(--teal);
 }
 
 .forecast-value small {
-  font: 500 13px system-ui;
+  font: 500 13px var(--font);
   letter-spacing: 0;
   margin-left: 7px;
 }
@@ -90,14 +86,14 @@
 
 .sim-gates i {
   display: block;
-  background: #e6eee6;
+  background: var(--line-soft);
   border-radius: 3px;
   height: 6px;
 }
 
 .sim-gates b {
   display: block;
-  background: #6f9c7a;
+  background: var(--teal);
   border-radius: inherit;
   height: 100%;
 }
@@ -105,9 +101,7 @@
 .sim-gates strong {
   text-align: right;
   font:
-    600 13px Inter,
-    Arial,
-    sans-serif;
+    600 13px var(--font-num);
 }
 
 .sim-boundaries {
@@ -118,27 +112,27 @@
 }
 
 .sim-boundaries > div {
-  background: #f3f7ef;
-  border: 1px solid #e2e9dd;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
   padding: 15px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .sim-boundaries small {
   display: block;
-  color: #566b53;
+  color: var(--muted);
   font-size: 12px;
 }
 
 .sim-boundaries strong {
   font-size: 22px;
   line-height: 1.8;
-  color: #2c5c41;
+  color: var(--teal);
 }
 
 .sim-boundaries p {
   font-size: 13px;
-  color: #62745a;
+  color: var(--muted);
   margin: 5px 0;
 }
 
@@ -152,10 +146,10 @@
 
 .bound-range-heading {
   font-size: 13px;
-  color: #536459;
+  color: var(--muted);
   margin-top: 24px;
   padding: 9px 12px;
-  border-bottom: 1px solid #d6e1d8;
+  border-bottom: 1px solid var(--line);
 }
 
 .bound-range-row {
@@ -166,43 +160,43 @@
   font: inherit;
   font-size: 14px;
   padding: 12px;
-  border-bottom: 1px solid #e6ece7;
+  border-bottom: 1px solid var(--line-soft);
   cursor: pointer;
-  color: #304a3d;
+  color: var(--ink);
 }
 
 .bound-range-row:hover,
 .bound-range-row.selected {
-  background: #edf5ef;
+  background: var(--surface-hover);
 }
 
 .bound-range-row:focus-visible {
-  outline: 2px solid #16846c;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .bound-range-row b {
   font-variant-numeric: tabular-nums;
-  color: #16846c;
+  color: var(--teal);
 }
 
 .bound-range-row strong {
   font-variant-numeric: tabular-nums;
-  color: #80551c;
+  color: var(--orange);
 }
 
 .bound-track {
   display: block;
   position: relative;
   height: 22px;
-  background: linear-gradient(#dae3dd, #dae3dd) center/100% 1px no-repeat;
+  background: linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
 }
 
 .bound-track i {
   position: absolute;
   top: 5px;
   height: 12px;
-  background: repeating-linear-gradient(135deg, #e8d4b4, #e8d4b4 4px, #f7eddf 4px, #f7eddf 8px);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--orange) 36%, transparent), color-mix(in srgb, var(--orange) 36%, transparent) 4px, color-mix(in srgb, var(--orange) 12%, transparent) 4px, color-mix(in srgb, var(--orange) 12%, transparent) 8px);
 }
 
 .bound-track em {
@@ -212,7 +206,7 @@
   top: 6px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: #16846c;
+  background: var(--teal);
 }
 
 .bound-track em.upper {
@@ -220,7 +214,7 @@
   width: 3px;
   top: 1px;
   border-radius: 0;
-  background: #96651f;
+  background: var(--orange);
 }
 
 @media (max-width: 600px) {

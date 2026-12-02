@@ -9,12 +9,22 @@
   color: var(--ink);
   background: var(--bg);
   font-synthesis: none;
+  color-scheme: light;
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.62;
+  background: var(--bg-aurora);
+  background-attachment: fixed;
+  color: var(--ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -26,21 +36,25 @@ p {
 
 h1 {
   font-size: 28px;
-  line-height: 1.32;
-  letter-spacing: -0.04em;
-  font-weight: 720;
-  color: #183433;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  font-weight: 740;
+  color: var(--ink-strong);
 }
 
 h2 {
-  font-size: 19px;
-  letter-spacing: -0.035em;
-  line-height: 1.4;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  line-height: 1.38;
+  font-weight: 700;
+  color: var(--ink-strong);
 }
 
 h3 {
-  font-size: 16px;
+  font-size: 15.5px;
   line-height: 1.45;
+  font-weight: 660;
+  color: var(--ink-strong);
 }
 
 button,
@@ -65,8 +79,8 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .defs {
@@ -77,10 +91,10 @@ input:focus-visible,
 }
 
 .ic {
-  height: 20px;
-  width: 20px;
+  height: 19px;
+  width: 19px;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.75;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -88,8 +102,8 @@ input:focus-visible,
 }
 
 .ic.small {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .sr {
@@ -100,9 +114,105 @@ input:focus-visible,
   clip-path: inset(50%);
 }
 
+/* ---------- Motion primitives ---------- */
+
+@keyframes fwFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fwPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 158, 0.45);
+  }
+  60% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 158, 0);
+  }
+}
+
+@keyframes fwSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fwDraw {
+  from {
+    stroke-dashoffset: var(--dash-len, 1200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fwGrowBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.fw-stage-enter > * {
+  animation: fwFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fw-stage-enter > *:nth-child(2) { animation-delay: 0.04s; }
+.fw-stage-enter > *:nth-child(3) { animation-delay: 0.08s; }
+.fw-stage-enter > *:nth-child(4) { animation-delay: 0.12s; }
+.fw-stage-enter > *:nth-child(5) { animation-delay: 0.16s; }
+.fw-stage-enter > *:nth-child(6) { animation-delay: 0.20s; }
+
+.fw-boot-loader {
+  min-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.fw-boot-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid var(--line);
+  border-top-color: var(--teal);
+  animation: fwSpin 0.8s linear infinite;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 129, 132, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 158, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *, *::before, *::after {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
 }
