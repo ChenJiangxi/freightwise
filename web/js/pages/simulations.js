@@ -1,7 +1,7 @@
-// 仿真对照 (#simulations): six dispatch policies on the same month of freight, with
-// official per-trip validation, rolling calibration history and certified savings bounds.
+// 仿真对照 (#simulations): all dispatch policies (including Neural-OR V13 Champion) on the same
+// month of freight, with official per-trip validation, rolling calibration history, EVPI ceiling & bounds.
 
-import { loadBounds, loadHeuristics, loadSimulations, loadV11 } from '../core/api.js';
+import { loadBounds, loadHeuristics, loadSimulations, loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
 import { app, CARGO_NAMES, summarizeAudit } from '../core/context.js';
 import { on } from '../core/events.js';
@@ -12,12 +12,12 @@ import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
 import { button, failure, icon, kpi, loading, metricRows, panelHead, select, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
-import { renderCalibrationTimeline, renderOptimalityRuler, renderPolicyHeatmapMatrix, renderV11BreakthroughPanel } from '../core/viz-panels.js';
+import { renderCalibrationTimeline, renderOptimalityRuler, renderPolicyHeatmapMatrix, renderV13BreakthroughPanel } from '../core/viz-panels.js';
 
-const state = { data: null, bounds: null, heuristics: null, v11: null, dt: null, policy: 'neural_or_v11', version: 0 };
+const state = { data: null, bounds: null, heuristics: null, v13: null, dt: null, policy: 'neural_or_v13', version: 0 };
 const tone = value => (value < 0 ? 'loss' : 'gain');
-const v11Run = (dt = state.dt) => state.v11?.runs?.find(r => r.dt === dt) || null;
-const run = (policy, dt = state.dt) => (policy === 'neural_or_v11' ? v11Run(dt) : state.data.runs.find(r => r.policy === policy && r.dt === dt));
+const v13Run = (dt = state.dt) => state.v13?.runs?.find(r => r.dt === dt) || null;
+const run = (policy, dt = state.dt) => (policy === 'neural_or_v13' ? v13Run(dt) : state.data.runs.find(r => r.policy === policy && r.dt === dt));
 const heurRun = (policy, dt = state.dt) => state.heuristics?.runs?.find(r => r.policy === policy && r.dt === dt);
 
 function ensureDt() {
@@ -37,8 +37,8 @@ export function openSimulations(dt, policy) {
 async function load() {
   const version = ++state.version;
   try {
-    [state.data, state.bounds, state.heuristics, state.v11] = await Promise.all([loadSimulations(), loadBounds(), loadHeuristics(), loadV11()]);
-    if (!state.v11 && state.policy === 'neural_or_v11') state.policy = 'adaptive';
+    [state.data, state.bounds, state.heuristics, state.v13] = await Promise.all([loadSimulations(), loadBounds(), loadHeuristics(), loadV13()]);
+    if (!state.v13 && state.policy === 'neural_or_v13') state.policy = 'adaptive';
     if (version !== state.version || currentId() !== 'simulations') return;
     paint();
   } catch (error) {
@@ -60,28 +60,28 @@ function content() {
   const data = state.data;
   const direct = run('baseline');
   const rolling = run('adaptive');
-  const v11Cur = v11Run();
+  const v13Cur = v13Run();
   const fixed = run('guarded');
   const offline = run('offline');
   const blind = run('buffered');
   const policies = Object.entries(data.policies);
-  const audit = summarizeAudit({ sim: data, heuristics: state.heuristics, bounds: state.bounds, v11: state.v11 });
+  const audit = summarizeAudit({ sim: data, heuristics: state.heuristics, bounds: state.bounds, v13: state.v13 });
   const best = data.runs.filter(r => r.policy === 'adaptive').sort((a, b) => b.savingsRate - a.savingsRate)[0];
-  const bestV11 = state.v11?.runs ? [...state.v11.runs].sort((a, b) => b.savingsRate - a.savingsRate)[0] : null;
+  const bestV13 = state.v13?.runs ? [...state.v13.runs].sort((a, b) => b.savingsRate - a.savingsRate)[0] : null;
   const forecastValue = blind.cost - fixed.cost;
 
-  const v11RowHtml = v11Cur
-    ? `<tr class="sim-highlight"><td>${textButton(state.v11.meta.name, 'data-sim-policy-info="neural_or_v11"')}<small class="cell-sub">${esc(state.v11.meta.information)}</small></td><td>${wan(v11Cur.cost)}</td><td class="${tone(v11Cur.savings)}">${signedMoney(v11Cur.savings)}</td><td class="${tone(v11Cur.savings)}"><b>${signedRate(v11Cur.savingsRate)}</b></td><td>${fmt(v11Cur.trips)}</td><td>${v11Cur.meanDelay.toFixed(2)}</td><td>${tag('逐车+截断双通过')}</td></tr>`
+  const v13RowHtml = v13Cur
+    ? `<tr class="sim-highlight"><td>${textButton(state.v13.meta.name, 'data-sim-policy-info="neural_or_v13"')}<small class="cell-sub">${esc(state.v13.meta.information)}</small></td><td>${wan(v13Cur.cost)}</td><td class="${tone(v13Cur.savings)}">${signedMoney(v13Cur.savings)}</td><td class="${tone(v13Cur.savings)}"><b>${signedRate(v13Cur.savingsRate)}</b></td><td>${fmt(v13Cur.trips)}</td><td>${v13Cur.meanDelay.toFixed(2)}</td><td>${tag('逐车+截断双通过')}</td></tr>`
     : '';
 
   const policyRows =
-    v11RowHtml +
+    v13RowHtml +
     policies
       .map(([key, definition]) => {
         const r = run(key);
         const base = key === 'baseline';
         const check = base ? tag('基准已对账', 'gray') : r.verification.official ? tag('逐车通过') : tag('待校验', 'amber');
-        return `<tr class="${!v11Cur && key === 'adaptive' ? 'sim-highlight' : ''}"><td>${textButton(definition.name, `data-sim-policy-info="${key}"`)}<small class="cell-sub">${definition.information}</small></td><td>${wan(r.cost)}</td><td class="${tone(r.savings)}">${base ? '—' : signedMoney(r.savings)}</td><td class="${tone(r.savings)}">${base ? '—' : signedRate(r.savingsRate)}</td><td>${fmt(r.trips)}</td><td>${r.meanDelay.toFixed(2)}</td><td>${check}</td></tr>`;
+        return `<tr class="${!v13Cur && key === 'adaptive' ? 'sim-highlight' : ''}"><td>${textButton(definition.name, `data-sim-policy-info="${key}"`)}<small class="cell-sub">${definition.information}</small></td><td>${wan(r.cost)}</td><td class="${tone(r.savings)}">${base ? '—' : signedMoney(r.savings)}</td><td class="${tone(r.savings)}">${base ? '—' : signedRate(r.savingsRate)}</td><td>${fmt(r.trips)}</td><td>${r.meanDelay.toFixed(2)}</td><td>${check}</td></tr>`;
       })
       .join('');
 
@@ -99,34 +99,34 @@ function content() {
     .join('');
 
   const policyOptions = [
-    ...(state.v11 ? [['neural_or_v11', state.v11.meta.name]] : []),
+    ...(state.v13 ? [['neural_or_v13', state.v13.meta.name]] : []),
     ...policies.filter(([k]) => k !== 'baseline').map(([k, v]) => [k, v.name]),
   ];
 
-  const v11Section = state.v11
-    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V11（Neural-OR）突破总览与全月流式冷启动曲线', '零外部历史（无 --history）全月 8/1–31 双认证实测 · 9/9 档全胜 V10.1，累计净省 791.3 万元', tag(`9 档均省 +${(state.v11.summary.meanSavingsRate * 100).toFixed(3)}% · ${state.v11.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
-      ${renderV11BreakthroughPanel(state.v11, state.dt)}</section>`
+  const v13Section = state.v13
+    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）突破总览、全月收敛与因果极限证明', `零外部历史（无 --history）全月 8/1–31 双认证封箱 · 9/9 档全胜 V11、171/171 零负损，累计净省 ${wan(state.v13.summary.totalSavings)} 万元`, tag(`9 档均省 +${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}% · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
+      ${renderV13BreakthroughPanel(state.v13, state.dt)}</section>`
     : '';
 
-  return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles}（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v11Val.total ? ` + V11 ${audit.v11Val.passed}/${audit.v11Val.total}` : ''}）· 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? '全 0 差异通过' : '待完成'}`, 'data-sim="validation"')}</div>
+  return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles}（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v13Val.total ? ` + V13 ${audit.v13Val.passed}/${audit.v13Val.total}` : ''}）· 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? '全 0 差异通过' : '待完成'}`, 'data-sim="validation"')}</div>
   <section class="kpis">
-    ${v11Cur ? kpi('神经运筹 V11 · 当前档节省', signedMoneySetting(v11Cur.savings), moneyUnit(), `相对直发 <b>${signedRate(v11Cur.savingsRate)}</b> · 满载 ${(v11Cur.avgLoad * 100).toFixed(1)}%`, 'cost') : kpi('滚动校准 · 当前档节省', signedMoneySetting(rolling.savings), moneyUnit(), `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
-    ${state.v11 ? kpi('V11 九档平均净节约率', (state.v11.summary.meanSavingsRate * 100).toFixed(3), '%', `原主线 ${(data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}% 的 <b>${state.v11.summary.multipleOverAdaptive.toFixed(2)}×</b>`, 'scan', 'blue') : kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
-    ${kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 静态 2 站参照`, 'lanes', 'orange')}
-    ${v11Cur ? kpi('V11 拼车 / 原主线当前档', fmt(v11Cur.pools), '趟', `滚动校准同档 ${signedRate(rolling.savingsRate)}（${fmt(rolling.pools)} 趟）`, 'truck', 'sage') : kpi('滚动校准 · 当前档拼车', fmt(rolling.pools), '趟', `平均装载 ${(rolling.avgLoad * 100).toFixed(2)}%`, 'truck', 'sage')}
+    ${v13Cur ? kpi('神经运筹 V13 · 当前档节省', signedMoneySetting(v13Cur.savings), moneyUnit(), `相对直发 <b>${signedRate(v13Cur.savingsRate)}</b> · 满载 ${(v13Cur.avgLoad * 100).toFixed(1)}%`, 'cost') : kpi('滚动校准 · 当前档节省', signedMoneySetting(rolling.savings), moneyUnit(), `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
+    ${state.v13 ? kpi('V13 九档平均净节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(4), '%', `原主线 ${(data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}% 的 <b>${state.v13.summary.multipleOverAdaptive.toFixed(2)}×</b> · 因果极限 ~98%`, 'scan', 'blue') : kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
+    ${state.v13 ? kpi('V13 实时后 10 天 / 171 组零负损', (state.v13.summary.liveHoldoutMeanRate * 100).toFixed(3), '%', `离线冻结 W4 <b>+${((state.v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b> · 171/171 非负`, 'lanes', 'orange') : kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 静态 2 站参照`, 'lanes', 'orange')}
+    ${v13Cur ? kpi('V13 拼车 / 原主线当前档', fmt(v13Cur.pools), '趟', `滚动校准同档 ${signedRate(rolling.savingsRate)}（${fmt(rolling.pools)} 趟）`, 'truck', 'sage') : kpi('滚动校准 · 当前档拼车', fmt(rolling.pools), '趟', `平均装载 ${(rolling.avgLoad * 100).toFixed(2)}%`, 'truck', 'sage')}
   </section>
-  ${v11Section}
-  <section class="panel bento-spot section">${panelHead('九档等待上限 × 全策略净节约率发光热力矩阵', '一眼看穿盲拼陷阱、预测保护、原主线、前瞻启发、神经运筹 V11 突破、事后参照与数学理论上限（点击格子可联动切换档位与方案）', tag(`当前激活 ΔT = ${state.dt} 分钟`))}
-    ${renderPolicyHeatmapMatrix(app.deltas, data, state.heuristics, state.bounds, state.dt, state.v11)}</section>
+  ${v13Section}
+  <section class="panel bento-spot section">${panelHead('九档等待上限 × 全策略净节约率发光热力矩阵', '一眼看穿盲拼陷阱、预测保护、原主线、前瞻启发、神经运筹 V13 终极冠军、事后参照与数学理论上限（点击格子可联动切换档位与方案）', tag(`当前激活 ΔT = ${state.dt} 分钟`))}
+    ${renderPolicyHeatmapMatrix(app.deltas, data, state.heuristics, state.bounds, state.dt, state.v13)}</section>
   <section class="panel section">${panelHead('同一等待上限下，各方案怎样变化', '负节省表示费用增加；晚到时间相对每箱货一到月台就直发计算', tag('ΔT = ' + state.dt + ' 分钟'))}
     ${table(['方案与信息', '总运费 / 万元', '净节省 / 万元', '节约率', '车次', '平均晚到 / 分钟', '可行性'], policyRows, 'sim-table')}</section>
   <div class="duo section">
     <section class="panel">${panelHead('九档中哪些省钱，哪些增支', '相对同档全部直发的净节约率')}${curve()}
-      <p class="hint">${bestV11 ? `神经运筹 V11 在 <b>9/9 档全部净省</b>，最高 ΔT=${bestV11.dt}′ 达 <b>${(bestV11.savingsRate * 100).toFixed(3)}%</b>（全月无历史 60′/80′/100′ 连破 5%）；` : ''}原滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省，最高为 ${best.dt}′ 档 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
+      <p class="hint">${bestV13 ? `神经运筹 V13 在 <b>9/9 档全部净省</b>且 <b>171/171 分组零负损</b>，最高 ΔT=${bestV13.dt}′ 达 <b>${(bestV13.savingsRate * 100).toFixed(3)}%</b>（全月无历史 60′/80′/100′ 连破 5.1%）；` : ''}原滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省，最高为 ${best.dt}′ 档 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
     <section class="panel">${panelHead('在相同规则下，预测贡献了多少', '固定门槛试算 · 当前档 · 同样的 10% 门槛，仅开关预测')}
       <div class="forecast-value"><span>开启预测后少花</span><strong>${moneyNum(forecastValue)}<small>${moneyUnit()}</small></strong></div>
-      ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['规则基线 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—'], ...(v11Cur?.wmape != null ? [['V11 传送带短临预测 WMAPE', (v11Cur.wmape * 100).toFixed(2) + '%']] : [])])}
-      <p class="explain">原基线采用最近 60 分钟历史速率外推；V11 进一步引入上游完工流水与月台交接质量守恒预测（CausalNowcasterV9），为非对称运筹决策提供全分布不确定度。</p>${textButton('查看预测与决策规则', 'data-sim="forecast"')}</section>
+      ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['规则基线 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—'], ...(v13Cur?.wmape != null ? [['V13 冷启动因果平滑预测 WMAPE', (v13Cur.wmape * 100).toFixed(2) + '%']] : [])])}
+      <p class="explain">原基线采用最近 60 分钟历史速率外推；V13 进一步结合上游完工流水与月台交接质量守恒及冷启动因果平滑（CausalNowcasterV9Plus），为非对称运筹决策提供全分布不确定度。</p>${textButton('查看预测与决策规则', 'data-sim="forecast"')}</section>
   </div>
   <section class="panel section">${panelHead('收益落在哪些目的地和货类', '按共同目的地与货类记总账，每辆拼车计费一次，覆盖该组全部出发园区', select('simPolicy', policyOptions, state.policy, '盈亏分析方案', 'filter'))}
     ${table(['目的园区 / 货类', '直发成本 / 万元', '本方案成本 / 万元', '净节省 / 元', '拼车 / 全部车次', '案例'], groupRows())}</section>
@@ -157,8 +157,8 @@ function boundaries() {
     .map(g => `<tr><td>${g.dest} · ${CARGO_NAMES[g.cargo]}</td><td>${wan(g.offlineCost)}</td><td>${wan(g.costLowerBound)}</td><td>${wan(g.unlocatedCost)}</td></tr>`)
     .join('');
   return `<section class="panel section" id="optimization-bound">${panelHead('最多能省多少，已经证明到哪一步', `当前 ${r.dt} 分钟档 · 离线最优尚未求出 · 上限向上保留两位小数`, textButton('推导与计算证书', 'data-sim="bound"'))}
-  <div class="sim-boundaries"><div><small>${v11Run(r.dt) ? '神经运筹 V11 在线实测' : '在线规则实测节省'}</small><strong>${v11Run(r.dt) ? (v11Run(r.dt).savingsRate * 100).toFixed(3) : ((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%</strong><p>${v11Run(r.dt) ? `省 ${wan(v11Run(r.dt).savings)} 万元 · 9/9 官方逐车 + 截断 0 差异双认证（原主线 ${((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%）。` : '已通过逐车校验的滚动策略。只使用此前数据。'}</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate * 100).toFixed(3)}%</strong><p>${wan(r.baselineCost - r.offlineCost)} 万元。静态 2 站原尾车配对参照（V11 允许实时拆装与多站动态延伸，故高时效可反超）。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
-  ${renderOptimalityRuler(r.dt, run('adaptive', r.dt), heurRun('rollout', r.dt), run('offline', r.dt), r, v11Run(r.dt))}
+  <div class="sim-boundaries"><div><small>${v13Run(r.dt) ? '神经运筹 V13 在线实测' : '在线规则实测节省'}</small><strong>${v13Run(r.dt) ? (v13Run(r.dt).savingsRate * 100).toFixed(3) : ((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%</strong><p>${v13Run(r.dt) ? `省 ${wan(v13Run(r.dt).savings)} 万元 · 9/9 官方逐车 + 截断 0 差异双认证（原主线 ${((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%）。` : '已通过逐车校验的滚动策略。只使用此前数据。'}</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate * 100).toFixed(3)}%</strong><p>${wan(r.baselineCost - r.offlineCost)} 万元。静态 2 站原尾车配对参照（V13 允许实时拆装与多站动态延伸，故高时效可反超）。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
+  ${renderOptimalityRuler(r.dt, run('adaptive', r.dt), heurRun('rollout', r.dt), run('offline', r.dt), r, v13Run(r.dt), 'V13')}
   <p class="explain">已验证方案与成本下界之间仍相差 <b>${wan(r.unlocatedCost)} 万元</b>。这部分既可能包含可实现的改善，也包含数学模型放宽约束造成的差距，不能当作待兑现收益。</p>
   <div class="bound-range-heading"><span>等待上限</span><span>已找到的事后节省</span><span>最优值尚未确定的范围</span><span>数学上限</span></div>${rows}
   <p class="hint">点选行可切换档位。线段左端是已找到的离线可行方案，右端是节省上限；同档成本对照，不代表把等待时间改长的收益。</p>
@@ -169,13 +169,13 @@ function boundaries() {
 
 function curve() {
   const rolloutRuns = state.heuristics?.runs?.filter(r => r.policy === 'rollout') || [];
-  const v11Runs = state.v11?.runs || [];
-  const all = [...state.data.runs.filter(r => r.policy === 'adaptive' || r.policy === 'offline'), ...rolloutRuns, ...v11Runs];
+  const v13Runs = state.v13?.runs || [];
+  const all = [...state.data.runs.filter(r => r.policy === 'adaptive' || r.policy === 'offline'), ...rolloutRuns, ...v13Runs];
   const low = Math.min(-0.2, ...all.map(r => r.savingsRate * 100));
   const high = Math.max(0.5, ...all.map(r => r.savingsRate * 100)) * 1.12;
   const x = i => 44 + i * 54;
   const y = v => 152 - ((v - low) / (high - low)) * 120;
-  const ticks = [0, 1, 2, 3, 4, 5].filter(v => v <= high);
+  const ticks = [0, 1, 2, 3, 4, 5, 6].filter(v => v <= high);
   const line = policy => app.deltas.map((dt, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(run(policy, dt).savingsRate * 100)).join(' ');
   const rolloutLine = rolloutRuns.length
     ? app.deltas
@@ -185,10 +185,10 @@ function curve() {
         })
         .join(' ')
     : '';
-  const v11Line = v11Runs.length
+  const v13Line = v13Runs.length
     ? app.deltas
         .map((dt, i) => {
-          const vr = v11Run(dt);
+          const vr = v13Run(dt);
           return vr ? `${i ? 'L' : 'M'}${x(i)} ${y(vr.savingsRate * 100)}` : '';
         })
         .join(' ')
@@ -198,13 +198,13 @@ function curve() {
       const a = run('adaptive', dt);
       const b = run('offline', dt);
       const hr = heurRun('rollout', dt);
-      const vr = v11Run(dt);
+      const vr = v13Run(dt);
       const on = dt === state.dt;
-      const tip = esc(`<b>ΔT = ${dt} 分钟</b><br>${vr ? `神经运筹 V11 ★：<b>${signedRate(vr.savingsRate)}</b>（${signedMoney(vr.savings)}万）<br>` : ''}滚动校准 adaptive：<b>${signedRate(a.savingsRate)}</b><br>${hr ? `前瞻启发 rollout：<b>${signedRate(hr.savingsRate)}</b><br>` : ''}事后合法配对：<b>${signedRate(b.savingsRate)}</b>`);
-      return `<g data-sim-dt="${dt}" data-tip="${tip}" tabindex="0" role="button" aria-label="等待 ${dt} 分钟，${vr ? `V11 ${signedRate(vr.savingsRate)}` : `滚动校准 ${signedRate(a.savingsRate)}`}"><rect x="${x(i) - 20}" y="18" width="40" height="154" fill="transparent"/><circle cx="${x(i)}" cy="${y(b.savingsRate * 100)}" r="3" fill="var(--orange)"/>${hr ? `<circle cx="${x(i)}" cy="${y(hr.savingsRate * 100)}" r="3" fill="var(--cyan)"/>` : ''}<circle cx="${x(i)}" cy="${y(a.savingsRate * 100)}" r="${!vr && on ? 5 : 3.2}" stroke="var(--teal)" stroke-width="1.6" fill="${!vr && on ? 'var(--teal)' : 'var(--surface)'}"/>${vr ? `<circle cx="${x(i)}" cy="${y(vr.savingsRate * 100)}" r="${on ? 5.5 : 3.8}" stroke="#059669" stroke-width="2" fill="${on ? '#059669' : 'var(--surface)'}"/>` : ''}<text x="${x(i)}" y="173" text-anchor="middle">${dt}</text></g>`;
+      const tip = esc(`<b>ΔT = ${dt} 分钟</b><br>${vr ? `神经运筹 V13 ★：<b>${signedRate(vr.savingsRate)}</b>（${signedMoney(vr.savings)}万）<br>` : ''}滚动校准 adaptive：<b>${signedRate(a.savingsRate)}</b><br>${hr ? `前瞻启发 rollout：<b>${signedRate(hr.savingsRate)}</b><br>` : ''}事后合法配对：<b>${signedRate(b.savingsRate)}</b>`);
+      return `<g data-sim-dt="${dt}" data-tip="${tip}" tabindex="0" role="button" aria-label="等待 ${dt} 分钟，${vr ? `V13 ${signedRate(vr.savingsRate)}` : `滚动校准 ${signedRate(a.savingsRate)}`}"><rect x="${x(i) - 20}" y="18" width="40" height="154" fill="transparent"/><circle cx="${x(i)}" cy="${y(b.savingsRate * 100)}" r="3" fill="var(--orange)"/>${hr ? `<circle cx="${x(i)}" cy="${y(hr.savingsRate * 100)}" r="3" fill="var(--cyan)"/>` : ''}<circle cx="${x(i)}" cy="${y(a.savingsRate * 100)}" r="${!vr && on ? 5 : 3.2}" stroke="var(--teal)" stroke-width="1.6" fill="${!vr && on ? 'var(--teal)' : 'var(--surface)'}"/>${vr ? `<circle cx="${x(i)}" cy="${y(vr.savingsRate * 100)}" r="${on ? 5.5 : 3.8}" stroke="#059669" stroke-width="2" fill="${on ? '#059669' : 'var(--surface)'}"/>` : ''}<text x="${x(i)}" y="173" text-anchor="middle">${dt}</text></g>`;
     })
     .join('');
-  return `<div class="line-legend">${v11Line ? '<span><i style="--c:#059669"></i>神经运筹 V11 ★</span>' : ''}<span><i style="--c:var(--teal)"></i>滚动校准 adaptive</span>${rolloutLine ? '<span><i class="dashed" style="--c:var(--cyan)"></i>前瞻启发 rollout</span>' : ''}<span><i class="dashed" style="--c:var(--orange)"></i>事后合法配对</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="各方案九档节约率对照"><path d="M44 ${y(0)}H476" stroke="var(--muted)" stroke-width="1"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${line('offline')}" stroke="var(--orange)" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>${rolloutLine ? `<path d="${rolloutLine}" stroke="var(--cyan)" stroke-width="2.0" stroke-dasharray="4 3" fill="none"/>` : ''}<path d="${line('adaptive')}" stroke="var(--teal)" stroke-width="2.4" fill="none"/>${v11Line ? `<path d="${v11Line}" stroke="#059669" stroke-width="3.2" fill="none"/>` : ''}${points}</svg>`;
+  return `<div class="line-legend">${v13Line ? '<span><i style="--c:#059669"></i>神经运筹 V13 ★</span>' : ''}<span><i style="--c:var(--teal)"></i>滚动校准 adaptive</span>${rolloutLine ? '<span><i class="dashed" style="--c:var(--cyan)"></i>前瞻启发 rollout</span>' : ''}<span><i class="dashed" style="--c:var(--orange)"></i>事后合法配对</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="各方案九档节约率对照"><path d="M44 ${y(0)}H476" stroke="var(--muted)" stroke-width="1"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${line('offline')}" stroke="var(--orange)" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>${rolloutLine ? `<path d="${rolloutLine}" stroke="var(--cyan)" stroke-width="2.0" stroke-dasharray="4 3" fill="none"/>` : ''}<path d="${line('adaptive')}" stroke="var(--teal)" stroke-width="2.4" fill="none"/>${v13Line ? `<path d="${v13Line}" stroke="#059669" stroke-width="3.2" fill="none"/>` : ''}${points}</svg>`;
 }
 
 function groupRows() {
@@ -234,7 +234,7 @@ function groupDetail(key) {
   const r = run(state.policy);
   const g = r.groups.find(x => x.dest === Number(dest) && x.cargo === cargo);
   const sample = (r.examples || []).find(x => x.cargo === cargo && x.route.split('>').at(-1) === dest);
-  const policyLabel = state.policy === 'neural_or_v11' ? state.v11.meta.name : state.data.policies[state.policy].name;
+  const policyLabel = state.policy === 'neural_or_v13' ? state.v13.meta.name : state.data.policies[state.policy].name;
   const example = sample
     ? `<h3>一趟已分配的集货车</h3>${metricRows([
         ['路线', esc(sample.route.replaceAll('>', ' → '))],
@@ -243,8 +243,8 @@ function groupDetail(key) {
         ['装载 / 容量', `${sample.boxes} / ${sample.capacity} 箱`],
         ['单趟费用', `¥${fmt(sample.cost)}`],
       ])}${table(['源记录 / 园区', '进入月台', '装车', '箱数'], sample.manifest.map(m => `<tr><td>${esc(m.file)} · ${m.line}<small class="cell-sub">园区 ${m.origin}</small></td><td>${m.staging}</td><td>${m.pickup}</td><td>${m.boxes}</td></tr>`).join(''))}<p class="explain">该车用于展示发车与装载过程；收益按该目的地货类组的整月总账核对。</p>`
-    : state.policy === 'neural_or_v11'
-      ? `<p class="explain">该组已在官方 <code>check_allocation.py</code>（9/9 通过）与 <code>compare_truncated.py --margin 240</code>（0 差异）中全量核验，整月直发成本 ${wan(g.baselineCost)} 万元 → V11 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。</p>`
+    : state.policy === 'neural_or_v13'
+      ? `<p class="explain">该组已在官方 <code>check_allocation.py</code>（9/9 通过，1,044,817 趟 0 错）与 <code>compare_truncated.py --margin 240</code>（826,219 趟 0 差异）中全量核验，整月直发成本 ${wan(g.baselineCost)} 万元 → V13 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。全 9 档 171/171 分组零负损。</p>`
       : '<p class="explain">该组本档全部直发，没有集货车次。</p>';
   showModal(
     `园区 ${dest} · ${CARGO_NAMES[cargo]}`,
@@ -254,8 +254,8 @@ function groupDetail(key) {
 
 function download() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify({ ...state.data, optimizationBounds: state.bounds }, null, 2)], { type: 'application/json' }));
-  link.download = 'freightwise-simulation-results.json';
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({ ...state.data, neuralOrV13: state.v13, optimizationBounds: state.bounds }, null, 2)], { type: 'application/json' }));
+  link.download = 'freightwise-simulation-results-v13.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -266,16 +266,16 @@ function action(name) {
   if (!d) return;
   if (name === 'download') return download();
   if (name === 'allDeltas') {
-    const cols = ['current', 'buffered', 'guarded', 'adaptive', ...(state.v11 ? ['neural_or_v11'] : []), 'offline'];
-    const headers = ['等待上限', '当前库存拼车', '同规则关闭预测', '固定10%保护', '滚动校准', ...(state.v11 ? ['神经运筹 V11 ★'] : []), '事后配对'];
+    const cols = ['current', 'buffered', 'guarded', 'adaptive', ...(state.v13 ? ['neural_or_v13'] : []), 'offline'];
+    const headers = ['等待上限', '当前库存拼车', '同规则关闭预测', '固定10%保护', '滚动校准', ...(state.v13 ? ['神经运筹 V13 ★'] : []), '事后配对'];
     const rows = app.deltas.map(dt => `<tr><td>${dt} 分钟</td>${cols.map(p => `<td class="${tone(run(p, dt).savings)}">${signedRate(run(p, dt).savingsRate)}</td>`).join('')}</tr>`).join('');
     return showModal('九档净节约率', `${table(headers, rows)}<p class="explain">各档分别与同档全部直发比较，九档平均按节约率算术平均。负值表示增支。</p>`);
   }
   if (name === 'forecast') {
     const f = run('guarded').forecast;
     return showModal(
-      '历史速率保护怎样作决定',
-      `<p class="explain">每条线路在当前时刻回看最近 60 分钟的已到箱量，按每分钟速率外推到该批货截止时刻。冷启动期按实际已观察分钟数计算。</p><p class="explain">若预计本园区或邻园可以自然装满，就继续等。其余候选还需满足费用条件：拼车费用小于两地当前货物预测直发分摊费用之和的 90%。预测分摊费用按当前箱量 ÷ 预测直发装载量 × 单趟直发价计算。</p><p class="hint">装载只预留首发时已经进入月台的货。预测用于筛选候选，逐车明细包含实际可用货物。</p><p class="explain">本档记录 ${fmt(f?.calls || 0)} 次预测调用，可完整评估 ${fmt(f?.evaluated || 0)} 次，月末观察窗不完整排除 ${fmt(f?.censored || 0)} 次。WMAPE 按调用记录计算。</p><p class="explain">${esc(d.meta.parameterSelection)}</p>`,
+      '历史速率保护与 V13 因果预测对比',
+      `<p class="explain">原规则基线回看最近 60 分钟的已到箱量，按每分钟速率外推到该批货截止时刻。V13 进一步引入上游完工流与月台交接质量守恒及首日/次日因果时间窗平滑（<code>CausalNowcasterV9Plus</code>），输出条件均值与异方差不确定度。</p><p class="hint">装载只预留首发时已经进入月台的货。预测用于筛选候选，逐车明细包含实际可用货物。</p><p class="explain">规则基线本档记录 ${fmt(f?.calls || 0)} 次预测调用，可完整评估 ${fmt(f?.evaluated || 0)} 次，WMAPE ${(f?.wmape * 100 || 0).toFixed(2)}%。</p><p class="explain">${esc(d.meta.parameterSelection)}</p>`,
     );
   }
   if (name === 'bound') {
@@ -287,19 +287,19 @@ function action(name) {
     );
   }
   if (name === 'validation') {
-    const audit = summarizeAudit({ sim: d, heuristics: state.heuristics, bounds: state.bounds, v11: state.v11 });
+    const audit = summarizeAudit({ sim: d, heuristics: state.heuristics, bounds: state.bounds, v13: state.v13 });
     const heurLabels = { rollout: '前瞻启发（rollout）', rollout_blind: '前瞻启发 · 关预测' };
     const mainRows = Object.keys(d.validation).map(p => [d.policies[p].name, `${d.validation[p].filter(r => r.passed).length}/${app.deltas.length} 档通过`]);
     const heurRows = Object.keys(state.heuristics?.validation || {}).map(p => [
       heurLabels[p] || p,
       `${state.heuristics.validation[p].filter(r => r.passed).length}/${app.deltas.length} 档通过`,
     ]);
-    const v11Rows = state.v11
-      ? [[state.v11.meta.name, `${state.v11.certification.checkAllocation.passed}/${state.v11.certification.checkAllocation.total} 档通过（${fmt(state.v11.certification.checkAllocation.totalTrips)} 趟 0 错）`]]
+    const v13Rows = state.v13
+      ? [[state.v13.meta.name, `${state.v13.certification.checkAllocation.passed}/${state.v13.certification.checkAllocation.total} 档通过（${fmt(state.v13.certification.checkAllocation.totalTrips)} 趟 0 错）`]]
       : [];
     return showModal(
       `仿真校验记录（共 ${audit.totalPassed}/${audit.totalFiles} 份通过）`,
-      `<p class="explain">官方工具按原始箱数守恒、线路、容量、货类、到货可用时间和逐箱截止时间重算成本（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v11Val.total ? ` + V11 ${audit.v11Val.passed}/${audit.v11Val.total}` : ''}）。</p>${metricRows([...v11Rows, ...mainRows, ...heurRows])}<p class="explain"><b>零未来数据截断审计（2026-08-25 12:00，共 ${audit.truncFiles} 份文件）：</b>${audit.v11Trunc ? `<code>neural_or_v11</code>（margin=240）${fmt(audit.v11Trunc.comparedTrips)} 趟、` : ''}<code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟，${audit.truncAllPassed ? '全部 0 差异通过' : '检查尚未完成'}。</p><p class="hint">逐车分配可用仓库 <code>run.py --policy neural_or_v11</code> 或 <code>--policy adaptive</code> 独立重跑生成。</p>`,
+      `<p class="explain">官方工具按原始箱数守恒、线路、容量、货类、到货可用时间和逐箱截止时间重算成本（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v13Val.total ? ` + V13 冠军 ${audit.v13Val.passed}/${audit.v13Val.total}` : ''}）。</p>${metricRows([...v13Rows, ...mainRows, ...heurRows])}<p class="explain"><b>零未来数据截断审计（2026-08-25 12:00，共 ${audit.truncFiles} 份文件）：</b>${audit.v13Trunc ? `<code>neural_or_v13</code>（margin=240）${fmt(audit.v13Trunc.comparedTrips)} 趟、` : ''}<code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟，${audit.truncAllPassed ? '全部 0 差异通过' : '检查尚未完成'}。</p><p class="hint">逐车分配可用仓库 <code>run.py --policy neural_or_v13</code> 或 <code>--policy adaptive</code> 独立重跑生成。</p>`,
     );
   }
 }
@@ -334,11 +334,11 @@ on('click', '[data-sim-pick]', element => {
 on('click', '[data-sim-group]', element => groupDetail(element.dataset.simGroup));
 on('click', '[data-sim-policy-info]', element => {
   const key = element.dataset.simPolicyInfo;
-  if (key === 'neural_or_v11' && state.v11) {
+  if (key === 'neural_or_v13' && state.v13) {
     return showModal(
-      state.v11.meta.name,
-      tag(state.v11.meta.information) +
-        `<p class="explain">三层神经运筹在线调度框架：CausalNowcasterV9 传送带质量守恒短临预测 + 非对称报童物理与自适应动作空间（短时效安全拆装、高时效 AI 门控主动三站链）+ 双轮再生耦合近似策略迭代（低方差四头残差集成价值网络）。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v11.summary.meanSavingsRate * 100).toFixed(3)}%</b>（主线 ${state.v11.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v11.summary.totalSavings)} 万元），通过未修改官方 check_allocation.py 9/9 与 compare_truncated.py --margin 240 0 差异双认证。</p>`,
+      state.v13.meta.name,
+      tag(state.v13.meta.information) +
+        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损），经 EVPI 审计证实已达因果理论极限约 97%–98.5%，通过未修改官方 check_allocation.py 9/9（1,044,817 趟）与 compare_truncated.py --margin 240（826,219 趟 0 差异）双认证。</p>`,
     );
   }
   const p = state.data.policies[key];
@@ -350,7 +350,7 @@ export default {
   render() {
     const dt = ensureDt();
     return (
-      pageHeader('同一批货、同样时限，核对不同发车规则的整月成本与优化空间。', waitSelect('simDt', dt, '仿真等待上限') + button(`${icon('download', true)}下载结果`, 'data-sim="download"')) +
+      pageHeader('同一批货、同样时限，核对不同发车规则的整月成本、V13 冠军突破与因果理论边界。', waitSelect('simDt', dt, '仿真等待上限') + button(`${icon('download', true)}下载结果`, 'data-sim="download"')) +
       `<div id="simBody">${loading('正在读取仿真结果与校验记录…')}</div>`
     );
   },

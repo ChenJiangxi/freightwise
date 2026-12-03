@@ -122,7 +122,8 @@ function auditPillHtml() {
   if (!a || !a.totalFiles) {
     return `<span class="bar-pill-dot"></span><span class="bar-pill-full">官方校验已连接</span><span class="bar-pill-short">已连接</span>`;
   }
-  const title = `主实验 ${a.mainVal.passed}/${a.mainVal.total} + 前瞻试验 ${a.heurVal.passed}/${a.heurVal.total} 共 ${a.totalPassed}/${a.totalFiles} 份通过官方逐车校验；${a.truncFiles} 份截断重跑${a.truncAllPassed ? ' 0 差异' : '待核'}`;
+  const champLabel = a.champVal?.total ? ` + ${a.champVersion || 'V13'} ${a.champVal.passed}/${a.champVal.total}` : '';
+  const title = `主实验 ${a.mainVal.passed}/${a.mainVal.total} + 前瞻试验 ${a.heurVal.passed}/${a.heurVal.total}${champLabel} 共 ${a.totalPassed}/${a.totalFiles} 份通过官方逐车校验；${a.truncFiles} 份截断重跑${a.truncAllPassed ? ' 0 差异' : '待核'}`;
   return {
     title,
     inner: `<span class="bar-pill-dot"></span><span class="bar-pill-full">${a.totalPassed}/${a.totalFiles} 校验 · ${a.truncFiles}截断${a.truncAllPassed ? '0差' : '待核'}</span><span class="bar-pill-short">${a.totalPassed}/${a.totalFiles} 校验</span>`,

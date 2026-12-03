@@ -207,15 +207,17 @@ export function renderLoadCompositionStrip(bands, total, dt) {
 // ============================================================================
 // 3. #simulations — 9-ΔT × All-Policy Glowing Savings Matrix Heatmap
 // ============================================================================
-export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData, activeDt, v11Data = null) {
+export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData, activeDt, champData = null) {
+  const champVer = champData?.meta?.version || 'V13';
+  const champPolicy = champData?.meta?.policy || 'neural_or_v13';
   const cols = [
     { key: 'current', label: '当前库存拼车', sub: '盲拼反例', source: 'sim' },
     { key: 'buffered', label: '10%门槛无预测', sub: 'buffered', source: 'sim' },
     { key: 'guarded', label: '固定10%保护', sub: 'guarded', source: 'sim' },
-    { key: 'adaptive', label: '滚动校准', sub: '原主线基线', source: 'sim', star: !v11Data },
+    { key: 'adaptive', label: '滚动校准', sub: '原主线基线', source: 'sim', star: !champData },
     { key: 'rollout', label: '前瞻启发', sub: '独立对照', source: 'heur' },
-    ...(v11Data
-      ? [{ key: 'neural_or_v11', label: '神经运筹 V11 ★', sub: `${v11Data.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证`, source: 'v11', star: true }]
+    ...(champData
+      ? [{ key: champPolicy, label: `神经运筹 ${champVer} ★`, sub: `${champData.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证`, source: 'champ', star: true }]
       : []),
     { key: 'offline', label: '事后合法配对', sub: '静态2站参照', source: 'sim' },
     { key: 'bound', label: '数学证明上限', sub: boundsData?.meta?.walks ? `${Math.round(boundsData.meta.walks / 10000)}万路径` : '计算证书', source: 'bound' },
@@ -224,7 +226,7 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
   const getRun = (col, dt) => {
     if (col.source === 'sim') return simData.runs.find(r => r.policy === col.key && r.dt === dt);
     if (col.source === 'heur') return heurData?.runs?.find(r => r.policy === col.key && r.dt === dt);
-    if (col.source === 'v11') return v11Data?.runs?.find(r => r.dt === dt);
+    if (col.source === 'champ') return champData?.runs?.find(r => r.dt === dt);
     if (col.source === 'bound') return boundsData?.runs?.find(r => r.dt === dt);
     return null;
   };
@@ -267,13 +269,13 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
           const isExactZero = Math.abs(savings) < 0.5 && Math.abs(rawPct) < 1e-6;
           const ratePct = isExactZero ? 0 : rawPct;
           const verified = r.verification?.official ? '✓ 官方逐车校验通过' : '内部核验';
-          const clickAttr = (c.source === 'sim' && c.key !== 'baseline') || c.source === 'v11' ? `data-sim-pick="${dt},${c.key}"` : `data-sim-dt="${dt}"`;
-          const extraV11 = c.source === 'v11' ? `<br>截断比对：${fmt(r.verification?.truncatedTrips || 0)} 趟 <b>0 差异</b> · 满载 ${(r.avgLoad * 100).toFixed(1)}%` : '';
+          const clickAttr = (c.source === 'sim' && c.key !== 'baseline') || c.source === 'champ' ? `data-sim-pick="${dt},${c.key}"` : `data-sim-dt="${dt}"`;
+          const extraChamp = c.source === 'champ' ? `<br>截断比对：${fmt(r.verification?.truncatedTrips || 0)} 趟 <b>0 差异</b> · 满载 ${(r.avgLoad * 100).toFixed(1)}%` : '';
           const tip = esc(
             `<b>ΔT = ${dt}′ · ${c.label}</b><br>` +
               `总运费：<b>${fmtMoney(r.cost)}</b>（直发基准 ${baseRun ? fmtMoney(baseRun.cost) : '—'}）<br>` +
               `净节省：<b>${fmtMoney(savings, true)}</b>（${signedRate(r.savingsRate)}）<br>` +
-              `拼车 / 总车次：${fmt(r.pools)} / ${fmt(r.trips)} 趟 · ${verified}${extraV11}`,
+              `拼车 / 总车次：${fmt(r.pools)} / ${fmt(r.trips)} 趟 · ${verified}${extraChamp}`,
           );
           const sign = ratePct > 0 ? '+' : ratePct < 0 ? '−' : '';
           const absP = Math.abs(ratePct);
@@ -314,14 +316,14 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
 // ============================================================================
 // 4. #simulations — Proportional Optimality Gap Ruler (Baseline → Bound)
 // ============================================================================
-export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, boundRun, v11Run = null) {
+export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, boundRun, champRun = null, champVer = 'V13') {
   if (!boundRun || !adaptiveRun || !offlineRun) return '';
   const upPct = boundRun.savingsUpperRate * 100;
   const offPct = boundRun.offlineSavingsRate * 100;
   const adapPct = adaptiveRun.savingsRate * 100;
   const rollPct = rolloutRun ? rolloutRun.savingsRate * 100 : null;
-  const v11Pct = v11Run ? v11Run.savingsRate * 100 : null;
-  const bestOnlinePct = v11Pct !== null ? Math.max(adapPct, v11Pct) : adapPct;
+  const champPct = champRun ? champRun.savingsRate * 100 : null;
+  const bestOnlinePct = champPct !== null ? Math.max(adapPct, champPct) : adapPct;
   const scaleMax = Math.max(upPct * 1.18, bestOnlinePct * 1.15, 1);
 
   const pos = v => Math.max(0, Math.min(100, (Math.max(0, v) / scaleMax) * 100));
@@ -330,14 +332,13 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
     ...(rollPct !== null
       ? [{ key: 'rollout', label: '前瞻启发 rollout', sub: '独立对照试验', val: rollPct, money: rolloutRun.savings, tone: 'cyan' }]
       : []),
-    ...(v11Pct !== null
-      ? [{ key: 'v11', label: '神经运筹 V11 ★', sub: '在线因果双认证', val: v11Pct, money: v11Run.savings, tone: 'emerald' }]
+    ...(champPct !== null
+      ? [{ key: 'champ', label: `神经运筹 ${champVer} ★`, sub: '终极冠军双认证', val: champPct, money: champRun.savings, tone: 'emerald' }]
       : []),
     { key: 'offline', label: '事后合法配对', sub: '静态2站参照', val: offPct, money: boundRun.baselineCost - boundRun.offlineCost, tone: 'amber' },
     { key: 'bound', label: '数学证明上限', sub: '任何合法方案不可逾越', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
   ];
 
-  // Clean non-overlapping precision ticks on the track (stagger dots vertically if within 2.5% of each other)
   let prevLeft = -99;
   const tickHtml = markers
     .map((m, idx) => {
@@ -367,13 +368,13 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
   const wOff = pos(Math.max(bestOnlinePct, offPct));
   const wUp = pos(upPct);
   const badgeText =
-    v11Pct !== null
-      ? `V11 在线已兑现数学理论上限的 <b>${upPct > 0 ? ((Math.max(0, v11Pct) / upPct) * 100).toFixed(1) : '0.0'}%</b>${v11Pct > offPct ? '（已反超静态事后配对！）' : ''}`
+    champPct !== null
+      ? `${champVer} 在线已兑现数学理论上限的 <b>${upPct > 0 ? ((Math.max(0, champPct) / upPct) * 100).toFixed(1) : '0.0'}%</b>${champPct > offPct ? '（已反超静态事后配对！）' : ''}`
       : `当前在线已捕获事后已知机会的 <b>${offPct > 0 ? ((Math.max(0, adapPct) / offPct) * 100).toFixed(1) : '0.0'}%</b>`;
 
   return `<div class="vz-ruler-card">
     <div class="vz-ruler-head">
-      <div><strong>ΔT = ${dt} 分钟 · 同档算法优化空间标尺</strong><span>直发基准 0% → 在线实测（含 V11 突破）→ 事后参照 → 数学不可逾越上限</span></div>
+      <div><strong>ΔT = ${dt} 分钟 · 同档算法优化空间标尺</strong><span>直发基准 0% → 在线实测（含 ${champVer} 冠军突破）→ 事后参照 → 数学不可逾越上限</span></div>
       <span class="vz-ruler-badge">${badgeText}</span>
     </div>
     <div class="vz-ruler-axis-labels"><span>0%（直发基准）</span><span>${(scaleMax / 2).toFixed(1)}%</span><span>${scaleMax.toFixed(1)}%</span></div>
@@ -388,7 +389,7 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
     </div>
     <div class="vz-milestone-grid ${markers.length >= 5 ? 'has-five' : ''}">${cardsHtml}</div>
     <div class="vz-ruler-foot">
-      <span><i class="vz-swatch vz-r-online"></i>在线实测已兑现（V11 含动态多站与拆装）</span>
+      <span><i class="vz-swatch vz-r-online"></i>在线实测已兑现（${champVer} 含动态多站与拆装）</span>
       <span><i class="vz-swatch vz-r-offline"></i>事后静态配对差额</span>
       <span><i class="vz-swatch vz-r-gap"></i>松弛未定位缺口 (${fmtMoney(boundRun.unlocatedCost)})</span>
       <span><i class="vz-swatch vz-r-forbid"></i>数学证书证明不可达区 (&gt;${upPct.toFixed(2)}%)</span>
@@ -397,36 +398,71 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
 }
 
 // ============================================================================
-// 4.5. #simulations — Neural-OR V11 Breakthrough, Evolution & Cold-Start Panel
+// 4.5. #simulations — Neural-OR V13 Champion Breakthrough, Cold-Start & EVPI Ceiling Panel
 // ============================================================================
-export function renderV11BreakthroughPanel(v11Data, activeDt) {
-  if (!v11Data) return '';
-  const s = v11Data.summary;
-  const cert = v11Data.certification;
-  const maxEvo = Math.max(...v11Data.evolution.map(e => e.fullRate), 0.04) * 1.08;
-  const evoRows = v11Data.evolution
+export function renderV13BreakthroughPanel(v13Data, activeDt) {
+  if (!v13Data) return '';
+  const s = v13Data.summary;
+  const cert = v13Data.certification;
+  const cs = v13Data.ceilingStudy;
+  const ceilHi = cs?.causalCeilingFullAug?.[1] || 0.0376;
+  const ceilLo = cs?.causalCeilingFullAug?.[0] || 0.0370;
+  const maxEvo = Math.max(...v13Data.evolution.map(e => e.fullRate), ceilHi, 0.04) * 1.06;
+  const ceilMidPct = (((ceilLo + ceilHi) / 2) / maxEvo) * 100;
+
+  const evoRows = v13Data.evolution
     .map(e => {
       const w = Math.max(4, (e.fullRate / maxEvo) * 100);
-      const cls = e.key === 'v11' ? 'is-v11' : e.key === 'v101' ? 'is-v101' : e.key === 'v7' ? 'is-v7' : '';
-      return `<div class="vz-v11-evo-row ${cls}" data-tip="${esc(`<b>${e.label}</b><br>全月九档均省：<b>+${(e.fullRate * 100).toFixed(3)}%</b>（主线 ${e.multiple.toFixed(2)}×）<br>${e.note}`)}">
+      const cls =
+        e.key === 'v13' ? 'is-v13' : e.key === 'v12' ? 'is-v12' : e.key === 'v11' ? 'is-v11' : e.key === 'v101' ? 'is-v101' : e.key === 'v7' ? 'is-v7' : '';
+      return `<div class="vz-v11-evo-row ${cls}" data-tip="${esc(`<b>${e.label}</b><br>全月九档均省：<b>+${(e.fullRate * 100).toFixed(4)}%</b>（主线 ${e.multiple.toFixed(2)}×）<br>${e.note}${cs ? `<br><span style="opacity:.82">竖线标记：因果在线理论上限 ≈ +${(ceilLo * 100).toFixed(2)}%–+${(ceilHi * 100).toFixed(2)}%</span>` : ''}`)}">
         <span>${esc(e.label)}</span>
-        <div class="vz-v11-evo-track"><b style="width:${w.toFixed(1)}%"></b></div>
+        <div class="vz-v11-evo-track"><b style="width:${w.toFixed(1)}%"></b>${cs ? `<i class="vz-v13-ceil-mark" style="left:${ceilMidPct.toFixed(1)}%" title="因果在线理论极限 ~+${(ceilLo * 100).toFixed(2)}%–+${(ceilHi * 100).toFixed(2)}%"></i>` : ''}</div>
         <strong>+${(e.fullRate * 100).toFixed(3)}%</strong>
       </div>`;
     })
     .join('');
 
-  const regCards = (v11Data.regimes || [])
-    .map(
-      r => `<div class="vz-v11-reg-item" data-tip="${esc(`<b>${r.label}</b><br>V11 九档均省：<b>+${(r.v11Rate * 100).toFixed(3)}%</b>${r.v101Rate != null ? `<br>V10.1 同期：+${(r.v101Rate * 100).toFixed(3)}%（净提升 +${(r.gain * 100).toFixed(3)}%）` : ''}`)}">
+  const regCards = (v13Data.regimes || [])
+    .map(r => {
+      const rateNow = r.v13Rate ?? r.v11Rate ?? 0;
+      const gainRef = r.gainVsV11 != null ? r.gainVsV11 : r.gain;
+      const refLabel = r.gainVsV11 != null ? 'vs V11' : 'vs V10.1';
+      const over4 = rateNow >= 0.04;
+      const tip = esc(
+        `<b>${r.label}</b><br>V13 九档均省：<b>+${(rateNow * 100).toFixed(3)}%</b>` +
+          (r.v12Rate != null ? `<br>V12 同期：+${(r.v12Rate * 100).toFixed(3)}%` : '') +
+          (r.v11Rate != null ? `<br>V11 同期：+${(r.v11Rate * 100).toFixed(3)}%（净增 ${(gainRef >= 0 ? '+' : '')}${(gainRef * 100).toFixed(3)}%）` : ''),
+      );
+      return `<div class="vz-v11-reg-item ${over4 ? 'is-over4' : ''}" data-tip="${tip}">
         <small>${esc(r.label.split('（')[0])}</small>
-        <strong>+${(r.v11Rate * 100).toFixed(2)}%</strong>
-        ${r.gain != null ? `<em>+${(r.gain * 100).toFixed(2)}% vs V10.1</em>` : ''}
-      </div>`,
-    )
+        <strong>+${(rateNow * 100).toFixed(2)}%</strong>
+        ${gainRef != null ? `<em>${gainRef >= 0 ? '+' : '−'}${(Math.abs(gainRef) * 100).toFixed(2)}% ${refLabel}</em>` : ''}
+      </div>`;
+    })
     .join('');
 
-  const innoCards = (v11Data.innovations || [])
+  const ceilingStrip = cs
+    ? `<div class="vz-ceiling-strip" aria-label="因果信息天花板与科学停机证明">
+        <article class="vz-ceiling-card is-champ">
+          <small>V13 兑现因果贝尔曼理论极限</small>
+          <strong>${cs.v13CaptureRatioPct[0]}% – ${cs.v13CaptureRatioPct[1]}%</strong>
+          <p>全月真实因果上限约 <b>+${(cs.causalCeilingFullAug[0] * 100).toFixed(2)}%–+${(cs.causalCeilingFullAug[1] * 100).toFixed(2)}%</b>（稳态后 10 天上限 +${(cs.causalCeilingSteadyHo[0] * 100).toFixed(2)}%–+${(cs.causalCeilingSteadyHo[1] * 100).toFixed(2)}%），V13 已触及实操前沿。</p>
+        </article>
+        <article class="vz-ceiling-card">
+          <small>全知信息价值分解（EVPI 审计）</small>
+          <strong>≈ ${cs.evpiIrreducibleSharePct}% 不可消除随机性</strong>
+          <p>第 3 周全知到达量总差距 +${(cs.devW3OracleGapRate * 100).toFixed(3)}%，其中仅完美均值（保留真实方差）最多占 <b>${cs.perfectMuSharePct}%（+${cs.perfectMuGainPct.toFixed(3)}%）</b>，余下属未来到货随机波动。</p>
+        </article>
+        <article class="vz-ceiling-card">
+          <small>冷启动极限 & V14 科学停机封箱</small>
+          <strong>首周后悔仅 ${cs.coldStartW1D16RegretPct.toFixed(3)}%</strong>
+          <p>在线 V13 第 2 周反超静态冻结策略 +${cs.w2LiveMinusFrozenPct.toFixed(2)}%；V14 消融静态仅 +${cs.v14MaxStaticGainPct.toFixed(3)}% 且在线回撤 ${cs.v14OnlineW2Dt60DiffPct.toFixed(3)}%，触发科学停机锁定 V13。</p>
+        </article>
+      </div>`
+    : '';
+
+  const innoCards = (v13Data.innovations || [])
     .map(
       item => `<article class="vz-v11-inno">
         <span class="tag">${esc(item.metric)}</span>
@@ -436,25 +472,28 @@ export function renderV11BreakthroughPanel(v11Data, activeDt) {
     )
     .join('');
 
-  const activeRun = v11Data.runs.find(r => r.dt === activeDt);
+  const activeRun = v13Data.runs.find(r => r.dt === activeDt);
   const activeExtra = activeRun
     ? `当前 ΔT=${activeDt}′ 净省 <b>${fmtMoney(activeRun.savings, true)}</b>（+${(activeRun.savingsRate * 100).toFixed(3)}%），满载 ${(activeRun.baselineAvgLoad * 100).toFixed(1)}%→<b>${(activeRun.avgLoad * 100).toFixed(1)}%</b>${activeRun.rsvExt ? `，触发主动3站链 ${activeRun.rsvExt} 次 + 动态延伸 ${activeRun.dynExt} 次` : activeRun.splitA ? `，触发安全拆装 ${activeRun.splitA} 次` : ''}`
     : '';
 
+  const ho = v13Data.holdoutOffline;
   return `<div class="vz-v11-banner">
     <div class="vz-v11-card">
-      <h4><span>算法迭代跃迁曲线（全月 8/1–31 · 零外部历史）</span><span class="tag">${s.multipleOverAdaptive.toFixed(2)}× 主线</span></h4>
+      <h4><span>6 代算法跃迁曲线（全月 8/1–31 · 紫线为因果上限）</span><span class="tag">${s.multipleOverAdaptive.toFixed(2)}× 主线</span></h4>
       ${evoRows}
-      <p class="explain" style="margin-top:10px;margin-bottom:0">全月 9 档累计净省 <b>${fmtMoney(s.totalSavings)}</b>（连续三档 ΔT=60/80/100 破 5%），官方逐车校验 <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错误），截断自查 <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差异</b>。</p>
+      <p class="explain" style="margin-top:10px;margin-bottom:0">全月 9 档累计净省 <b>${fmtMoney(s.totalSavings)}</b>（连续三档 ΔT=60/80/100 稳超 5.1%），官方逐车校验 <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错），截断自查 <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差异</b>。</p>
     </div>
     <div class="vz-v11-card">
-      <h4><span>全月 6 时段流式冷启动曲线（6/6 时段全胜 V10.1）</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
+      <h4><span>全月 6 时段收敛（W3/W4/月末均破 4%）</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
       <div class="vz-v11-reg-grid">${regCards}</div>
-      <p class="explain" style="margin-top:10px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：Week 4 达 <b>+${((v11Data.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；19 分组核心 6 档 <b>${s.coreSixTiersPositivity.positive}/${s.coreSixTiersPositivity.total}（100%）</b>严格净省。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
+      <p class="explain" style="margin-top:10px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(3)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
     </div>
   </div>
+  ${ceilingStrip}
   <div class="vz-v11-inno-grid">${innoCards}</div>`;
 }
+export const renderV11BreakthroughPanel = renderV13BreakthroughPanel;
 
 // ============================================================================
 // 5. #simulations — Visual Weekly Rolling Calibration Causal Timeline

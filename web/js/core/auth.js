@@ -1,7 +1,7 @@
 // Executive Cover Landing Page + Enterprise Internal Staff RBAC Authentication Gate
 // Supports Password Auth + Simulated Enterprise WeCom/Feishu QR Scan Auth.
 
-import { loadHeuristics, loadSimulations, loadStructure } from './api.js';
+import { loadHeuristics, loadSimulations, loadStructure, loadV13 } from './api.js';
 import { app } from './context.js';
 import { closeCmd, closeCopilot } from './copilot.js';
 import { on, registerActions } from './events.js';
@@ -60,9 +60,11 @@ const portalState = {
     parks: 21,
     lanes: 158,
     upstreamDrop: '28',
-    onlineMean: '0.718%',
-    totalChecks: '63/63',
-    adaptiveTrunc: '861,741',
+    onlineMean: '+3.648%',
+    onlineMultiple: '5.08×',
+    onlineSaveWan: '823.89',
+    totalChecks: '72/72',
+    adaptiveTrunc: '826,219',
   },
   onUnlocked: null,
 };
@@ -119,7 +121,7 @@ function hidePortal() {
 export async function initPortal(onUnlocked) {
   portalState.onUnlocked = onUnlocked;
 
-  Promise.allSettled([loadHeuristics(), loadSimulations(), loadStructure()]).then(([h, s, st]) => {
+  Promise.allSettled([loadHeuristics(), loadSimulations(), loadStructure(), loadV13()]).then(([h, s, st, v13]) => {
     let passed = 0;
     let total = 0;
     const tally = map => {
@@ -142,6 +144,20 @@ export async function initPortal(onUnlocked) {
       tally(s.value.validation);
       const t = s.value.truncations?.adaptive || s.value.truncation;
       if (t?.comparedTrips) portalState.metrics.adaptiveTrunc = Number(t.comparedTrips).toLocaleString('en-US');
+    }
+    if (v13.status === 'fulfilled' && v13.value?.summary) {
+      const vs = v13.value.summary;
+      const vc = v13.value.certification;
+      portalState.metrics.onlineMean = `+${(vs.meanSavingsRate * 100).toFixed(3)}%`;
+      portalState.metrics.onlineMultiple = `${vs.multipleOverAdaptive.toFixed(2)}×`;
+      portalState.metrics.onlineSaveWan = wan(vs.totalSavings);
+      if (vc?.checkAllocation) {
+        passed += vc.checkAllocation.passed;
+        total += vc.checkAllocation.total;
+      }
+      if (vc?.compareTruncated?.comparedTrips) {
+        portalState.metrics.adaptiveTrunc = Number(vc.compareTruncated.comparedTrips).toLocaleString('en-US');
+      }
     }
     if (total > 0) portalState.metrics.totalChecks = `${passed}/${total}`;
     if (st.status === 'fulfilled' && st.value.upstream?.aggregate) {
@@ -200,8 +216,8 @@ function updateCoverMetrics() {
   set('#cmBoxes', `${m.boxesWan} 万箱`);
   set('#cmNetwork', `${m.parks} 活跃园区 · ${m.lanes} 条有向线路全量验证`);
   set('#cmDrop', `↓ ${m.upstreamDrop}%`);
-  set('#cmChecks', `${m.totalChecks} 全通过`);
-  set('#cmOnline', `同档均省 ${m.onlineMean} · ${m.totalChecks} 逐车校验全过`);
+  set('#cmChecks', `${m.onlineMean} · ${m.totalChecks}`);
+  set('#cmOnline', `神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.adaptiveTrunc} 趟 0 差）`);
   if (m.inputRowsWan) set('#cmRows', `${m.inputRowsWan} 万条`);
 }
 
@@ -304,7 +320,7 @@ function renderPortal() {
               <span class="shimmer">用运筹优化与因果门控重塑园区转运网络</span>
             </h1>
             <p class="cover-sub">
-              基于全量 <b id="cmRows">${m.inputRowsWan || '149.4'} 万条</b>月台暂存明细（<b>${m.boxesWan} 万箱</b> · ${m.parks} 园区 · ${m.lanes} 线路），先用数学对偶证书定锚同档拼车边界，再以 <b>40 / 60 / 100 分钟线路换档搜索</b> 与 <b>滚动校准门控拼车（adaptive）</b>，构建可复现、可回放、可审计的履约决策控制塔。
+              基于全量 <b id="cmRows">${m.inputRowsWan || '149.4'} 万条</b>月台暂存明细（<b>${m.boxesWan} 万箱</b> · ${m.parks} 园区 · ${m.lanes} 线路），以 <b>神经运筹 V13 冠军引擎（九档均省 ${m.onlineMean} · 兑现因果极限 ~98%）</b> 与 <b>40 / 60 / 100 分钟线路换档搜索</b>，构建可复现、可回放、可审计的双轨履约决策控制塔。
             </p>
             <div class="cover-cta-row">
               <button type="button" class="cover-cta-primary" data-portal="gotoLogin">
@@ -333,9 +349,9 @@ function renderPortal() {
               <p>15 分钟到货留出验证 WMAPE 收敛（当前未接入排车）</p>
             </article>
             <article class="cover-pillar">
-              <small>现行约束主策略与官方校验</small>
-              <strong class="amber" id="cmChecks">${m.totalChecks} 全通过</strong>
-              <p id="cmOnline">同档均省 ${m.onlineMean} · ${m.totalChecks} 逐车校验全过</p>
+              <small>现行约束冠军解 V13 与双认证</small>
+              <strong class="amber" id="cmChecks">${m.onlineMean} · ${m.totalChecks}</strong>
+              <p id="cmOnline">神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.adaptiveTrunc} 趟 0 差）</p>
             </article>
           </section>
         </div>`

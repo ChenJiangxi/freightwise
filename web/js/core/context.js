@@ -44,23 +44,26 @@ export function tallyValidation(validationMap) {
 
 /**
  * Unified dynamic snapshot audit summarizer — eliminates hardcoded numbers across
- * shell, summary, judge, simulations, and copilot so teammate algorithm updates
- * auto-propagate with zero frontend edits.
+ * shell, summary, judge, simulations, and copilot so algorithm updates auto-propagate.
  */
-export function summarizeAudit({ sim, heuristics, bounds, structure, v11 } = {}) {
+export function summarizeAudit({ sim, heuristics, bounds, structure, v13, v11 } = {}) {
+  const champ = v13 || v11 || null;
+  const champVersion = champ?.meta?.version || (v13 ? 'V13' : v11 ? 'V11' : null);
+  const champPolicy = champ?.meta?.policy || (v13 ? 'neural_or_v13' : v11 ? 'neural_or_v11' : null);
+
   const mainVal = tallyValidation(sim?.validation);
   const heurVal = tallyValidation(heuristics?.validation);
-  const v11Val = v11?.certification?.checkAllocation
-    ? { passed: v11.certification.checkAllocation.passed, total: v11.certification.checkAllocation.total }
+  const champVal = champ?.certification?.checkAllocation
+    ? { passed: champ.certification.checkAllocation.passed, total: champ.certification.checkAllocation.total }
     : { passed: 0, total: 0 };
-  const totalPassed = mainVal.passed + heurVal.passed + v11Val.passed;
-  const totalFiles = mainVal.total + heurVal.total + v11Val.total;
+  const totalPassed = mainVal.passed + heurVal.passed + champVal.passed;
+  const totalFiles = mainVal.total + heurVal.total + champVal.total;
 
   const adaptTrunc = sim?.truncations?.adaptive || sim?.truncation || null;
   const guardTrunc = sim?.truncations?.guarded || null;
   const rollTrunc = heuristics?.truncation || null;
-  const v11Trunc = v11?.certification?.compareTruncated || null;
-  const truncSets = [adaptTrunc, guardTrunc, rollTrunc, v11Trunc].filter(Boolean);
+  const champTrunc = champ?.certification?.compareTruncated || null;
+  const truncSets = [adaptTrunc, guardTrunc, rollTrunc, champTrunc].filter(Boolean);
   const deltasCount = app.deltas.length || 9;
   const truncFiles = truncSets.length * deltasCount;
   const truncAllPassed = truncSets.length > 0 && truncSets.every(t => t.passed !== false);
@@ -70,15 +73,20 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v11 } = {})
   const naive60 = sim?.runs?.find(r => r.policy === 'current' && r.dt === 60) || null;
   const adaptive60 = sim?.runs?.find(r => r.policy === 'adaptive' && r.dt === 60) || null;
   const rollout60 = heuristics?.runs?.find(r => r.policy === 'rollout' && r.dt === 60) || null;
-  const v11Run60 = v11?.runs?.find(r => r.dt === 60) || null;
+  const champRun60 = champ?.runs?.find(r => r.dt === 60) || null;
   const bound60 = bounds?.runs?.find(r => r.dt === 60) || null;
 
-  const hasV11 = Boolean(v11?.summary?.meanSavingsRate > 0);
+  const hasV13 = Boolean(v13?.summary?.meanSavingsRate > 0);
+  const hasChamp = Boolean(champ?.summary?.meanSavingsRate > 0);
   const replaceDefault = Boolean(heuristics?.comparisons?.replaceDefault);
-  const primaryPolicy = hasV11 ? 'neural_or_v11' : replaceDefault ? 'rollout' : 'adaptive';
-  const primaryLabel = hasV11 ? '神经运筹 V11（Neural-OR）' : replaceDefault ? '前瞻启发（rollout）' : '滚动校准（adaptive）';
-  const primaryMeanRate = hasV11
-    ? v11.summary.meanSavingsRate
+  const primaryPolicy = hasChamp ? champPolicy : replaceDefault ? 'rollout' : 'adaptive';
+  const primaryLabel = hasChamp
+    ? champ?.meta?.name || `神经运筹 ${champVersion}`
+    : replaceDefault
+      ? '前瞻启发（rollout）'
+      : '滚动校准（adaptive）';
+  const primaryMeanRate = hasChamp
+    ? champ.summary.meanSavingsRate
     : replaceDefault
       ? heuristics?.comparisons?.rolloutMeanSavingsRate ?? 0
       : sim?.comparisons?.adaptive?.meanSavingsRate ?? 0;
@@ -110,16 +118,23 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v11 } = {})
   return {
     mainVal,
     heurVal,
-    v11Val,
+    champVal,
+    v13Val: champVal,
+    v11Val: champVal,
     totalPassed,
     totalFiles,
     adaptTrunc,
     guardTrunc,
     rollTrunc,
-    v11Trunc,
+    champTrunc,
+    v13Trunc: champTrunc,
+    v11Trunc: champTrunc,
     truncFiles,
     truncAllPassed,
-    hasV11,
+    hasV13,
+    hasV11: hasChamp,
+    hasChamp,
+    champVersion,
     replaceDefault,
     primaryPolicy,
     primaryLabel,
@@ -129,7 +144,9 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v11 } = {})
     naive60,
     adaptive60,
     rollout60,
-    v11Run60,
+    champRun60,
+    v13Run60: champRun60,
+    v11Run60: champRun60,
     bound60,
     tailRate60Pct,
     naiveLossPct,

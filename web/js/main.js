@@ -1,6 +1,6 @@
 // Entry point: load the shared start-up data, register every page, start the router.
 
-import { getJSON, loadHeuristics, loadSimulations, loadV11 } from './core/api.js';
+import { getJSON, loadHeuristics, loadSimulations, loadV13 } from './core/api.js';
 import { initPortal } from './core/auth.js';
 import { app, summarizeAudit } from './core/context.js';
 import { initCopilot } from './core/copilot.js';
@@ -41,12 +41,12 @@ async function boot() {
   const savedDt = Number(getSettings().defaultDt);
   if (app.deltas.includes(savedDt)) app.dt = savedDt;
   // Non-blocking background sync of official validation & truncation audit counts for topbar pill
-  Promise.allSettled([loadSimulations(), loadHeuristics(), loadV11()]).then(([s, h, v]) => {
+  Promise.allSettled([loadSimulations(), loadHeuristics(), loadV13()]).then(([s, h, v]) => {
     if (s.status === 'fulfilled' || h.status === 'fulfilled' || v.status === 'fulfilled') {
       app.audit = summarizeAudit({
         sim: s.status === 'fulfilled' ? s.value : null,
         heuristics: h.status === 'fulfilled' ? h.value : null,
-        v11: v.status === 'fulfilled' ? v.value : null,
+        v13: v.status === 'fulfilled' ? v.value : null,
       });
       refreshAuditPill();
     }

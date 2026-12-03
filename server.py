@@ -87,6 +87,8 @@ def query(db, sql, params=()):
 
 
 def handle_api(db, database, path, params):
+    if path == '/api/v13':
+        return json_snapshot(DATA / 'v13-neural-or.json', '神经运筹 V13 快照尚未生成')
     if path == '/api/v11':
         return json_snapshot(DATA / 'v11-neural-or.json', '神经运筹 V11 快照尚未生成')
     if path == '/api/heuristics':
@@ -261,6 +263,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.db.is_file():
         parser.error(f'找不到数据库 {args.db}')
+    ThreadingHTTPServer.request_queue_size = 128
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.database = args.db.resolve()
     server.assets = static_assets()
