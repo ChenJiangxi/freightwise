@@ -716,9 +716,9 @@ def publish(
             ),
             dict(
                 version="V14 审计",
-                stageGroup="理论极限与封箱",
+                stageGroup="全知到货对照",
                 fullName="第 3 周全知到货对照与 V14 消融",
-                problemSolved="定量回答「在线因果拼车究竟还能挖多少？是否已逼近信息论天花板？」",
+                problemSolved="评估固定 V13 框架获得全知到货信息后的样本收益",
                 breakthrough="比较固定 V13 框架在普通预测和全知到货输入下的样本收益，并记录 V14 在第 2 周 60 分钟档的在线回撤。",
                 metricText="固定 V13 框架的全知输入收益",
                 metricRate=0.0373,
