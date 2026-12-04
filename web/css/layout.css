@@ -292,10 +292,32 @@
 }
 
 .bar-crumb-page {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
   color: var(--ink-strong);
-  font-weight: 660;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 1180px) {
+  .bar-crumb-group,
+  .bar-left > .ic.small {
+    display: none;
+  }
+  #bar {
+    padding: 0 18px;
+    gap: 8px;
+  }
+  .bar-right {
+    gap: 6px;
+  }
+  .bar-cmd-btn,
+  .bar-theme-btn {
+    padding: 0 9px;
+    gap: 5px;
+  }
 }
 
 .bar-pill {

@@ -400,7 +400,7 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
 // ============================================================================
 // 4.5. #simulations — Neural-OR V13 Champion Breakthrough, Cold-Start & EVPI Ceiling Panel
 // ============================================================================
-export function renderV13BreakthroughPanel(v13Data, activeDt) {
+export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certified') {
   if (!v13Data) return '';
   const s = v13Data.summary;
   const cert = v13Data.certification;
@@ -414,11 +414,45 @@ export function renderV13BreakthroughPanel(v13Data, activeDt) {
     .map(e => {
       const w = Math.max(4, (e.fullRate / maxEvo) * 100);
       const cls =
-        e.key === 'v13' ? 'is-v13' : e.key === 'v12' ? 'is-v12' : e.key === 'v11' ? 'is-v11' : e.key === 'v101' ? 'is-v101' : e.key === 'v7' ? 'is-v7' : '';
-      return `<div class="vz-v11-evo-row ${cls}" data-tip="${esc(`<b>${e.label}</b><br>全月九档均省：<b>+${(e.fullRate * 100).toFixed(4)}%</b>（主线 ${e.multiple.toFixed(2)}×）<br>${e.note}${cs ? `<br><span style="opacity:.82">竖线标记：因果在线理论上限 ≈ +${(ceilLo * 100).toFixed(2)}%–+${(ceilHi * 100).toFixed(2)}%</span>` : ''}`)}">
-        <span>${esc(e.label)}</span>
+        e.key === 'v13'
+          ? 'is-v13'
+          : e.key === 'v12'
+            ? 'is-v12'
+            : e.key === 'v11'
+              ? 'is-v11'
+              : e.key === 'v101'
+                ? 'is-v101'
+                : e.key === 'v7'
+                  ? 'is-v7'
+                  : e.key === 'v5'
+                    ? 'is-v5'
+                    : '';
+      const verTag = e.version ? `<span class="vz-evo-ver">${esc(e.version)}</span>` : '';
+      const gainStr = e.gainVsPrev && e.gainVsPrev !== '起点基准' ? `<small>较上里程碑 ${esc(e.gainVsPrev)}</small>` : '<small>起点基准</small>';
+      return `<div class="vz-v11-evo-row ${cls}" data-tip="${esc(`<b>${e.label}</b><br>全月九档均省：<b>+${(e.fullRate * 100).toFixed(4)}%</b>（主线 ${e.multiple.toFixed(2)}×）<br>口径：${e.scope || '全月官方双认证'}<br>${e.note}`)}">
+        <div class="vz-evo-top">
+          <span class="vz-evo-name">${verTag}${esc(e.label)}</span>
+          <span class="vz-evo-val">${gainStr}<strong>+${(e.fullRate * 100).toFixed(3)}%</strong></span>
+        </div>
         <div class="vz-v11-evo-track"><b style="width:${w.toFixed(1)}%"></b>${cs ? `<i class="vz-v13-ceil-mark" style="left:${ceilMidPct.toFixed(1)}%" title="因果在线理论极限 ~+${(ceilLo * 100).toFixed(2)}%–+${(ceilHi * 100).toFixed(2)}%"></i>` : ''}</div>
-        <strong>+${(e.fullRate * 100).toFixed(3)}%</strong>
+        <p class="vz-evo-note">${esc(e.note)}</p>
+      </div>`;
+    })
+    .join('');
+
+  const fullLinHtml = (v13Data.fullLineage || [])
+    .map(item => {
+      const cls = item.isChampion ? 'is-champ' : item.isCeiling ? 'is-ceil' : '';
+      return `<div class="vz-lin-item ${cls}">
+        <span class="vz-lin-ver">${esc(item.version)}</span>
+        <div class="vz-lin-body">
+          <b>${esc(item.fullName)}</b>
+          <p><b>突破：</b>${esc(item.breakthrough)}</p>
+        </div>
+        <div class="vz-lin-right">
+          <strong>${esc(item.metricText.split('（')[0])}</strong>
+          <span class="vz-lin-scope ${item.certified ? 'is-cert' : ''}">${esc(item.scope)}</span>
+        </div>
       </div>`;
     })
     .join('');
@@ -478,16 +512,26 @@ export function renderV13BreakthroughPanel(v13Data, activeDt) {
     : '';
 
   const ho = v13Data.holdoutOffline;
+  const isAll = evoMode === 'all' && (v13Data.fullLineage?.length || 0) > 0;
   return `<div class="vz-v11-banner">
     <div class="vz-v11-card">
-      <h4><span>6 代算法跃迁曲线（全月 8/1–31 · 紫线为因果上限）</span><span class="tag">${s.multipleOverAdaptive.toFixed(2)}× 主线</span></h4>
-      ${evoRows}
-      <p class="explain" style="margin-top:10px;margin-bottom:0">全月 9 档累计净省 <b>${fmtMoney(s.totalSavings)}</b>（连续三档 ΔT=60/80/100 稳超 5.1%），官方逐车校验 <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错），截断自查 <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差异</b>。</p>
+      <h4>
+        <span>${isAll ? '完整 14 代研发全链路（V0 → V14）' : '全月官方双认证 7 大里程碑（紫线为因果上限）'}</span>
+        <div class="vz-evo-head-actions">
+          <div class="vz-evo-tabs" role="tablist" aria-label="演进视图切换">
+            <button type="button" class="vz-evo-tab ${!isAll ? 'on' : ''}" data-evo-mode="certified">双认证 7 里程碑</button>
+            <button type="button" class="vz-evo-tab ${isAll ? 'on' : ''}" data-evo-mode="all">完整 14 代谱系</button>
+          </div>
+        </div>
+      </h4>
+      ${isAll ? `<div class="vz-lineage-full">${fullLinHtml}</div>` : `<div class="vz-evo-list">${evoRows}</div>`}
+      <p class="explain" style="margin-top:10px;margin-bottom:0">中间实验代（V1–V4/V6/V8/V9）均已收敛并入双认证主里程碑；V13 累计净省 <b>${fmtMoney(s.totalSavings)}</b>（${s.multipleOverAdaptive.toFixed(2)}× 原主线），逐车 <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错），截断 <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差</b>。</p>
     </div>
     <div class="vz-v11-card">
       <h4><span>全月 6 时段收敛（W3/W4/月末均破 4%）</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
       <div class="vz-v11-reg-grid">${regCards}</div>
-      <p class="explain" style="margin-top:10px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(3)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
+      <p class="explain" style="margin-top:12px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(3)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
+      <a class="vz-algo-cta" href="#algorithm">深入查看 V13 算法流程图、数据流转与 6 步微观决策演示 →</a>
     </div>
   </div>
   ${ceilingStrip}

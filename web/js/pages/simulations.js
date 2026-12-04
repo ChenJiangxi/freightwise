@@ -14,7 +14,7 @@ import { pageHeader } from '../core/shell.js';
 import { button, failure, icon, kpi, loading, metricRows, panelHead, select, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
 import { renderCalibrationTimeline, renderOptimalityRuler, renderPolicyHeatmapMatrix, renderV13BreakthroughPanel } from '../core/viz-panels.js';
 
-const state = { data: null, bounds: null, heuristics: null, v13: null, dt: null, policy: 'neural_or_v13', version: 0 };
+const state = { data: null, bounds: null, heuristics: null, v13: null, dt: null, policy: 'neural_or_v13', evoMode: 'certified', version: 0 };
 const tone = value => (value < 0 ? 'loss' : 'gain');
 const v13Run = (dt = state.dt) => state.v13?.runs?.find(r => r.dt === dt) || null;
 const run = (policy, dt = state.dt) => (policy === 'neural_or_v13' ? v13Run(dt) : state.data.runs.find(r => r.policy === policy && r.dt === dt));
@@ -104,8 +104,8 @@ function content() {
   ];
 
   const v13Section = state.v13
-    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）突破总览、全月收敛与因果极限证明', `零外部历史（无 --history）全月 8/1–31 双认证封箱 · 9/9 档全胜 V11、171/171 零负损，累计净省 ${wan(state.v13.summary.totalSavings)} 万元`, tag(`9 档均省 +${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}% · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
-      ${renderV13BreakthroughPanel(state.v13, state.dt)}</section>`
+    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）演进全景、全月收敛与因果极限证明', `零外部历史全月 8/1–31 双认证封箱 · 支持一键切换「双认证 7 里程碑」与「完整 14 代研发全链路（V0→V14）」`, tag(`9 档均省 +${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}% · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
+      ${renderV13BreakthroughPanel(state.v13, state.dt, state.evoMode)}</section>`
     : '';
 
   return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles}（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v13Val.total ? ` + V13 ${audit.v13Val.passed}/${audit.v13Val.total}` : ''}）· 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? '全 0 差异通过' : '待完成'}`, 'data-sim="validation"')}</div>
@@ -325,6 +325,10 @@ on('change', '#simPolicy', element => {
   paint();
 });
 on('click', '[data-sim]', element => action(element.dataset.sim));
+on('click', '[data-evo-mode]', element => {
+  state.evoMode = element.dataset.evoMode === 'all' ? 'all' : 'certified';
+  if (state.data && state.bounds && document.querySelector('#simBody')) paint();
+});
 on('click', '[data-sim-dt]', element => setDelta(Number(element.dataset.simDt)));
 on('click', '[data-sim-pick]', element => {
   const [dtStr, policy] = element.dataset.simPick.split(',');

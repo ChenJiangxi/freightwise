@@ -7,6 +7,7 @@ import { initCopilot } from './core/copilot.js';
 import { registerPage, start } from './core/router.js';
 import { getSettings, initSettings } from './core/settings.js';
 import { refreshAuditPill } from './core/shell.js';
+import algorithm from './pages/algorithm.js';
 import directions from './pages/directions.js';
 import { capacityPage, structurePage, upstreamPage } from './pages/flow.js';
 import insights from './pages/insights.js';
@@ -20,7 +21,7 @@ import simulations from './pages/simulations.js';
 import summary from './pages/summary.js';
 import windows from './pages/windows.js';
 
-const PAGES = [summary, judge, playback, simulations, overview, network, lanes, insights, structurePage, upstreamPage, directions, windows, capacityPage, replay];
+const PAGES = [summary, algorithm, judge, playback, simulations, overview, network, lanes, insights, structurePage, upstreamPage, directions, windows, capacityPage, replay];
 
 async function boot() {
   const [analysis, network0, source] = await Promise.all([

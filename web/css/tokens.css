@@ -78,8 +78,9 @@
   --shadow-hover: 0 6px 18px rgba(2, 132, 199, 0.1), 0 16px 34px rgba(15, 36, 62, 0.08);
   --shadow-glow: 0 0 0 1px rgba(2, 132, 199, 0.25), 0 12px 30px rgba(2, 132, 199, 0.12);
 
-  --font: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-  --font-num: 'Inter', 'SF Pro Display', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Source Han Serif CN', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+  --font: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-num: 'Plus Jakarta Sans', 'DIN Alternate', 'SF Pro Display', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'SF Mono', 'JetBrains Mono', 'Menlo', monospace;
 
   --sidebar: 228px;

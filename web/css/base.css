@@ -35,26 +35,47 @@ p {
 }
 
 h1 {
-  font-size: 28px;
+  font-family: var(--font-serif);
+  font-size: 30px;
   line-height: 1.28;
-  letter-spacing: -0.03em;
-  font-weight: 740;
+  letter-spacing: -0.015em;
+  font-weight: 900;
   color: var(--ink-strong);
 }
 
 h2 {
-  font-size: 18px;
-  letter-spacing: -0.02em;
-  line-height: 1.38;
+  font-family: var(--font-serif);
+  font-size: 19.5px;
+  letter-spacing: -0.01em;
+  line-height: 1.36;
   font-weight: 700;
   color: var(--ink-strong);
 }
 
 h3 {
+  font-family: var(--font);
   font-size: 15.5px;
   line-height: 1.45;
-  font-weight: 660;
+  font-weight: 700;
   color: var(--ink-strong);
+}
+
+.cover-h1,
+.bento-hero-main h2,
+.judge-banner h2,
+.algo-hero-title {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+}
+
+.hkpi-num,
+.kpi strong,
+.judge-score-ring strong,
+.cover-pillar strong,
+.vz-v11-evo-row strong,
+.vz-ceiling-card strong {
+  font-variant-numeric: tabular-nums;
 }
 
 button,
