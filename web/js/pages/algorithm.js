@@ -11,7 +11,7 @@ import { loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
 import { describeCertification } from '../core/context.js';
 import { on } from '../core/events.js';
-import { esc, fmt, moneyPhrase } from '../core/format.js';
+import { esc, fmt, moneyPhrase, signedRate } from '../core/format.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
 import { failure, icon, loading, panelHead, table, tag } from '../core/ui.js';
@@ -159,7 +159,7 @@ const CORE_INNOVATIONS = [
     title: '再生耦合反事实双轨评估 × 多深度异构集成长期残差决策',
     before: '局部物理公式看不见跨小时队列连锁反应——当下看似省 ¥80 的拼车可能抽干途经站库存，害两小时后多发一趟低载尾车；而纯端到端黑盒网络又缺乏物理可解释性与鲁棒性。',
     after: '保留可解释运筹初评作为锚点，由八头异构集成（6 棵多深度 L2/L1 梯度树 + 2 个残差网）专注学习「长期队列价值残差」；训练真值由 9μs 混合蒸馏代理驱动“拼 vs 不拼”再生耦合反事实推演严格生成。',
-    proof: '兼得运筹学的可解释边界与深度集成的跨小时前瞻能力，在全部 9 档 × 19 组做到 100% 零负损。',
+    proof: '使用物理成本初评和残差估值排序候选，再按分组及等待档核对实际节省额。',
   },
   {
     num: '05',
@@ -887,11 +887,11 @@ function buildHtml(v13) {
       <span class="tag">V13 结果 · ${describeCertification(v13)}</span>
     </div>
     <h2 class="algo-hero-title">以因果概率预测为眼、运筹精确求解为骨、在线自进化为脑的跨园拼车引擎</h2>
-    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 ${v13.meta.resultScope === 'historical' ? '归档的原版' : '修订版'} 8 月回放指标。</p>
+    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>${signedRate(s.meanSavingsRate, 4)}</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 ${v13.meta.resultScope === 'historical' ? '归档的原版' : '修订版'} 8 月回放指标。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均净节约率 (8/1–31)</small>
-        <strong>+${(s.meanSavingsRate * 100).toFixed(4)}%</strong>
+        <strong>${signedRate(s.meanSavingsRate, 4)}</strong>
         <span>累计净省 ${moneyPhrase(s.totalSavings)} · 原主线 ${s.multipleOverAdaptive.toFixed(2)}×</span>
       </div>
       <div class="algo-metric">
@@ -902,7 +902,7 @@ function buildHtml(v13) {
       <div class="algo-metric">
         <small>全月在线后 10 天 / 冻结第 4 周</small>
         <strong>+${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</strong>
-        <span>离线冻结 W4 达 +${((v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</span>
+        <span>离线冻结 W4 达 ${signedRate(v13.holdoutOffline?.week4MeanRate)}</span>
       </div>
       <div class="algo-metric">
         <small>第 3 周全知到货对照</small>

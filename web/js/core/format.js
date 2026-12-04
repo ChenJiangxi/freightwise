@@ -56,8 +56,9 @@ export const amount = value => (value >= 10000 ? wan(value) + ' 万' : fmt(value
 
 export const signedMoney = value => (value > 0 ? '+' : value < 0 ? '−' : '') + wan(Math.abs(value));
 
-export const signedRate = value =>
-  (value > 0 ? '+' : value < 0 ? '−' : '') + (Math.abs(value) * 100).toFixed(3) + '%';
+export const signedRate = (value, digits = 3) => Number.isFinite(value)
+  ? (value > 0 ? '+' : value < 0 ? '−' : '') + (Math.abs(value) * 100).toFixed(digits) + '%'
+  : '待补';
 
 /** Percentages that must never be understated (upper bounds). */
 export const ceilPercent = value => (Math.ceil(value * 10000) / 100).toFixed(2) + '%';

@@ -15,7 +15,7 @@ import {
 } from '../core/charts.js';
 import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit, describeGroupSavings } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, fmt, isYuanCurrency, moneyNum, moneyUnit, pct, signedMoney, wan } from '../core/format.js';
+import { beijingTime, fmt, isYuanCurrency, moneyNum, moneyUnit, pct, signedMoney, signedRate, wan } from '../core/format.js';
 import { currentId } from '../core/nav.js';
 import { formatMoneySetting, getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
@@ -71,7 +71,7 @@ async function load() {
     }
     const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow, v13 });
     paintCockpit();
-    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}${v13 ? `V13 终极冠军双认证 +${(v13.summary.meanSavingsRate * 100).toFixed(4)}% · ` : ''}官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? ' 0 差异' : '，待核'}</span>`;
+    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}${v13 ? `V13 终极冠军双认证 ${signedRate(v13.summary.meanSavingsRate, 4)} · ` : ''}官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? ' 0 差异' : '，待核'}</span>`;
   } catch (error) {
     if (request === state.request && currentId() === 'summary') {
       document.querySelector('#summaryBody').innerHTML = failure(error.message, 'data-summary-retry');

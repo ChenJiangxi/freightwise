@@ -5,7 +5,7 @@ import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, lo
 import { currentUser, showPortal } from './auth.js';
 import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit, describeGroupSavings } from './context.js';
 import { on, registerActions } from './events.js';
-import { esc, fmt, moneyPhrase, wan } from './format.js';
+import { esc, fmt, moneyPhrase, signedRate, wan } from './format.js';
 import { currentId, go, NAV } from './nav.js';
 import { getTheme, setTheme, THEMES } from './shell.js';
 import { icon } from './ui.js';
@@ -295,14 +295,13 @@ async function buildGroundedAnswer(q) {
   if (v13 && /v13|v12|v11|neural|神经运筹|算法突破|八头|三阶|阻尼|冷启动|三站|冠军/.test(lower)) {
     const s = v13.summary;
     const cert = v13.certification;
-    const r60 = v13.runs.find(r => r.dt === 60);
-    const r80 = v13.runs.find(r => r.dt === 80);
+    const best = v13.runs.reduce((a, b) => b.savingsRate > a.savingsRate ? b : a);
     const ho = v13.holdoutOffline;
     return {
       traces: ['检索 api/v13', '核验 check_allocation 9/9 + compare_truncated 0 差异'],
-      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的回放快照：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；较 V11 多省 ¥${wan(s.extraSavingsOverV11)} 万`}${s.extraSavingsOverV12 == null ? '' : `，较 V12 多省 ¥${wan(s.extraSavingsOverV12)} 万`}）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>。</li><li><b>流式、离线与零负损鲁棒性</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(4)}%</b>；独立冻结后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(4)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(4)}%</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位非负</b>。</li><li><b>快照校验记录</b>：${describeCertification(v13)}。</li></ul>`,
+      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的回放快照：<ul><li><b>全月九档均省</b>：<b>${signedRate(s.meanSavingsRate, 4)}</b>（主线 adaptive ${signedRate(s.adaptiveMeanSavingsRate)} 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；相对历史 V11 的节省额差值 ${moneyPhrase(s.extraSavingsOverV11, { signed: true })}`}${s.extraSavingsOverV12 == null ? '' : `，相对历史 V12 ${moneyPhrase(s.extraSavingsOverV12, { signed: true })}`}）。</li><li><b>最高单档节约率</b>：ΔT=${best.dt} 分钟为 <b>${signedRate(best.savingsRate)}</b>（净节省 ${moneyPhrase(best.savings)}）。</li><li><b>在线回放、冻结留出与各组结果</b>：全月实时后 10 天达 <b>${signedRate(s.liveHoldoutMeanRate, 4)}</b>；独立冻结后 10 天 <b>${signedRate(ho?.holdoutMeanRate, 4)}</b>、Week 4 达 <b>${signedRate(ho?.week4MeanRate, 4)}</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位非负</b>。</li><li><b>快照校验记录</b>：${describeCertification(v13)}。</li></ul>`,
       kpis: [
-        { label: 'V13 全月九档均省', value: `+${(s.meanSavingsRate * 100).toFixed(4)}% (${s.multipleOverAdaptive.toFixed(2)}×)` },
+        { label: 'V13 全月九档均省', value: `${signedRate(s.meanSavingsRate, 4)} (${s.multipleOverAdaptive.toFixed(2)}×)` },
         { label: '官方验证与分组收益', value: `${describeGroupSavings(v13.summary)} · ${describeTruncation(cert?.compareTruncated)}` },
       ],
       actions: [
@@ -326,9 +325,9 @@ async function buildGroundedAnswer(q) {
       const winner = ro && ro.cost < a.cost ? `前瞻 rollout 略胜 ¥${fmt(a.cost - ro.cost)}` : `默认 adaptive 领先 ¥${fmt((ro?.cost || a.cost) - a.cost)}`;
       return {
         traces: [`api/simulations (dt=${dt})`, ...(vr ? [`api/v13 (dt=${dt})`] : []), `api/heuristics (dt=${dt})`, `api/bounds (dt=${dt})`],
-        html: `已检索 <b>ΔT = ${dt} 分钟档</b> 全策略对账与数学上界：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（${fmt(b.trips)} 趟，尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%，均等 ${b.meanWait.toFixed(2)} 分）。</li>${vr ? `<li><b>神经运筹 V13 ★（终极冠军双认证）</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（+${(vr.savingsRate * 100).toFixed(3)}%）</b>，满载 ${(vr.avgLoad * 100).toFixed(1)}%。</li>` : ''}<li><b>原主线 adaptive</b>：¥${wan(a.cost)} 万，净省 <b>¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(3)}%）</b>；前瞻 rollout ${((ro?.savingsRate || 0) * 100).toFixed(3)}%（${winner}）。</li><li><b>理论参照</b>：静态事后配对 ${(o.savingsRate * 100).toFixed(2)}%，数学对偶证书上限 <b>≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</b>。</li></ul>`,
+        html: `已检索 <b>ΔT = ${dt} 分钟档</b> 全策略对账与数学上界：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（${fmt(b.trips)} 趟，尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%，均等 ${b.meanWait.toFixed(2)} 分）。</li>${vr ? `<li><b>神经运筹 V13 ★（终极冠军双认证）</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（${signedRate(vr.savingsRate)}）</b>，满载 ${(vr.avgLoad * 100).toFixed(1)}%。</li>` : ''}<li><b>原主线 adaptive</b>：¥${wan(a.cost)} 万，净省 <b>¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(3)}%）</b>；前瞻 rollout ${((ro?.savingsRate || 0) * 100).toFixed(3)}%（${winner}）。</li><li><b>理论参照</b>：静态事后配对 ${(o.savingsRate * 100).toFixed(2)}%，数学对偶证书上限 <b>≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</b>。</li></ul>`,
         kpis: [
-          { label: vr ? `ΔT=${dt}′ V13 节约率` : `ΔT=${dt}′ adaptive 节约率`, value: vr ? `+${(vr.savingsRate * 100).toFixed(3)}%` : `${(a.savingsRate * 100).toFixed(3)}%` },
+          { label: vr ? `ΔT=${dt}′ V13 节约率` : `ΔT=${dt}′ adaptive 节约率`, value: vr ? `${signedRate(vr.savingsRate)}` : `${(a.savingsRate * 100).toFixed(3)}%` },
           { label: `ΔT=${dt}′ 数学上限`, value: `≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%` },
         ],
         actions: [
@@ -498,7 +497,7 @@ async function buildGroundedAnswer(q) {
         `api/simulations (${audit.mainVal.passed}/${audit.mainVal.total} 校验)`,
         `api/heuristics (${audit.heurVal.passed}/${audit.heurVal.total} 校验)`,
       ],
-      html: `<b>官方合规审计与计分归类边界：</b><ul><li><b>官方逐车校验</b>：主实验 ${audit.mainVal.passed}/${audit.mainVal.total} 份 + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total} 份${audit.v13Val.total ? ` + 冠军 V13 ${audit.v13Val.passed}/${audit.v13Val.total} 份` : ''}合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>通过未修改官方 <code>check_allocation.py</code>。</li><li><b>零未来数据截断审计（${audit.adaptTrunc?.cut || '截断点'}）</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}（${audit.v13Trunc ? `<code>neural_or_v13</code>（margin=240）<b>${fmt(audit.v13Trunc.comparedTrips)} 趟</b>、` : ''}<code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟）。</li><li><b>评分口径严格隔离</b>：同档冠军主解 <code>${audit.primaryPolicy}</code>（九档均省 +${(audit.primaryMeanRate * 100).toFixed(4)}%）计入「节省幅度 10 分」；放宽时效的 ${recPolicy.levels.join('/')} 分档与容量反事实单独报告，计入「边界与落地 20 分」。</li></ul>`,
+      html: `<b>官方合规审计与计分归类边界：</b><ul><li><b>官方逐车校验</b>：主实验 ${audit.mainVal.passed}/${audit.mainVal.total} 份 + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total} 份${audit.v13Val.total ? ` + 冠军 V13 ${audit.v13Val.passed}/${audit.v13Val.total} 份` : ''}合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>通过未修改官方 <code>check_allocation.py</code>。</li><li><b>零未来数据截断审计（${audit.adaptTrunc?.cut || '截断点'}）</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}（${audit.v13Trunc ? `<code>neural_or_v13</code>（margin=240）<b>${fmt(audit.v13Trunc.comparedTrips)} 趟</b>、` : ''}<code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟）。</li><li><b>评分口径严格隔离</b>：同档冠军主解 <code>${audit.primaryPolicy}</code>（九档均省 ${signedRate(audit.primaryMeanRate, 4)}）计入「节省幅度 10 分」；放宽时效的 ${recPolicy.levels.join('/')} 分档与容量反事实单独报告，计入「边界与落地 20 分」。</li></ul>`,
       kpis: [
         { label: '官方逐车校验通过', value: `${audit.totalPassed} / ${audit.totalFiles} 份` },
         { label: v13 ? 'V13 截断一致' : 'adaptive 截断一致', value: `${fmt((audit.v13Trunc || audit.adaptTrunc)?.comparedTrips || 0)} 趟` },
@@ -514,9 +513,9 @@ async function buildGroundedAnswer(q) {
   // Default: Dual-Track 30-Second Executive Brief
   return {
     traces: [...(v13 ? ['api/v13 (neural_or_v13)'] : []), `api/simulations (${audit.primaryPolicy})`, 'api/heuristics (windows)', 'api/bounds'],
-    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>+${(audit.primaryMeanRate * 100).toFixed(4)}%</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，${describeGroupSavings(v13?.summary)}，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>${signedRate(audit.primaryMeanRate, 4)}</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，${describeGroupSavings(v13?.summary)}，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
-      { label: `同档冠军 ${audit.primaryPolicy}`, value: `+${(audit.primaryMeanRate * 100).toFixed(4)}%` },
+      { label: `同档冠军 ${audit.primaryPolicy}`, value: `${signedRate(audit.primaryMeanRate, 4)}` },
       { label: '三档商业建议 (单独报告)', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
     ],
     actions: [

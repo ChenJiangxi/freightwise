@@ -4,6 +4,8 @@ import test from 'node:test';
 
 import { describeGroupSavings, describeTruncation, summarizeAudit, truncationStatus } from '../web/js/core/context.js';
 
+import { signedRate } from '../web/js/core/format.js';
+
 const load = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 
 test('partial and failed truncations retain their actual count and status', () => {
@@ -71,4 +73,11 @@ test('snapshot savings, group counts and verification agree with all nine rows',
 test('metrics state nonnegative groups without claiming every group is nonnegative', () => {
   assert.equal(describeGroupSavings({ groupPositivity: { positive: 169, total: 171 } }), '169/171 个分组档位非负');
   assert.equal(describeGroupSavings(null), '分组待核');
+});
+
+test('replay rates keep their sign and display missing studies without inventing zeros', () => {
+  assert.equal(signedRate(0.003), '+0.300%');
+  assert.equal(signedRate(-0.012345, 4), '−1.2345%');
+  assert.equal(signedRate(0), '0.000%');
+  assert.equal(signedRate(undefined), '待补');
 });

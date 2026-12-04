@@ -478,7 +478,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
         <article class="vz-ceiling-card is-champ">
           <small>第 3 周 · 固定 V13 框架</small>
           <strong>${(cs.devW3V13Rate * 100).toFixed(4)}% → ${(cs.devW3OracleRate * 100).toFixed(4)}%</strong>
-          <p>将常规预测替换为全知到货输入，九档净节约率多 ${(cs.devW3OracleGapRate * 100).toFixed(4)} 个百分点。</p>
+          <p>将常规预测替换为全知到货输入，九档净节约率相差 ${(cs.devW3OracleGapRate * 100).toFixed(4)} 个百分点（全知输入减去常规预测）。</p>
         </article>
         <article class="vz-ceiling-card">
           <small>对照适用范围</small>
@@ -521,7 +521,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
     <div class="vz-v11-card">
       <h4><span>全月六个时段回放</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
       <div class="vz-v11-reg-grid">${regCards}</div>
-      <p class="explain" style="margin-top:12px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(3)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位非负</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
+      <p class="explain" style="margin-top:12px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>${signedRate(ho?.holdoutMeanRate)}</b>、Week 4 达 <b>${signedRate(ho?.week4MeanRate)}</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位非负</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
       <a class="vz-algo-cta" href="#algorithm">进入「作品算法深度剖析」：查看求解架构图、五大核心创新与多维可视化 →</a>
     </div>
   </div>
