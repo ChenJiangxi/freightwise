@@ -19,7 +19,7 @@ from .primitives import (
     build_ext_table,
     build_route_table_v6,
     build_slack_reserve_map,
-    exact_max_weight_packing,
+    exact_full_route_packing,
     expected_min_normal,
     must_qty_before,
     norm_cdf,
@@ -1138,7 +1138,7 @@ def run_group_v13(
                 scored = filtered
 
             if scored:
-                chosen = exact_max_weight_packing(scored) if (use_exact_packing and len(scored) > 1) else sorted(scored, key=lambda x: (-x[0], x[1]['stops']))
+                chosen = exact_full_route_packing(scored) if (use_exact_packing and len(scored) > 1) else sorted(scored, key=lambda x: (-x[0], x[1]['stops']))
                 used_nodes = set(forced_used_nodes)
                 for _, r, reason, payload in chosen:
                     take_a_req, meta = payload

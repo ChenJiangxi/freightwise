@@ -1,5 +1,6 @@
 """Bit-exact mathematical, routing, and compiled-model primitives for Neural-OR V11."""
 from collections import defaultdict, deque
+from functools import lru_cache
 import math
 import numpy as np
 
@@ -255,6 +256,44 @@ def exact_max_weight_packing(scored_list):
 
     dfs(0, 0, 0.0)
     return [items[i] for i in best_sel[0]]
+
+
+def exact_full_route_packing(scored_list):
+    """Maximize total score over all available node-disjoint routes."""
+    ranked = sorted(scored_list, key=lambda item: (-item[0], item[1]["stops"]))
+    node_bits = {
+        node: 1 << index
+        for index, node in enumerate(sorted({stop for _, route, _, _ in ranked for stop in route["stops"]}))
+    }
+    by_node = defaultdict(list)
+    seen_masks = set()
+    for index, (score, route, _, _) in enumerate(ranked):
+        mask = sum(node_bits[node] for node in set(route["stops"]))
+        if score <= 0 or not mask or mask in seen_masks:
+            continue
+        seen_masks.add(mask)
+        for node in set(route["stops"]):
+            by_node[node_bits[node]].append((mask, score, index))
+
+    @lru_cache(maxsize=None)
+    def solve(available):
+        if not available:
+            return 0.0, ()
+        pivot = available & -available
+        best_score, best_routes = solve(available ^ pivot)
+        for mask, score, index in by_node[pivot]:
+            if available & mask != mask:
+                continue
+            remainder_score, remainder_routes = solve(available ^ mask)
+            total_score = score + remainder_score
+            if total_score >= best_score:
+                routes = tuple(sorted((index, *remainder_routes)))
+                if total_score > best_score or routes < best_routes:
+                    best_score, best_routes = total_score, routes
+        return best_score, best_routes
+
+    _, selected = solve(sum(node_bits.values()))
+    return [ranked[index] for index in selected]
 
 
 def build_ext_table(dataset, dest, dt, max_leg_sum=235):
