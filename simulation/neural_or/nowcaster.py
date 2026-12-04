@@ -56,6 +56,8 @@ def _seas7_vec(sig_1d):
 class CausalNowcasterV9:
     """50x-vectorized strictly-causal Conveyor-WIP + Sub-Type + 5m-Pulse probabilistic nowcaster."""
 
+    online_lane_discovery = False
+
     def __init__(self, transfer_df, upstream_df=None):
         self.day0 = int((transfer_df.m.min() // DAY) * DAY)
         self.end = int(transfer_df.m.max())
@@ -78,6 +80,9 @@ class CausalNowcasterV9:
         nL = len(lanes) + 1
         P = np.zeros((nL, N), dtype=np.int64)
         lane_ids = np.array([self.lane_idx[(o, d, c)] for o, d, c in zip(o_arr.tolist(), d_arr.tolist(), c_arr.tolist())], dtype=np.int64)
+        if self.online_lane_discovery:
+            self.lane_first_minute = np.full(nL, np.iinfo(np.int64).max, dtype=np.int64)
+            np.minimum.at(self.lane_first_minute, lane_ids, m_arr + self.day0)
         np.add.at(P, (lane_ids, m_arr + 1), q_arr)
         np.cumsum(P, axis=1, out=P)
         self.P = P
@@ -222,6 +227,12 @@ class CausalNowcasterV9:
         self.zero_coef = {}
         self.lane_sig_mult = {}  # (o, d, c) -> empirical residual multiplier (clamped [0.65, 1.65])
 
+    def _lane_at(self, o, d, c, now):
+        li = self.lane_idx.get((o, d, c), 0)
+        if self.online_lane_discovery and self.lane_first_minute[li] > now:
+            return 0
+        return li
+
     def _win(self, arr, idx, a, b, now):
         assert b <= now, f"CAUSALITY VIOLATION: b={b} > now={now}"
         if idx == 0 or b <= a:
@@ -313,14 +324,20 @@ class CausalNowcasterV9:
         for (o, d, cls), li in self.lane_idx.items():
             p_row = self.P[li]
             i_s = max(0, min(self.T, eff_start - self.day0 + 1))
-            i_e = max(0, min(self.T, end_m - self.day0 + 1))
+            # Labels and lane eligibility are based on arrivals strictly before the cut.
+            end_offset = 0 if self.online_lane_discovery else 1
+            i_e = max(0, min(self.T, end_m - self.day0 + end_offset))
             if p_row[i_e] - p_row[i_s] < 50:
                 continue
             for bi, h in enumerate(ANCHOR_H):
                 t_max = end_m - h - 1
                 if t_max <= eff_start:
                     continue
-                for t in range(eff_start, t_max, stride_m):
+                sample_start = eff_start
+                if self.online_lane_discovery:
+                    minutes_until_seen = max(0, int(self.lane_first_minute[li]) - eff_start)
+                    sample_start += ((minutes_until_seen + stride_m - 1) // stride_m) * stride_m
+                for t in range(sample_start, t_max, stride_m):
                     it = t - self.day0 + 1
                     y_val = float(p_row[it + h] - p_row[it])
                     fv, _, has_s, _, _ = self.extract_features(li, t, h)
@@ -410,7 +427,7 @@ class CausalNowcasterV9:
         """Return `(mu_mean, mu_med, sigma, p_zero, u15_proj)` strictly causal (`<= now`)."""
         if h <= 0:
             return 0.0, 0.0, 0.0, 1.0, 0.0
-        li = self.lane_idx.get((o, d, c), 0)
+        li = self._lane_at(o, d, c, now)
         if li == 0:
             return 0.0, 0.0, 0.0, 1.0, 0.0
         fv, s7, has_s, u15_proj, _ = self.extract_features(li, now, h)
@@ -464,7 +481,7 @@ class CausalNowcasterV9:
 
     def lane_wip_and_u15(self, o, d, c, now):
         """O(1) strictly-causal lookup of `(u5_proj, u15_proj, dwip_proj)` for AI Layer 2 features."""
-        li = self.lane_idx.get((o, d, c), 0)
+        li = self._lane_at(o, d, c, now)
         if li == 0:
             return 0.0, 0.0, 0.0
         inow = now - self.day0 + 1
@@ -476,7 +493,7 @@ class CausalNowcasterV9:
         return bf[li, inow, 8], bf[li, inow, 9], bf[li, inow, 7]
 
     def lane_avg_rate_per_min(self, o, d, c, now, days=7):
-        li = self.lane_idx.get((o, d, c), 0)
+        li = self._lane_at(o, d, c, now)
         if li == 0:
             return 0.0
         span = min(days * DAY, max(1, now - self.day0 + 1))
@@ -501,10 +518,12 @@ class CausalNowcasterV9Plus(CausalNowcasterV9):
       same time-of-day blended with 60m rate & upstream conveyor (-9.6% WMAPE on D01 h=15m).
     """
 
+    online_lane_discovery = True
+
     def predict_dist(self, o, d, c, now, h, model_dict=None):
         if h <= 0:
             return 0.0, 0.0, 0.0, 1.0, 0.0
-        li = self.lane_idx.get((o, d, c), 0)
+        li = self._lane_at(o, d, c, now)
         if li == 0:
             return 0.0, 0.0, 0.0, 1.0, 0.0
 
@@ -566,6 +585,3 @@ class CausalNowcasterV9Plus(CausalNowcasterV9):
             return mu, mu, math.sqrt(100.0 + 16.0 * mu), math.exp(-mu / 14.0), u15_proj
 
         return super().predict_dist(o, d, c, now, h, model_dict)
-
-
-
