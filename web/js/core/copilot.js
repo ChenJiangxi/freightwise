@@ -3,7 +3,7 @@
 
 import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from './api.js';
 import { currentUser, showPortal } from './auth.js';
-import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit } from './context.js';
+import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit, describeGroupSavings } from './context.js';
 import { on, registerActions } from './events.js';
 import { esc, fmt, moneyPhrase, wan } from './format.js';
 import { currentId, go, NAV } from './nav.js';
@@ -300,10 +300,10 @@ async function buildGroundedAnswer(q) {
     const ho = v13.holdoutOffline;
     return {
       traces: ['检索 api/v13', '核验 check_allocation 9/9 + compare_truncated 0 差异'],
-      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的回放快照：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；较 V11 多省 ¥${wan(s.extraSavingsOverV11)} 万`}${s.extraSavingsOverV12 == null ? '' : `，较 V12 多省 ¥${wan(s.extraSavingsOverV12)} 万`}）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>（60/80/100 连续三档稳超 5.1%）。</li><li><b>流式、离线与零负损鲁棒性</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(4)}%</b>（月末 8/29–31 首破 4% 达 +4.041%）；独立冻结后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(4)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(4)}%</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。</li><li><b>快照校验记录</b>：${describeCertification(v13)}。</li></ul>`,
+      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的回放快照：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；较 V11 多省 ¥${wan(s.extraSavingsOverV11)} 万`}${s.extraSavingsOverV12 == null ? '' : `，较 V12 多省 ¥${wan(s.extraSavingsOverV12)} 万`}）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>。</li><li><b>流式、离线与零负损鲁棒性</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(4)}%</b>；独立冻结后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(4)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(4)}%</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位非负</b>。</li><li><b>快照校验记录</b>：${describeCertification(v13)}。</li></ul>`,
       kpis: [
         { label: 'V13 全月九档均省', value: `+${(s.meanSavingsRate * 100).toFixed(4)}% (${s.multipleOverAdaptive.toFixed(2)}×)` },
-        { label: '官方双认证 & 零负损', value: `171/171 · ${describeTruncation(cert?.compareTruncated)}` },
+        { label: '官方验证与分组收益', value: `${describeGroupSavings(v13.summary)} · ${describeTruncation(cert?.compareTruncated)}` },
       ],
       actions: [
         { label: '去仿真对照看 V13 冠军面板', hash: 'simulations' },
@@ -514,7 +514,7 @@ async function buildGroundedAnswer(q) {
   // Default: Dual-Track 30-Second Executive Brief
   return {
     traces: [...(v13 ? ['api/v13 (neural_or_v13)'] : []), `api/simulations (${audit.primaryPolicy})`, 'api/heuristics (windows)', 'api/bounds'],
-    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>+${(audit.primaryMeanRate * 100).toFixed(4)}%</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，171/171 组零负损，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>+${(audit.primaryMeanRate * 100).toFixed(4)}%</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，${describeGroupSavings(v13?.summary)}，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
       { label: `同档冠军 ${audit.primaryPolicy}`, value: `+${(audit.primaryMeanRate * 100).toFixed(4)}%` },
       { label: '三档商业建议 (单独报告)', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },

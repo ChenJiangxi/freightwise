@@ -1,6 +1,8 @@
 import pytest
 
-from simulation.publish_v13 import V13_DELTAS, count_tier_comparisons, parse_cert_log
+from simulation.publish_v13 import (
+    V13_DELTAS, count_tier_comparisons, parse_cert_log, verified_study_rows,
+)
 
 
 def make_log():
@@ -44,3 +46,15 @@ def test_missing_reference_is_not_a_win():
         {"savingsRate": 0.03, "reference": 0.04},
     ]
     assert count_tier_comparisons(rows, "reference") == (2, 1)
+
+
+def test_study_requires_official_results_from_the_same_engine():
+    commit = "a" * 40
+    rows = [dict(dt=dt, official=True) for dt in reversed(V13_DELTAS)]
+    study = dict(scope="frozen_checkpoints", engineCommit=commit, tiers=rows)
+    assert [row["dt"] for row in verified_study_rows(study, "frozen_checkpoints", commit)] == list(V13_DELTAS)
+    with pytest.raises(ValueError, match="engine commit"):
+        verified_study_rows(study, "frozen_checkpoints", "b" * 40)
+    rows[-1]["official"] = False
+    with pytest.raises(ValueError, match="official allocation verification"):
+        verified_study_rows(study, "frozen_checkpoints", commit)

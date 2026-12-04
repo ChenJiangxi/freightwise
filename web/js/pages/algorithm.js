@@ -101,7 +101,7 @@ const ARCH_MODULES = [
       '采用严格无偏盈亏平衡线（> 0 元）执行准入过滤，精准拦下“当下便宜、未来添堵”的陷阱单',
       '针对同分钟共享站点的候选冲突图，运行精确最大权独立集（Exact MWIS）分支定界求解全局最优互不冲突派车组合（< 0.05 ms）',
     ],
-    guard: '全月 9 档 × 19 组实现 171/171（100%）零负损，所有派车指令直接满足官方 7 大硬约束与单分元金额一致。',
+    guard: '按目的园、货类和等待档位汇总收益；逐车约束与费用以官方复算结果为准。',
   },
   {
     id: 'evolve',
@@ -120,7 +120,7 @@ const ARCH_MODULES = [
       '将八头集成蒸馏为 9 微秒混合代理（65% 编译树 + 35% 残差网），在历史流上对边界候选做再生耦合反事实双轨推演（拼 vs 不拼直至队列重合，未重合处接更新贝尔曼终值）',
       '通过信赖域阻尼融合（0.35 × 二阶锚点 + 0.65 × 三阶精修）平滑价值模型的更新',
     ],
-    guard: '每次在线训练提前 240 分钟截止快照采集，历史 8/25 指定截断范围内记录 826,219 趟车次 0 差异、全月 1,044,817 趟 0 错误。',
+    guard: '训练仅使用检查点前的历史窗。指定截断点的前缀一致性与逐车复算状态由结果快照提供。',
   },
 ];
 
@@ -128,7 +128,7 @@ const CORE_INNOVATIONS = [
   {
     num: '01',
     layer: '感知机制创新',
-    badge: 'WMAPE 30.2%–36.9% · 冷启动误差再降 5.2%–9.6%',
+    badge: '预测误差按档回放',
     title: '基于物理质量守恒与冷启动平滑的因果概率短临预测',
     before: '传统规则仅凭静态在库箱数拍板，或只做单点均值预测；零历史冷启动首两日预测方差剧烈抖动，极易引发“车到站没货”或误判尾车。',
     after: '发现上游完工流水与下游月台到达存在 1:1 物理质量守恒，以因果卷积引入传送带脉冲，并首创首日长视野流率融合 + 次日因果核平滑，直接输出完整到达分布 (μ, σ, P₀)。',
@@ -155,7 +155,7 @@ const CORE_INNOVATIONS = [
   {
     num: '04',
     layer: '神经运筹创新',
-    badge: '推升至 +3.607% · 171/171 全分组零负损',
+    badge: '树模型与残差网联合估值',
     title: '再生耦合反事实双轨评估 × 多深度异构集成长期残差决策',
     before: '局部物理公式看不见跨小时队列连锁反应——当下看似省 ¥80 的拼车可能抽干途经站库存，害两小时后多发一趟低载尾车；而纯端到端黑盒网络又缺乏物理可解释性与鲁棒性。',
     after: '保留可解释运筹初评作为锚点，由八头异构集成（6 棵多深度 L2/L1 梯度树 + 2 个残差网）专注学习「长期队列价值残差」；训练真值由 9μs 混合蒸馏代理驱动“拼 vs 不拼”再生耦合反事实推演严格生成。',
@@ -164,7 +164,7 @@ const CORE_INNOVATIONS = [
   {
     num: '05',
     layer: '在线更新与全知到货对照',
-    badge: '全月 +3.6481%（主线 5.08×）· 历史回放',
+    badge: '按已结束的历史窗口更新',
     title: '零外部历史信赖域阻尼三阶在线自进化与 第 3 周全知到货对照',
     before: '离线训练依赖外部历史难以规避未来泄露嫌疑；而严格零历史在线场景下，激进的高阶策略迭代（PI-3）在样本积累早期极易过冲震荡，甚至出现“越迭代越差”。',
     after: '以 Polyak 阻尼融合二阶与三阶价值模型，并用第 3 周全知到货对照观察固定策略对到货信息的敏感度。',
@@ -318,7 +318,7 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="44" y="224" font-size="11" fill="var(--ink)">• 质量守恒卷积上游脉冲</text>
       <text x="44" y="244" font-size="11" fill="var(--ink)">• 首两日冷启动因果平滑</text>
       <text x="44" y="264" font-size="11" font-weight="600" fill="#0d9488">➔ 输出全分布 (μ, σ, P₀)</text>
-      <text x="44" y="282" font-size="10" fill="var(--muted)">全月 WMAPE 30.2%–36.9%</text>
+      <text x="44" y="282" font-size="10" fill="var(--muted)">WMAPE 见逐档验证</text>
     </g>
 
     <!-- Arrow 02 -> 03 -->
@@ -413,7 +413,7 @@ function renderArchBlueprintSvg(activeIdx) {
 
     <rect x="832" y="372" width="270" height="64" rx="11" fill="rgba(5,150,105,0.10)" stroke="#059669" stroke-width="1.8"/>
     <text x="967" y="396" text-anchor="middle" font-size="12.2" font-weight="800" fill="#059669">✓ 官方双认证零误差交付</text>
-    <text x="967" y="418" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--ink)">历史快照逐车 1,044,817 趟 · 截断 0 差</text>
+    <text x="967" y="418" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--ink)">以当前回放的逐车和截断记录为准</text>
   </svg>`;
 }
 
@@ -488,7 +488,7 @@ function renderWaterfallSvg(v13) {
   const r7 = rateByKey('v7', 2.6834);
   const r10 = rateByKey('v101', 3.3360);
   const r12 = rateByKey('v12', 3.6071);
-  const r13 = rateByKey('v13', 3.6481);
+  const r13 = v13.summary.meanSavingsRate * 100;
 
   const steps = [
     { l1: '主线规则', l2: '基线 V0', start: 0, end: r0, val: r0, kind: 'base', col: '#64748b' },
@@ -749,21 +749,15 @@ function renderMicroSimSvg(stepIdx) {
    Section 3D: 31-Day Causal Timeline + 8-Head Polyak Damping Dual Diagrams
    ============================================================================ */
 function renderTimelineSvg(v13) {
-  const regs = v13?.regimes || [
-    { label: 'Day 0', v13Rate: 0.02045 },
-    { label: '首周余下', v13Rate: 0.02934 },
-    { label: '第 2 周', v13Rate: 0.03509 },
-    { label: '第 3 周', v13Rate: 0.04067 },
-    { label: '第 4 周', v13Rate: 0.04127 },
-    { label: '月末', v13Rate: 0.04041 },
-  ];
+  const regs = v13?.regimes || [];
+  if (regs.length !== 6 || !regs.every(reg => Number.isFinite(reg.v13Rate))) return '';
   const pts = [
-    { x: 56, label: 'D0', rate: (regs[0]?.v13Rate || 0.02045) * 100, dy: -10 },
-    { x: 140, label: 'W1余', rate: (regs[1]?.v13Rate || 0.02934) * 100, dy: -10 },
-    { x: 234, label: 'W2', rate: (regs[2]?.v13Rate || 0.03509) * 100, dy: -10 },
-    { x: 332, label: 'W3', rate: (regs[3]?.v13Rate || 0.04067) * 100, dy: 16 },
-    { x: 432, label: 'W4', rate: (regs[4]?.v13Rate || 0.04127) * 100, dy: -10 },
-    { x: 494, label: '月末', rate: (regs[5]?.v13Rate || 0.04041) * 100, dy: 16 },
+    { x: 56, label: 'D0', rate: regs[0].v13Rate * 100, dy: -10 },
+    { x: 140, label: 'W1余', rate: regs[1].v13Rate * 100, dy: -10 },
+    { x: 234, label: 'W2', rate: regs[2].v13Rate * 100, dy: -10 },
+    { x: 332, label: 'W3', rate: regs[3].v13Rate * 100, dy: 16 },
+    { x: 432, label: 'W4', rate: regs[4].v13Rate * 100, dy: -10 },
+    { x: 494, label: '月末', rate: regs[5].v13Rate * 100, dy: 16 },
   ];
   const yOf = v => 192 - (v / 5.0) * 124;
   const poly = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${yOf(p.rate).toFixed(1)}`).join(' ');
@@ -790,7 +784,7 @@ function renderTimelineSvg(v13) {
       .join('')}
     <line x1="392" y1="34" x2="392" y2="192" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 3"/>
     <rect x="332" y="10" width="184" height="20" rx="6" fill="rgba(220,38,38,0.10)"/>
-    <text x="424" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">8/25 截断审计：826,219 趟 0 差</text>
+    <text x="424" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">截断对照覆盖指定前缀范围</text>
     <path d="${area}" fill="url(#algoEvoArea)"/>
     <path d="${poly}" fill="none" stroke="#059669" stroke-width="2.8"/>
     ${pts
@@ -893,7 +887,7 @@ function buildHtml(v13) {
       <span class="tag">V13 结果 · ${describeCertification(v13)}</span>
     </div>
     <h2 class="algo-hero-title">以因果概率预测为眼、运筹精确求解为骨、在线自进化为脑的跨园拼车引擎</h2>
-    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 8 月回放快照指标。</p>
+    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 ${v13.meta.resultScope === 'historical' ? '归档的原版' : '修订版'} 8 月回放指标。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均净节约率 (8/1–31)</small>
@@ -901,12 +895,12 @@ function buildHtml(v13) {
         <span>累计净省 ${moneyPhrase(s.totalSavings)} · 原主线 ${s.multipleOverAdaptive.toFixed(2)}×</span>
       </div>
       <div class="algo-metric">
-        <small>全分组无负损鲁棒性 (19 组 × 9 档)</small>
+        <small>非负收益的分组档位</small>
         <strong>${s.groupPositivity.positive} / ${s.groupPositivity.total}</strong>
-        <span>100% 零负损 · 核心 6 档 114/114 全正</span>
+        <span>${s.groupPositivity.total - s.groupPositivity.positive} 个档位分组为负 · 核心 6 档 ${s.coreSixTiersPositivity.positive}/${s.coreSixTiersPositivity.total} 严格节省</span>
       </div>
       <div class="algo-metric">
-        <small>历史流式回放后 10 天 / 离线 W4</small>
+        <small>全月在线后 10 天 / 冻结第 4 周</small>
         <strong>+${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</strong>
         <span>离线冻结 W4 达 +${((v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</span>
       </div>
@@ -1014,7 +1008,7 @@ function buildHtml(v13) {
   <section class="panel bento-spot section" id="algoLineageSec">
     ${panelHead(
       '四、研发实证溯源：完整 14 代算法演进全谱系（V0 基线 → V1–V13 逐代进化 → V14 边界封箱）',
-      '每一代均完整列明中文全称、直击痛点、核心机理突破与如实标注的核验口径，清晰还原作品算法从 +0.718% 一步步演化至 +3.6481% 的完整科研脉络',
+      '每一代均完整列明中文全称、直击痛点、核心机理突破与如实标注的核验口径，展示各代策略的历史验证范围与当前 V13 的全月复跑指标',
       `<div class="algo-lin-filters" role="tablist" aria-label="代数筛选">
         <button type="button" class="algo-lin-btn ${state.linFilter === 'all' ? 'on' : ''}" data-lin-filter="all">全部 15 阶段</button>
         <button type="button" class="algo-lin-btn ${state.linFilter === 'certified' ? 'on' : ''}" data-lin-filter="certified">全月官方核验 (8)</button>

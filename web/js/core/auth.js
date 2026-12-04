@@ -2,7 +2,7 @@
 // Supports Password Auth + Simulated Enterprise WeCom/Feishu QR Scan Auth.
 
 import { loadHeuristics, loadSimulations, loadStructure, loadV13 } from './api.js';
-import { app, describeTruncation, summarizeAudit } from './context.js';
+import { app, describeTruncation, summarizeAudit, describeGroupSavings } from './context.js';
 import { closeCmd, closeCopilot } from './copilot.js';
 import { on, registerActions } from './events.js';
 import { esc, wan } from './format.js';
@@ -60,9 +60,10 @@ const portalState = {
     parks: 21,
     lanes: 158,
     upstreamDrop: '28',
-    onlineMean: '+3.648%',
-    onlineMultiple: '5.08×',
-    onlineSaveWan: '823.89',
+    onlineMean: '待核',
+    onlineMultiple: '—',
+    groupSavings: '分组待核',
+    onlineSaveWan: '—',
     totalChecks: '待核',
     auditTruncation: '待核',
   },
@@ -145,6 +146,7 @@ export async function initPortal(onUnlocked) {
       portalState.metrics.onlineMean = `+${(vs.meanSavingsRate * 100).toFixed(3)}%`;
       portalState.metrics.onlineMultiple = `${vs.multipleOverAdaptive.toFixed(2)}×`;
       portalState.metrics.onlineSaveWan = wan(vs.totalSavings);
+      portalState.metrics.groupSavings = describeGroupSavings(vs);
     }
     if (st.status === 'fulfilled' && st.value.upstream?.aggregate) {
       const agg = st.value.upstream.aggregate;
@@ -203,7 +205,7 @@ function updateCoverMetrics() {
   set('#cmNetwork', `${m.parks} 活跃园区 · ${m.lanes} 条有向线路全量验证`);
   set('#cmDrop', `↓ ${m.upstreamDrop}%`);
   set('#cmChecks', `${m.onlineMean} · ${m.totalChecks}`);
-  set('#cmOnline', `神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.auditTruncation}）`);
+  set('#cmOnline', `神经运筹 V13 九档均省（主线 ${m.onlineMultiple} · ${m.groupSavings} · 截断 ${m.auditTruncation}）`);
   if (m.inputRowsWan) set('#cmRows', `${m.inputRowsWan} 万条`);
 }
 
@@ -337,7 +339,7 @@ function renderPortal() {
             <article class="cover-pillar">
               <small>现行约束冠军解 V13 与双认证</small>
               <strong class="amber" id="cmChecks">${m.onlineMean} · ${m.totalChecks}</strong>
-              <p id="cmOnline">神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.auditTruncation}）</p>
+              <p id="cmOnline">神经运筹 V13 九档均省（主线 ${m.onlineMultiple} · ${m.groupSavings} · 截断 ${m.auditTruncation}）</p>
             </article>
           </section>
         </div>`

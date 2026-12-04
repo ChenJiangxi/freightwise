@@ -3,6 +3,7 @@ import argparse
 import csv
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -73,6 +74,31 @@ def parse_cert_log(log_text: str):
         diffTrips=0,
         conclusion="该截断点的比较范围内未发现车次差异",
     ), full_sec
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verified_study_rows(study, scope, engine_commit):
+    if study.get("scope") != scope or study.get("engineCommit") != engine_commit:
+        raise ValueError(f"Mismatched protocol or engine commit for {scope}.")
+    rows = study["tiers"]
+    if len(rows) != len(V13_DELTAS) or {row["dt"] for row in rows} != set(V13_DELTAS):
+        raise ValueError(f"{scope} requires one result for each of the nine tiers.")
+    if not all(row.get("official") is True for row in rows):
+        raise ValueError(f"{scope} requires official allocation verification for every tier.")
+    return sorted(rows, key=lambda row: row["dt"])
+
+
+def savings_rate(baseline_cost, cost):
+    if baseline_cost <= 0:
+        raise ValueError("Expected positive baseline cost.")
+    return (baseline_cost - cost) / baseline_cost
 
 
 def count_tier_comparisons(runs, reference):
@@ -223,7 +249,11 @@ def publish(
     v5_dir: Path | None = None,
     holdout_json: Path | None = None,
     ceiling_json: Path | None = None,
+    reference_snapshot: Path | None = None,
+    engine_commit: str | None = None,
 ):
+    if engine_commit is not None and not re.fullmatch(r"[0-9a-f]{40}", engine_commit):
+        raise ValueError("Expected the complete hexadecimal commit hash of the rerun.")
     raw_results = json.loads((full_dir / "run_results.json").read_text(encoding="utf-8"))
     meta_by_dt = json.loads((full_dir / "v13_meta.json").read_text(encoding="utf-8")) if (full_dir / "v13_meta.json").is_file() else {}
     v12_results = json.loads((v12_dir / "run_results.json").read_text(encoding="utf-8")) if v12_dir and (v12_dir / "run_results.json").is_file() else None
@@ -234,6 +264,15 @@ def publish(
     sim_orig = json.loads((out_path.parent / "simulations.json").read_text(encoding="utf-8"))
     alloc_records, trunc_by_dt, trunc_summary, full_sec = parse_cert_log(cert_log.read_text(encoding="utf-8"))
     alloc_map = {r["dt"]: r for r in alloc_records}
+    reference = {}
+    if reference_snapshot:
+        archived = json.loads(reference_snapshot.read_text(encoding="utf-8"))
+        for key in ("sourceStart", "sourceEnd", "inputRows", "boxes"):
+            if archived["meta"][key] != sim_orig["meta"][key]:
+                raise ValueError(f"Archived comparisons use a different input: {key}.")
+        reference = {row["dt"]: row for row in archived["runs"]}
+        if set(reference) != set(V13_DELTAS):
+            raise ValueError("Archived comparisons require all nine reference baselines.")
 
     base_by_dt = {r["dt"]: r for r in raw_results if r["policy"] == "baseline"}
     v13_by_dt = {r["dt"]: r for r in raw_results if r["policy"] != "baseline"}
@@ -245,6 +284,7 @@ def publish(
     runs = []
     tot_pos_groups = tot_groups = 0
     core_pos = core_tot = 0
+    strict_pos_groups = 0
     adaptive_by_dt = {
         x["dt"]: x["savingsRate"] for x in sim_orig["runs"] if x["policy"] == "adaptive"
     }
@@ -260,6 +300,14 @@ def publish(
         assert int(b["cost"]) == int(ref_b["cost"]) and int(b["boxes"]) == int(ref_b["boxes"]), f"Baseline mismatch at dt={dt}"
         assert alloc_map[dt]["recheckedCost"] == int(r["cost"]) and alloc_map[dt]["recheckedTrips"] == int(r["trips"]), f"check_allocation mismatch at dt={dt}"
 
+        allocation_path = full_dir / f"alloc_pool_dt{dt:03d}.csv"
+        allocation_hash = file_sha256(allocation_path)
+        if r.get("allocation", {}).get("sha256") != allocation_hash:
+            raise ValueError(f"Allocation hash does not match the completed run at dt={dt}.")
+        archived_row = reference.get(dt)
+        if archived_row and archived_row["baselineCost"] != b["cost"]:
+            raise ValueError(f"Archived reference baseline mismatch at dt={dt}.")
+
         sav = float(b["cost"] - r["cost"])
         sav_rate = sav / float(b["cost"])
         total_savings += sav
@@ -267,15 +315,20 @@ def publish(
         v12_r = v12_by_dt.get(dt)
         v11_r = v11_by_dt.get(dt)
         v101_r = v101_by_dt.get(dt)
-        v12_sav_rate = (float(b["cost"] - v12_r["cost"]) / float(b["cost"])) if v12_r else None
-        v11_sav_rate = (float(b["cost"] - v11_r["cost"]) / float(b["cost"])) if v11_r else None
-        v101_sav_rate = (float(b["cost"] - v101_r["cost"]) / float(b["cost"])) if v101_r else None
-        if v12_r:
-            total_v12_savings += float(b["cost"] - v12_r["cost"])
-        if v11_r:
-            total_v11_savings += float(b["cost"] - v11_r["cost"])
-        if v101_r:
-            total_v101_savings += float(b["cost"] - v101_r["cost"])
+        archived_row = archived_row or {}
+        v12_sav_rate = savings_rate(b["cost"], v12_r["cost"]) if v12_r else archived_row.get("v12SavingsRate")
+        v11_sav_rate = savings_rate(b["cost"], v11_r["cost"]) if v11_r else archived_row.get("v11SavingsRate")
+        v101_sav_rate = savings_rate(b["cost"], v101_r["cost"]) if v101_r else archived_row.get("v101SavingsRate")
+        for rate, version in ((v12_sav_rate, "v12"), (v11_sav_rate, "v11"), (v101_sav_rate, "v101")):
+            if rate is None:
+                continue
+            saving = round(b["cost"] * rate, 2)
+            if version == "v12":
+                total_v12_savings += saving
+            elif version == "v11":
+                total_v11_savings += saving
+            else:
+                total_v101_savings += saving
 
         bg = {(g["dest"], g["cargo"]): g for g in b["groups"]}
         groups_out = []
@@ -285,6 +338,8 @@ def publish(
             tot_groups += 1
             if gsav >= 0:
                 tot_pos_groups += 1
+            if gsav > 0:
+                strict_pos_groups += 1
             if 40 <= dt <= 140:
                 core_tot += 1
                 if gsav > 0:
@@ -338,6 +393,7 @@ def publish(
             groups=groups_out,
             verification=dict(
                 official=True,
+                allocationSha256=allocation_hash,
                 recheckedCost=alloc_map[dt]["recheckedCost"],
                 recheckedTrips=alloc_map[dt]["recheckedTrips"],
                 truncatedTrips=tr_info["fullTrips"],
@@ -354,55 +410,93 @@ def publish(
     holdout_offline = None
     if holdout_json and holdout_json.is_file():
         ho_raw = json.loads(holdout_json.read_text(encoding="utf-8"))
-        ho_rows = []
-        for dt in dts:
-            item = ho_raw[str(dt)]
-            ho_rows.append(dict(
-                dt=dt,
-                holdoutRate=item["ho_sav"] / 100.0,
-                holdoutPureRate=item["ho_pure"] / 100.0,
-                week4Rate=item["w4_sav"] / 100.0,
-                wmape=item.get("ho_wmape"),
-                pools=item.get("ho_pools", 0),
-            ))
-        holdout_offline = dict(
-            trainWindow="2026-08-02 — 2026-08-21 (严格 < 8/22，离线冻结不重训)",
-            holdoutWindow="2026-08-22 — 2026-08-31",
-            week4Window="2026-08-22 — 2026-08-28",
-            holdoutMeanRate=float(np.mean([x["holdoutRate"] for x in ho_rows])),
-            holdoutPureMeanRate=float(np.mean([x["holdoutPureRate"] for x in ho_rows])),
-            week4MeanRate=float(np.mean([x["week4Rate"] for x in ho_rows])),
-            v12HoldoutMeanRate=0.039740,
-            v11Week4MeanRate=0.040639,
-            v101HoldoutMeanRate=0.039610,
-            tiers=ho_rows,
-        )
+        if ho_raw.get("scope") == "frozen_checkpoints":
+            rows = verified_study_rows(ho_raw, "frozen_checkpoints", engine_commit)
+            ho_rows = [
+                dict(
+                    row,
+                    holdoutRate=savings_rate(row["baselineCost"], row["cost"]),
+                    week4Rate=savings_rate(row["week4BaselineCost"], row["week4Cost"]),
+                )
+                for row in rows
+            ]
+            holdout_offline = dict(
+                scope=ho_raw["scope"],
+                engineCommit=engine_commit,
+                trainWindow=ho_raw["trainWindow"],
+                holdoutWindow=ho_raw["holdoutWindow"],
+                week4Window=ho_raw["week4Window"],
+                official=True,
+                holdoutMeanRate=float(np.mean([row["holdoutRate"] for row in ho_rows])),
+                week4MeanRate=float(np.mean([row["week4Rate"] for row in ho_rows])),
+                tiers=ho_rows,
+            )
+        else:
+            ho_rows = []
+            for dt in dts:
+                item = ho_raw[str(dt)]
+                ho_rows.append(dict(
+                    dt=dt,
+                    holdoutRate=item["ho_sav"] / 100.0,
+                    holdoutPureRate=item["ho_pure"] / 100.0,
+                    week4Rate=item["w4_sav"] / 100.0,
+                    wmape=item.get("ho_wmape"),
+                    pools=item.get("ho_pools", 0),
+                ))
+            holdout_offline = dict(
+                trainWindow="2026-08-02 — 2026-08-21 (严格 < 8/22，离线冻结不重训)",
+                holdoutWindow="2026-08-22 — 2026-08-31",
+                week4Window="2026-08-22 — 2026-08-28",
+                holdoutMeanRate=float(np.mean([x["holdoutRate"] for x in ho_rows])),
+                holdoutPureMeanRate=float(np.mean([x["holdoutPureRate"] for x in ho_rows])),
+                week4MeanRate=float(np.mean([x["week4Rate"] for x in ho_rows])),
+                v12HoldoutMeanRate=0.039740,
+                v11Week4MeanRate=0.040639,
+                v101HoldoutMeanRate=0.039610,
+                tiers=ho_rows,
+            )
 
     ceiling_study = None
     if ceiling_json and ceiling_json.is_file():
         cv = json.loads(ceiling_json.read_text(encoding="utf-8"))
-        qm = cv["quantitative_ceiling_map_dev_w3"]
-        ew = cv["empirical_walls_proved"]
-        cs = ew["block_b_cold_start_regret"]
-        v14d = ew["v14_dev_w3_ablation"]
-        v14o = ew["v14_online_w12_ablation_early_stopped"]
-        ceiling_study = dict(
-            scope="fixed_policy_oracle_replay",
-            date=cv["date"],
-            devW3V13Rate=qm["v13_causal_avg_pct"] / 100.0,
-            devW3OracleRate=qm["v13_plus_exact_oracle_nc_pct"] / 100.0,
-            devW3Pi0OracleRate=qm["pi0_plus_exact_oracle_nc_pct"] / 100.0,
-            devW3OracleGapRate=(qm["v13_plus_exact_oracle_nc_pct"] - qm["v13_causal_avg_pct"]) / 100.0,
-            coldStartD0RegretPct=cs["D0_regret_pct"],
-            coldStartW1D16RegretPct=cs["W1_D1_6_regret_pct"],
-            coldStartFullAugImpactPct=cs["W1_full_aug_impact_pct"],
-            w2LiveMinusFrozenPct=cs["W2_live_minus_frozen_w3_pct"],
-            v14MaxStaticGainPct=round(v14d["S12_Regime_4_drift_feats"] - v14d["B0_V13"], 4),
-            v14RuntimeInflationPct=26.5,
-            v14OnlineW2Dt40DiffPct=v14o["dt40_w2_diff"],
-            v14OnlineW2Dt60DiffPct=v14o["dt60_w2_diff"],
-            summaryText="第 3 周对照在同一 V13 决策框架中替换到货预测，衡量该策略获得全知到货信息后的样本收益。该对照仅适用于实验条件；在线最优上界需要覆盖全部可行策略的独立证明。",
-        )
+        if cv.get("scope") == "fixed_policy_oracle_replay":
+            oracle_rows = verified_study_rows(cv, "fixed_policy_oracle_replay", engine_commit)
+            normal_rate = float(np.mean([savings_rate(row["baselineCost"], row["causalCost"]) for row in oracle_rows]))
+            exact_rate = float(np.mean([savings_rate(row["baselineCost"], row["oracleCost"]) for row in oracle_rows]))
+            ceiling_study = dict(
+                scope=cv["scope"],
+                engineCommit=engine_commit,
+                window=cv["window"],
+                officialFeasibility=True,
+                devW3V13Rate=normal_rate,
+                devW3OracleRate=exact_rate,
+                devW3OracleGapRate=exact_rate - normal_rate,
+                tiers=oracle_rows,
+                summaryText="第 3 周冻结同一 V13 模型，比较常规预测与全知到货输入的样本收益。",
+            )
+        else:
+            qm = cv["quantitative_ceiling_map_dev_w3"]
+            ew = cv["empirical_walls_proved"]
+            cs = ew["block_b_cold_start_regret"]
+            v14d = ew["v14_dev_w3_ablation"]
+            v14o = ew["v14_online_w12_ablation_early_stopped"]
+            ceiling_study = dict(
+                scope="fixed_policy_oracle_replay",
+                date=cv["date"],
+                devW3V13Rate=qm["v13_causal_avg_pct"] / 100.0,
+                devW3OracleRate=qm["v13_plus_exact_oracle_nc_pct"] / 100.0,
+                devW3Pi0OracleRate=qm["pi0_plus_exact_oracle_nc_pct"] / 100.0,
+                devW3OracleGapRate=(qm["v13_plus_exact_oracle_nc_pct"] - qm["v13_causal_avg_pct"]) / 100.0,
+                coldStartD0RegretPct=cs["D0_regret_pct"],
+                coldStartW1D16RegretPct=cs["W1_D1_6_regret_pct"],
+                coldStartFullAugImpactPct=cs["W1_full_aug_impact_pct"],
+                w2LiveMinusFrozenPct=cs["W2_live_minus_frozen_w3_pct"],
+                v14MaxStaticGainPct=round(v14d["S12_Regime_4_drift_feats"] - v14d["B0_V13"], 4),
+                v14RuntimeInflationPct=26.5,
+                v14OnlineW2Dt40DiffPct=v14o["dt40_w2_diff"],
+                v14OnlineW2Dt60DiffPct=v14o["dt60_w2_diff"],
+                summaryText="第 3 周对照在同一 V13 决策框架中替换到货预测，衡量该策略获得全知到货信息后的样本收益。该对照仅适用于实验条件；在线最优上界需要覆盖全部可行策略的独立证明。",
+            )
 
     run_provenance = meta_by_dt.get("_run", {})
     code_hashes = run_provenance.get("codeHashes")
@@ -416,6 +510,20 @@ def publish(
     v11_mean = float(np.mean([x["v11SavingsRate"] for x in runs])) if compared_v11 == len(dts) else 0.035231
     v101_mean = float(np.mean([x["v101SavingsRate"] for x in runs])) if compared_v101 == len(dts) else 0.033360
 
+    def evolution_mean(raw, archived_rate):
+        if raw is None:
+            return archived_rate
+        rates = {
+            row["dt"]: savings_rate(base_by_dt[row["dt"]]["cost"], row["cost"])
+            for row in raw if row["policy"] != "baseline" and row["dt"] in dts
+        }
+        if set(rates) != set(dts):
+            raise ValueError("A supplied comparison run must cover all nine tiers.")
+        return float(np.mean([rates[dt] for dt in dts]))
+
+    v5_mean = evolution_mean(v5_results, 0.018046)
+    v7_mean = evolution_mean(v7_results, 0.026834)
+
     tot_rsv = sum(x["rsvExt"] for x in runs)
     tot_ext = sum(x["dynExt"] for x in runs)
     tot_sp = sum(x["splitA"] for x in runs)
@@ -425,9 +533,11 @@ def publish(
         meta=dict(
             version="V13",
             policy="neural_or_v13",
-            name="神经运筹 V13（Neural-OR 终极冠军）",
+            name="神经运筹 V13（修订版）",
             information="冷启动短临预测 + 阻尼三阶在线策略迭代 + 八头异构集成（零外部历史）",
             resultScope="replay" if code_hashes else "historical",
+            resultEngineCommit=engine_commit if code_hashes else None,
+            referenceSnapshotSha256=file_sha256(reference_snapshot) if reference_snapshot else None,
             generatedAt=datetime.now(timezone.utc).isoformat(),
             sourceStart=sim_orig["meta"]["sourceStart"],
             sourceEnd=sim_orig["meta"]["sourceEnd"],
@@ -457,7 +567,7 @@ def publish(
             tiersBeatingV11=beats_v11,
             tiersBeatingV12=beats_v12,
             tiersOver5Pct=[x["dt"] for x in runs if x["savingsRate"] >= 0.05],
-            groupPositivity=dict(positive=tot_pos_groups, total=tot_groups, rate=tot_pos_groups / tot_groups),
+            groupPositivity=dict(positive=tot_pos_groups, strictPositive=strict_pos_groups, total=tot_groups, rate=tot_pos_groups / tot_groups),
             coreSixTiersPositivity=dict(positive=core_pos, total=core_tot, rate=core_pos / core_tot),
             w1V13Rate=regime_agg["w1V13"],
             w1V12Rate=regime_agg["w1V12"],
@@ -554,7 +664,7 @@ def publish(
                 fullRate=mean_rate,
                 multiple=mean_rate / adaptive_mean,
                 scope="全月官方双认证 · 封箱终版",
-                gainVsPrev=f"+{(mean_rate - v12_mean)*100:.3f}%",
+                gainVsPrev=f"{(mean_rate - v12_mean)*100:+.3f} 个百分点",
                 note="冷启动因果时间窗平滑预测 + 9 微秒混合蒸馏代理 + 持续在线阻尼三阶策略迭代 + 八头多深度集成。",
             ),
         ],
@@ -708,21 +818,21 @@ def publish(
                 fullName="冷启动因果平滑预测、阻尼三阶在线策略迭代与八头集成终极冠军（Neural-OR V13）",
                 problemSolved="消除首日/次日短临预测方差尖峰，突破二阶迭代上限并杜绝三阶定点过冲",
                 breakthrough="CausalNowcasterV9Plus 因果平滑 + 9μs 树-网混合蒸馏代理 + 持续在线阻尼三阶迭代 + 八头多深度集成 + 分机制繁忙协同",
-                metricText=f"全月 9 档 +{mean_rate*100:.4f}%（5.08× · 省 ¥823.9 万 · 171/171 零负损）",
+                metricText=f"全月 9 档 +{mean_rate*100:.4f}%（{mean_rate/adaptive_mean:.2f}× · 省 ¥{total_savings/10000:.1f} 万 · {tot_pos_groups}/{tot_groups} 非负）",
                 metricRate=mean_rate,
-                scope="全月官方双认证 · 决赛终版",
+                scope="修订版全月官方双认证",
                 certified=True,
                 isChampion=True,
             ),
             dict(
-                version="V14 审计",
+                version="W3 对照",
                 stageGroup="全知到货对照",
-                fullName="第 3 周全知到货对照与 V14 消融",
+                fullName="修订版 V13 第 3 周全知到货对照",
                 problemSolved="评估固定 V13 框架获得全知到货信息后的样本收益",
-                breakthrough="比较固定 V13 框架在普通预测和全知到货输入下的样本收益，并记录 V14 在第 2 周 60 分钟档的在线回撤。",
+                breakthrough="固定同一检查点、动作空间和样本，分别回放常规预测与全知实际到货。",
                 metricText="固定 V13 框架的全知输入收益",
-                metricRate=0.0373,
-                scope="第 3 周与第 2 周的经验对照",
+                metricRate=ceiling_study["devW3OracleGapRate"] if ceiling_study else None,
+                scope="冻结 V13 的第 3 周样本对照",
                 certified=False,
                 isCeiling=True,
             ),
@@ -733,16 +843,16 @@ def publish(
         innovations=[
             dict(
                 title="阻尼三阶在线策略迭代与八头异构集成",
-                metric=f"9 档均省 +{mean_rate*100:.4f}% · 较 V11 再涨 +{(mean_rate-v11_mean)*100:.3f}%",
-                desc="采用树模型与残差网络融合蒸馏代理加速在策略反事实采样，在 88 维严格因果特征上训练八头多深度异构集成价值网络，并引入信赖域阻尼融合抑制三阶策略过冲，后 10 天流式均分突破 +4.10%。",
+                metric=f"9 档均省 {mean_rate*100:+.4f}% · 较 V11 {((mean_rate-v11_mean)*100):+.3f} 个百分点",
+                desc="采用树模型与残差网络融合蒸馏代理加速在策略反事实采样，在 88 维严格因果特征上训练八头多深度异构集成价值网络，并引入信赖域阻尼融合平滑三阶策略更新。",
             ),
             dict(
                 title="冷启动因果平滑与分机制繁忙协同",
-                metric=f"171/171 零负损 · 三站预留 {tot_rsv} + 拆装 {tot_sp} 次",
-                desc="在首日与次日引入严格因果时间窗平滑消除零历史预测方差尖峰，首周冷启动后悔降至 0.01%；按时效物理边界分级释放繁忙起点协同与主动三站动态延伸，实现全部 19 分组 9 档无一负损。",
+                metric=f"{tot_pos_groups}/{tot_groups} 非负 · 三站预留 {tot_rsv} 次 · 拆装 {tot_sp} 次",
+                desc="使用冷启动时间窗平滑与分时效协同；三站预留、实际加站、第三站装货分别记录。",
             ),
             dict(
-                title="第 3 周全知到货对照与 V14 消融",
+                title="修订版 V13 第 3 周全知到货对照",
                 metric="固定 V13 框架的全知输入收益",
                 desc="第 3 周对照在同一 V13 决策框架中替换到货预测，衡量该策略获得全知到货信息后的样本收益。该对照仅适用于实验条件；在线最优上界需要覆盖全部可行策略的独立证明。",
             ),
@@ -752,7 +862,7 @@ def publish(
     out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(
         f"Published {out_path} ({out_path.stat().st_size:,d} bytes) | 9-tier avg = {mean_rate*100:+.4f}% "
-        f"({mean_rate/adaptive_mean:.2f}x adaptive, cum=¥{total_savings:,.0f}) | "
+        f"({mean_rate/adaptive_mean:.2f}x adaptive, cum={total_savings:,.0f} CNY) | "
         f"groups={tot_pos_groups}/{tot_groups} | core6={core_pos}/{core_tot} | "
         f"check_allocation=9/9 ({payload['certification']['checkAllocation']['totalTrips']:,d} trips) | "
         f"truncation=0 diffs ({trunc_summary['comparedTrips']:,d} trips)"
@@ -772,5 +882,7 @@ if __name__ == "__main__":
     ap.add_argument("--v5", type=Path, default=None)
     ap.add_argument("--holdout-json", type=Path, default=None)
     ap.add_argument("--ceiling-json", type=Path, default=None)
+    ap.add_argument("--reference-snapshot", type=Path)
+    ap.add_argument("--engine-commit")
     args = ap.parse_args()
-    publish(args.full, args.log, args.out, args.test, args.v12, args.v11, args.v101, args.v7, args.v5, args.holdout_json, args.ceiling_json)
+    publish(args.full, args.log, args.out, args.test, args.v12, args.v11, args.v101, args.v7, args.v5, args.holdout_json, args.ceiling_json, args.reference_snapshot, args.engine_commit)

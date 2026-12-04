@@ -76,8 +76,15 @@ export function describeCertification(snapshot) {
   const checked = Number.isInteger(allocation?.passed) && Number.isInteger(allocation?.total)
     ? `${allocation.passed}/${allocation.total} 份`
     : '待核';
-  const label = snapshot?.meta?.resultScope === 'historical' ? '历史快照 · ' : '';
+  const meta = snapshot?.meta;
+  const label = meta?.resultScope === 'historical' ? '历史快照 · ' : meta?.resultEngineCommit ? `修订版 ${meta.resultEngineCommit.slice(0, 7)} · ` : '';
   return `${label}官方逐车 ${checked} · 截断 ${describeTruncation(snapshot?.certification?.compareTruncated)}`;
+}
+
+export function describeGroupSavings(summary) {
+  const group = summary?.groupPositivity;
+  if (!Number.isInteger(group?.positive) || !Number.isInteger(group?.total)) return '分组待核';
+  return `${group.positive}/${group.total} 个分组档位非负`;
 }
 
 /**

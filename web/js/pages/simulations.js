@@ -3,7 +3,7 @@
 
 import { loadBounds, loadHeuristics, loadSimulations, loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
-import { app, CARGO_NAMES, describeCertification, summarizeAudit } from '../core/context.js';
+import { app, CARGO_NAMES, describeCertification, summarizeAudit, describeGroupSavings } from '../core/context.js';
 import { on } from '../core/events.js';
 import { beijingTime, ceilPercent, esc, fmt, moneyNum, moneyUnit, pct, signedMoney, signedMoneySetting, signedRate, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
@@ -112,7 +112,7 @@ function content() {
   <section class="kpis">
     ${v13Cur ? kpi('神经运筹 V13 · 当前档节省', signedMoneySetting(v13Cur.savings), moneyUnit(), `相对直发 <b>${signedRate(v13Cur.savingsRate)}</b> · 满载 ${(v13Cur.avgLoad * 100).toFixed(1)}%`, 'cost') : kpi('滚动校准 · 当前档节省', signedMoneySetting(rolling.savings), moneyUnit(), `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
     ${state.v13 ? kpi('V13 九档平均净节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(4), '%', `原主线 ${(data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}% 的 <b>${state.v13.summary.multipleOverAdaptive.toFixed(2)}×</b>`, 'scan', 'blue') : kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
-    ${state.v13 ? kpi('V13 实时后 10 天 / 171 组零负损', (state.v13.summary.liveHoldoutMeanRate * 100).toFixed(3), '%', `离线冻结 W4 <b>+${((state.v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b> · 171/171 非负`, 'lanes', 'orange') : kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 静态 2 站参照`, 'lanes', 'orange')}
+    ${state.v13 ? kpi('V13 实时后 10 天 / 分组对照', (state.v13.summary.liveHoldoutMeanRate * 100).toFixed(3), '%', `离线冻结 W4 <b>+${((state.v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b> · ${describeGroupSavings(state.v13?.summary)}`, 'lanes', 'orange') : kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 静态 2 站参照`, 'lanes', 'orange')}
     ${v13Cur ? kpi('V13 拼车 / 原主线当前档', fmt(v13Cur.pools), '趟', `滚动校准同档 ${signedRate(rolling.savingsRate)}（${fmt(rolling.pools)} 趟）`, 'truck', 'sage') : kpi('滚动校准 · 当前档拼车', fmt(rolling.pools), '趟', `平均装载 ${(rolling.avgLoad * 100).toFixed(2)}%`, 'truck', 'sage')}
   </section>
   ${v13Section}
@@ -122,7 +122,7 @@ function content() {
     ${table(['方案与信息', '总运费 / 万元', '净节省 / 万元', '节约率', '车次', '平均晚到 / 分钟', '可行性'], policyRows, 'sim-table')}</section>
   <div class="duo section">
     <section class="panel">${panelHead('九档中哪些省钱，哪些增支', '相对同档全部直发的净节约率')}${curve()}
-      <p class="hint">${bestV13 ? `神经运筹 V13 在 <b>9/9 档全部净省</b>且 <b>171/171 分组零负损</b>，最高 ΔT=${bestV13.dt}′ 达 <b>${(bestV13.savingsRate * 100).toFixed(3)}%</b>（全月无历史 60′/80′/100′ 连破 5.1%）；` : ''}原滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省，最高为 ${best.dt}′ 档 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
+      <p class="hint">${bestV13 ? `神经运筹 V13 在 <b>9/9 档全部净省</b>且 <b>${describeGroupSavings(state.v13?.summary)}</b>，最高 ΔT=${bestV13.dt}′ 达 <b>${(bestV13.savingsRate * 100).toFixed(3)}%</b>（全月无历史 各档结果见下表）；` : ''}原滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省，最高为 ${best.dt}′ 档 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
     <section class="panel">${panelHead('在相同规则下，预测贡献了多少', '固定门槛试算 · 当前档 · 同样的 10% 门槛，仅开关预测')}
       <div class="forecast-value"><span>开启预测后少花</span><strong>${moneyNum(forecastValue)}<small>${moneyUnit()}</small></strong></div>
       ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['规则基线 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—'], ...(v13Cur?.wmape != null ? [['V13 冷启动因果平滑预测 WMAPE', (v13Cur.wmape * 100).toFixed(2) + '%']] : [])])}
@@ -244,7 +244,7 @@ function groupDetail(key) {
         ['单趟费用', `¥${fmt(sample.cost)}`],
       ])}${table(['源记录 / 园区', '进入月台', '装车', '箱数'], sample.manifest.map(m => `<tr><td>${esc(m.file)} · ${m.line}<small class="cell-sub">园区 ${m.origin}</small></td><td>${m.staging}</td><td>${m.pickup}</td><td>${m.boxes}</td></tr>`).join(''))}<p class="explain">该车用于展示发车与装载过程；收益按该目的地货类组的整月总账核对。</p>`
     : state.policy === 'neural_or_v13'
-      ? `<p class="explain">${describeCertification(state.v13)}，整月直发成本 ${wan(g.baselineCost)} 万元 → V13 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。全 9 档 171/171 分组零负损。</p>`
+      ? `<p class="explain">${describeCertification(state.v13)}，整月直发成本 ${wan(g.baselineCost)} 万元 → V13 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。全 9 档 ${describeGroupSavings(state.v13?.summary)}。</p>`
       : '<p class="explain">该组本档全部直发，没有集货车次。</p>';
   showModal(
     `园区 ${dest} · ${CARGO_NAMES[cargo]}`,
@@ -342,7 +342,7 @@ on('click', '[data-sim-policy-info]', element => {
     return showModal(
       state.v13.meta.name,
       tag(state.v13.meta.information) +
-        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损）。${describeCertification(state.v13)}。</p>`,
+        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，${describeGroupSavings(state.v13?.summary)}）。${describeCertification(state.v13)}。</p>`,
     );
   }
   const p = state.data.policies[key];
