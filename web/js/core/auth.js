@@ -306,7 +306,7 @@ function renderPortal() {
               <span class="shimmer">用运筹优化与因果门控重塑园区转运网络</span>
             </h1>
             <p class="cover-sub">
-              基于全量 <b id="cmRows">${m.inputRowsWan || '149.4'} 万条</b>月台暂存明细（<b>${m.boxesWan} 万箱</b> · ${m.parks} 园区 · ${m.lanes} 线路），以 <b>神经运筹 V13 冠军引擎（九档均省 ${m.onlineMean} · 兑现因果极限 ~98%）</b> 与 <b>40 / 60 / 100 分钟线路换档搜索</b>，构建可复现、可回放、可审计的双轨履约决策控制塔。
+              基于全量 <b id="cmRows">${m.inputRowsWan || '149.4'} 万条</b>月台暂存明细（<b>${m.boxesWan} 万箱</b> · ${m.parks} 园区 · ${m.lanes} 线路），以 <b>神经运筹 V13 冠军引擎（九档均省 ${m.onlineMean}）</b> 与 <b>40 / 60 / 100 分钟线路换档搜索</b>，构建可复现、可回放、可审计的双轨履约决策控制塔。
             </p>
             <div class="cover-cta-row">
               <button type="button" class="cover-cta-primary" data-portal="gotoLogin">

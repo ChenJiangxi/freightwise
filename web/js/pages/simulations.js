@@ -104,14 +104,14 @@ function content() {
   ];
 
   const v13Section = state.v13
-    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）演进全景、全月收敛与因果极限证明', `零外部历史全月 8/1–31 双认证封箱 · 支持一键切换「双认证 7 里程碑」与「完整 14 代研发全链路（V0→V14）」`, tag(`9 档均省 +${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}% · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
+    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）演进全景、全月回放与全知到货对照', `零外部历史全月 8/1–31 双认证封箱 · 支持一键切换「双认证 7 里程碑」与「完整 14 代研发全链路（V0→V14）」`, tag(`9 档均省 +${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}% · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
       ${renderV13BreakthroughPanel(state.v13, state.dt, state.evoMode)}</section>`
     : '';
 
   return `<div class="sim-verification"><span>${icon('db', true)}${fmt(data.meta.inputRows)} 行 · ${wan(data.meta.boxes)} 万箱 · 完整输入及尾货结清</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles}（主实验 ${audit.mainVal.passed}/${audit.mainVal.total} + 前瞻 ${audit.heurVal.passed}/${audit.heurVal.total}${audit.v13Val.total ? ` + V13 ${audit.v13Val.passed}/${audit.v13Val.total}` : ''}）· 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? '全 0 差异通过' : '待完成'}`, 'data-sim="validation"')}</div>
   <section class="kpis">
     ${v13Cur ? kpi('神经运筹 V13 · 当前档节省', signedMoneySetting(v13Cur.savings), moneyUnit(), `相对直发 <b>${signedRate(v13Cur.savingsRate)}</b> · 满载 ${(v13Cur.avgLoad * 100).toFixed(1)}%`, 'cost') : kpi('滚动校准 · 当前档节省', signedMoneySetting(rolling.savings), moneyUnit(), `相对全部直发 <b>${signedRate(rolling.savingsRate)}</b>`, 'cost')}
-    ${state.v13 ? kpi('V13 九档平均净节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(4), '%', `原主线 ${(data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}% 的 <b>${state.v13.summary.multipleOverAdaptive.toFixed(2)}×</b> · 因果极限 ~98%`, 'scan', 'blue') : kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
+    ${state.v13 ? kpi('V13 九档平均净节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(4), '%', `原主线 ${(data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}% 的 <b>${state.v13.summary.multipleOverAdaptive.toFixed(2)}×</b>`, 'scan', 'blue') : kpi('九档平均净节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(3), '%', '九档节约率的算术平均', 'scan', 'blue')}
     ${state.v13 ? kpi('V13 实时后 10 天 / 171 组零负损', (state.v13.summary.liveHoldoutMeanRate * 100).toFixed(3), '%', `离线冻结 W4 <b>+${((state.v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</b> · 171/171 非负`, 'lanes', 'orange') : kpi('事后合法配对价差', moneyNum(offline.savings), moneyUnit(), `当前档 ${pct(offline.savings, direct.cost, 3)} · 静态 2 站参照`, 'lanes', 'orange')}
     ${v13Cur ? kpi('V13 拼车 / 原主线当前档', fmt(v13Cur.pools), '趟', `滚动校准同档 ${signedRate(rolling.savingsRate)}（${fmt(rolling.pools)} 趟）`, 'truck', 'sage') : kpi('滚动校准 · 当前档拼车', fmt(rolling.pools), '趟', `平均装载 ${(rolling.avgLoad * 100).toFixed(2)}%`, 'truck', 'sage')}
   </section>
@@ -342,7 +342,7 @@ on('click', '[data-sim-policy-info]', element => {
     return showModal(
       state.v13.meta.name,
       tag(state.v13.meta.information) +
-        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损），经 EVPI 审计证实已达因果理论极限约 97%–98.5%，${describeCertification(state.v13)}。</p>`,
+        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损）。${describeCertification(state.v13)}。</p>`,
     );
   }
   const p = state.data.policies[key];

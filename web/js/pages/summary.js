@@ -301,7 +301,7 @@ function buildCockpitHtml(bundle) {
 
   const optionsRows = [
     ...(v13 && v13Cur60
-      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极冠军）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `${describeCertification(v13)}；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损 · 因果极限 ~98%）`, tag('同档终极冠军'), 'simulations']]
+      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极冠军）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `${describeCertification(v13)}；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损）`, tag('同档终极冠军'), 'simulations']]
       : []),
     [`三档时限 · 换档搜索（${levels.join(' / ')} 分钟）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `按入月台时间留出检验 ${rate(holdout.savingsRate)}；三档全月参考整数规划解一致`, tag('调整时效 · 单独报告', 'amber'), 'windows'],
     ['三档时限 · 原价格法起点', signedMoney(-(direct.cost - search.full.lagrangian.cost)), rate(1 - search.full.lagrangian.cost / direct.cost), search.full.lagrangian.meanWait.toFixed(2), '同一全月货物与同一等待预算，用于核对搜索增量', tag('全月诊断', 'gray'), 'windows'],
@@ -787,7 +787,7 @@ on('click', '[data-export-onepager]', () => {
     <div class="kpi"><small>官方校验 & 因果截断</small><strong>${audit.totalPassed}/${audit.totalFiles} 全过 · ${fmt(primaryTrunc.comparedTrips)} 趟一致</strong></div>
   </div>
   <h2>1. 核心建议（拼不拼、怎么省）</h2>
-  <p>核心降本抓手采用双轨协同：现行同档硬约束下采用<b>神经运筹 V13 冠军引擎（九档均省 +${(audit.primaryMeanRate * 100).toFixed(4)}%，9 档累计省 ¥${wan(v13?.summary?.totalSavings || 0)} 万，171/171 组零负损，已兑现因果极限 ~98%）</b>；放宽时效商业层面采用<b>40 / 60 / 100 分钟三档换档搜索</b>；严禁无保护“有货就拼”（实测月反亏 ¥${wan(-naive.savings)} 万 / +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
+  <p>核心降本抓手采用双轨协同：现行同档硬约束下采用<b>神经运筹 V13 冠军引擎（九档均省 +${(audit.primaryMeanRate * 100).toFixed(4)}%，9 档累计省 ¥${wan(v13?.summary?.totalSavings || 0)} 万，171/171 组零负损）</b>；放宽时效商业层面采用<b>40 / 60 / 100 分钟三档换档搜索</b>；严禁无保护“有货就拼”（实测月反亏 ¥${wan(-naive.savings)} 万 / +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
   <h2>2. 能省多少 & 验证口径（严格隔离现行约束与放宽约束）</h2>
   <table><tr><th>方案</th><th>8 月月运费变化</th><th>节约率</th><th>官方评分归类与验证方式</th></tr>
     <tr><td>同档冠军主解 ${audit.primaryPolicy}</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(4)}%</td><td>计入「节省幅度 10 分」；官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过；截断 ${describeTruncation(primaryTrunc)}；171/171 零负损</td></tr>

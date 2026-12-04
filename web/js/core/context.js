@@ -76,7 +76,8 @@ export function describeCertification(snapshot) {
   const checked = Number.isInteger(allocation?.passed) && Number.isInteger(allocation?.total)
     ? `${allocation.passed}/${allocation.total} 份`
     : '待核';
-  return `官方逐车 ${checked} · 截断 ${describeTruncation(snapshot?.certification?.compareTruncated)}`;
+  const label = snapshot?.meta?.resultScope === 'historical' ? '历史快照 · ' : '';
+  return `${label}官方逐车 ${checked} · 截断 ${describeTruncation(snapshot?.certification?.compareTruncated)}`;
 }
 
 /**

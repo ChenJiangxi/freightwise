@@ -159,7 +159,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
           '终极冠军入口 · 神经运筹 V13（neural_or_v13）',
           `九档均省 +${(v13.summary.meanSavingsRate * 100).toFixed(4)}%（60′ 省 ${moneyPhrase(v13Cur60.savings)}，主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损）`,
           tag('计入「节省幅度 10 分」· 封箱终版'),
-          `严守全部 7 项现行约束；${describeCertification(v13)}；EVPI 审计证实已达因果极限 97%–98.5%`,
+          `严守全部 7 项现行约束；${describeCertification(v13)}`,
         ]]
       : []),
     [
@@ -286,7 +286,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
         <span class="rubric-kpi-pill">排车预测价值<b>¥${forecastValueGuardedWan} 万</b></span>
       </div>
       <ul class="rubric-points">
-        <li><b>同档冠军主策略（${audit.primaryPolicy}）</b>：${v13 ? `冷启动因果平滑预测 + 阻尼三阶在线策略迭代 + 八头异构集成价值网络，全月零历史九档均省 <b>+${(v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ¥${wan(v13.summary.totalSavings)} 万，171/171 组零负损，EVPI 证实已达因果极限 ~98%）；原主线 adaptive 为 ${meanOnline}%。` : `滚动 7 天历史校准保护门槛，九档均省 ${(audit.primaryMeanRate * 100).toFixed(3)}%，60′ 档关预测多花 ¥${forecastValueGuardedWan} 万（rollout 关预测差 ¥${forecastValueRolloutWan} 万）。`}</li>
+        <li><b>同档冠军主策略（${audit.primaryPolicy}）</b>：${v13 ? `冷启动因果平滑预测 + 阻尼三阶在线策略迭代 + 八头异构集成价值网络，全月零历史九档均省 <b>+${(v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ¥${wan(v13.summary.totalSavings)} 万，171/171 组零负损）；原主线 adaptive 为 ${meanOnline}%。` : `滚动 7 天历史校准保护门槛，九档均省 ${(audit.primaryMeanRate * 100).toFixed(3)}%，60′ 档关预测多花 ¥${forecastValueGuardedWan} 万（rollout 关预测差 ¥${forecastValueRolloutWan} 万）。`}</li>
         <li><b>商业主建议（${levels.join('/')} 分档）</b>：单/双线路换档搜索追平 HiGHS MILP 整数规划参考解（gap=0），均等不变月省 ¥${tierSaveWan} 万。</li>
         <li><b>上游信号探索</b>：融合上游完工量使 15 分钟短时预测 WMAPE 下降 ${upDrop}%（${improved}/${upstream.groups.length} 组改善，定位为二期接入演进）。</li>
       </ul>
@@ -313,7 +313,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       <ul class="rubric-points">
         <li><b>官方全量核验</b>：主实验 ${mainVal.passed}/${mainVal.total} 份 + 新启发式 ${heurVal.passed}/${heurVal.total} 份${audit.v13Val.total ? ` + 冠军 V13 ${audit.v13Val.passed}/${audit.v13Val.total} 份（${fmt(v13.certification.checkAllocation.totalTrips)} 趟 0 错）` : ''}全部通过未修改官方 <code>check_allocation.py</code>。</li>
         <li><b>全线截断重跑审计（${adaptiveTrunc.cut}）</b>：${v13 ? `<code>neural_or_v13</code>（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟、` : ''}<code>adaptive</code> ${fmt(adaptiveTrunc.comparedTrips)} 趟、<code>guarded</code> ${fmt(guardedTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(rolloutTrunc.comparedTrips)} 趟。${audit.truncAllPassed ? '已报告档位均一致。' : '部分档位待核。'}</li>
-        <li><b>双轨严格留出 + 理论边界</b>：V13 离线冻结后 10 天达 <b>+${((v13?.holdoutOffline?.holdoutMeanRate || 0) * 100).toFixed(2)}%</b>（W4 <b>+${((v13?.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(2)}%</b>），EVPI 证实已达因果极限 97%–98.5%；三档前 21 天定档后 10 天留出实省 ¥${holdoutWan} 万（${holdoutRate}%）。</li>
+        <li><b>双轨严格留出 + 理论边界</b>：V13 离线冻结后 10 天达 <b>+${((v13?.holdoutOffline?.holdoutMeanRate || 0) * 100).toFixed(2)}%</b>（W4 <b>+${((v13?.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(2)}%</b>）；三档前 21 天定档后 10 天留出实省 ¥${holdoutWan} 万（${holdoutRate}%）。</li>
       </ul>
       <div class="rubric-links">
         <a class="textbtn" href="#simulations">仿真对照与证书 ${icon('next', true)}</a>
@@ -485,9 +485,9 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
         <footer>产果：前 21 天定档、后 10 天同批货留出实省 ${holdoutRate}%</footer>
       </article>
       <article class="ai-milestone">
-        <span class="ai-milestone-tag">LOOP 05 · 14 代迭代与 EVPI 因果极限封箱</span>
+        <span class="ai-milestone-tag">LOOP 05 · 14 代迭代与 第 3 周全知到货对照</span>
         <h3>V13 达 +${v13 ? (v13.summary.meanSavingsRate * 100).toFixed(4) : '3.6481'}% 后科学停机封箱</h3>
-        <p>人追问“在线算法还有多大空间、是否逼近天花板”，AI 通过第 3 周全知信息价值（EVPI）分解证出 85% 属不可预测随机性、V13 已兑现因果极限 97%–98.5%，并在 V14 在线回撤消融后触发停机锁定 V13 终版。</p>
+        <p>第三周采用同一 V13 决策框架比较常规预测与全知到货输入。V14 的在线对照出现回撤，为当时保留 V13 提供了实验依据。</p>
         <footer>产果：171/171 零负损、双认证 0 差异、控制塔全证据可复现</footer>
       </article>
     </div>
@@ -527,7 +527,7 @@ function downloadAiCollabMarkdown() {
 2. **神经运筹 14 代演进与双认证突破**：从 \`adaptive (+0.718%)\` 起步，经冷启动因果平滑预测、非对称报童物理、阻尼三阶在线策略迭代与八头异构集成，迭代至 **神经运筹 V13（\`neural_or_v13\`）** 实现零外部历史全月九档均省 **+${(mdAudit.primaryMeanRate * 100).toFixed(4)}%（主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) : '5.08'}×，累计净省 ¥${wan(v13?.summary?.totalSavings || 8238907)} 万，171/171 分组零负损）**。
 3. **四套因果截断零泄露核验**：严格遵循附录三约束 6，以官方 \`tools/compare_truncated.py\` 在 \`${adaptiveTrunc.cut}\` 复测，冠军 \`neural_or_v13\`（\`margin=240\`）**${fmt(primaryTrunc.comparedTrips)} 趟**、\`adaptive\` **${fmt(adaptiveTrunc.comparedTrips)} 趟**、\`rollout\` **${fmt(rolloutTrunc.comparedTrips)} 趟**。${mdAudit.truncAllPassed ? '已报告档位均一致' : '部分档位待核'}；合计 **${mdAudit.totalPassed}/${mdAudit.totalFiles} 份**全部通过未修改官方 \`check_allocation.py\`。
 4. **启发式换档搜索追平整数规划**：针对拉格朗日价格法遗留的零散等待预算，人提出业务邻域换档思路，AI 编码验证单/双组换档并接入 HiGHS MILP 核对（gap=0），全月较基准（¥${wan(direct60.cost)} 万）省 **¥${wan(direct60.cost - tiered.cost)} 万（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）**，前 21 天定档、后 10 天同批货严格留出仍省 **¥${wan(holdout.savings)} 万（${(holdout.savingsRate * 100).toFixed(2)}%）**。
-5. **EVPI 因果天花板证明与科学停机封箱**：针对 V14 进一步挖潜的边界问题，AI 通过第 3 周全知信息价值分解证出约 85% 差距源自不可预测未来到货随机性，真实因果上限约 +3.70%–+3.76%，V13 已兑现约 97%–98.5%；同时在 V14 消融出现在线回撤后触发科学停机规则，封箱 V13 为决赛终版并同步接入零外部依赖离线控制塔。
+5. **全知到货对照**。第三周固定 V13 框架，常规预测的九档净节约率为 3.8247%，全知到货输入为 4.3899%，相差 0.5652 个百分点。该差值衡量这套策略在该样本中的信息收益。
 
 ## 二、核心核验指标速查表（口径严格隔离）
 
@@ -535,7 +535,7 @@ function downloadAiCollabMarkdown() {
 |---|---|---|
 | 8 月 ΔT=60 直发基准月运费 | ¥${wan(direct60.cost)} 万 | 与 reference/baseline_8月.csv 完全一致 |
 | 终极冠军策略 \`${mdAudit.primaryPolicy}\`（九档均值 / 60′） | +${(mdAudit.primaryMeanRate * 100).toFixed(4)}% / ¥${wan(primary60.savings)} 万（171/171 零负损） | **计入「节省幅度 10 分」**（同档合规） |
-| V13 因果极限审计（EVPI）与离线留出 | 兑现因果极限 97%–98.5% · 实时后 10 天 +${((v13?.summary?.liveHoldoutMeanRate || 0.040996) * 100).toFixed(3)}% · 冻结 W4 +${((v13?.holdoutOffline?.week4MeanRate || 0.041893) * 100).toFixed(3)}% | **计入「方案创新 & 可信度」** |
+| V13 全知到货对照与离线留出 | 实时后 10 天 +${((v13?.summary?.liveHoldoutMeanRate || 0.040996) * 100).toFixed(3)}% · 冻结 W4 +${((v13?.holdoutOffline?.week4MeanRate || 0.041893) * 100).toFixed(3)}% | **计入「方案创新 & 可信度」** |
 | 当前 60′ 档规则消融“预测值多少钱”（guarded vs buffered） | 关预测多花 ¥${wan(buffered60.cost - guarded60.cost)} 万（WMAPE ${(guarded60.forecast.wmape * 100).toFixed(2)}%） | **计入「量化验证 · 可信度 20 分」** |
 | 放宽时效 · 三档换档搜索（${policy.levels.join('/')}′）全月 / 后 10 天留出 | −¥${wan(direct60.cost - tiered.cost)} 万（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%） / −¥${wan(holdout.savings)} 万（${(holdout.savingsRate * 100).toFixed(2)}%） | **单独报告 · 计入「边界与落地 20 分」** |
 | 官方校验与截断核验 | ${mdAudit.totalPassed}/${mdAudit.totalFiles} 份通过 · 主策略 ${describeTruncation(primaryTrunc)} | 100% 离线复跑可验证 |

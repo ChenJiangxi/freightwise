@@ -1,3 +1,4 @@
+import { describeCertification } from './context.js';
 // Modular Executive SVG Data Visualization Panels (Zero External Dependencies, 100% Real Snapshot Driven)
 // Every chart adapts dynamically to all 6 themes (4 bright + 2 dark), currency settings, and live teammate snapshots.
 
@@ -398,17 +399,13 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
 }
 
 // ============================================================================
-// 4.5. #simulations — Neural-OR V13 Champion Breakthrough, Cold-Start & EVPI Ceiling Panel
+// 4.5. #simulations — Neural-OR V13 Champion Breakthrough, Cold-Start & Oracle Replay Panel
 // ============================================================================
 export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certified') {
   if (!v13Data) return '';
   const s = v13Data.summary;
-  const cert = v13Data.certification;
   const cs = v13Data.ceilingStudy;
-  const ceilHi = cs?.causalCeilingFullAug?.[1] || 0.0376;
-  const ceilLo = cs?.causalCeilingFullAug?.[0] || 0.0370;
-  const maxEvo = Math.max(...v13Data.evolution.map(e => e.fullRate), ceilHi, 0.04) * 1.06;
-  const ceilMidPct = (((ceilLo + ceilHi) / 2) / maxEvo) * 100;
+  const maxEvo = Math.max(...v13Data.evolution.map(e => e.fullRate), 0.04) * 1.06;
 
   const evoRows = v13Data.evolution
     .map(e => {
@@ -434,7 +431,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
           <span class="vz-evo-name">${verTag}${esc(e.label)}</span>
           <span class="vz-evo-val">${gainStr}<strong>+${(e.fullRate * 100).toFixed(3)}%</strong></span>
         </div>
-        <div class="vz-v11-evo-track"><b style="width:${w.toFixed(1)}%"></b>${cs ? `<i class="vz-v13-ceil-mark" style="left:${ceilMidPct.toFixed(1)}%" title="因果在线理论极限 ~+${(ceilLo * 100).toFixed(2)}%–+${(ceilHi * 100).toFixed(2)}%"></i>` : ''}</div>
+        <div class="vz-v11-evo-track"><b style="width:${w.toFixed(1)}%"></b></div>
         <p class="vz-evo-note">${esc(e.note)}</p>
       </div>`;
     })
@@ -476,22 +473,16 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
     })
     .join('');
 
-  const ceilingStrip = cs
-    ? `<div class="vz-ceiling-strip" aria-label="因果信息天花板与科学停机证明">
+  const oracleStrip = cs
+    ? `<div class="vz-ceiling-strip" aria-label="第 3 周全知到货对照">
         <article class="vz-ceiling-card is-champ">
-          <small>V13 兑现因果贝尔曼理论极限</small>
-          <strong>${cs.v13CaptureRatioPct[0]}% – ${cs.v13CaptureRatioPct[1]}%</strong>
-          <p>全月真实因果上限约 <b>+${(cs.causalCeilingFullAug[0] * 100).toFixed(2)}%–+${(cs.causalCeilingFullAug[1] * 100).toFixed(2)}%</b>（稳态后 10 天上限 +${(cs.causalCeilingSteadyHo[0] * 100).toFixed(2)}%–+${(cs.causalCeilingSteadyHo[1] * 100).toFixed(2)}%），V13 已触及实操前沿。</p>
+          <small>第 3 周 · 固定 V13 框架</small>
+          <strong>${(cs.devW3V13Rate * 100).toFixed(4)}% → ${(cs.devW3OracleRate * 100).toFixed(4)}%</strong>
+          <p>将常规预测替换为全知到货输入，九档净节约率多 ${(cs.devW3OracleGapRate * 100).toFixed(4)} 个百分点。</p>
         </article>
         <article class="vz-ceiling-card">
-          <small>全知信息价值分解（EVPI 审计）</small>
-          <strong>≈ ${cs.evpiIrreducibleSharePct}% 不可消除随机性</strong>
-          <p>第 3 周全知到达量总差距 +${(cs.devW3OracleGapRate * 100).toFixed(3)}%，其中仅完美均值（保留真实方差）最多占 <b>${cs.perfectMuSharePct}%（+${cs.perfectMuGainPct.toFixed(3)}%）</b>，余下属未来到货随机波动。</p>
-        </article>
-        <article class="vz-ceiling-card">
-          <small>冷启动极限 & V14 科学停机封箱</small>
-          <strong>首周后悔仅 ${cs.coldStartW1D16RegretPct.toFixed(3)}%</strong>
-          <p>在线 V13 第 2 周反超静态冻结策略 +${cs.w2LiveMinusFrozenPct.toFixed(2)}%；V14 消融静态仅 +${cs.v14MaxStaticGainPct.toFixed(3)}% 且在线回撤 ${cs.v14OnlineW2Dt60DiffPct.toFixed(3)}%，触发科学停机锁定 V13。</p>
+          <small>对照适用范围</small>
+          <p>这是固定策略在第三周样本中的信息收益。在线最优上界需要覆盖全部可行策略的独立证明。</p>
         </article>
       </div>`
     : '';
@@ -516,7 +507,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
   return `<div class="vz-v11-banner">
     <div class="vz-v11-card">
       <h4>
-        <span>${isAll ? '完整 14 代研发全链路（V0 → V14）' : '全月官方双认证 7 大里程碑（紫线为因果上限）'}</span>
+        <span>${isAll ? '完整 14 代研发全链路（V0 → V14）' : '全月双认证历史里程碑'}</span>
         <div class="vz-evo-head-actions">
           <div class="vz-evo-tabs" role="tablist" aria-label="演进视图切换">
             <button type="button" class="vz-evo-tab ${!isAll ? 'on' : ''}" data-evo-mode="certified">双认证 7 里程碑</button>
@@ -525,7 +516,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
         </div>
       </h4>
       ${isAll ? `<div class="vz-lineage-full">${fullLinHtml}</div>` : `<div class="vz-evo-list">${evoRows}</div>`}
-      <p class="explain" style="margin-top:10px;margin-bottom:0">中间实验代（V1–V4/V6/V8/V9）均已收敛并入双认证主里程碑；V13 累计净省 <b>${fmtMoney(s.totalSavings)}</b>（${s.multipleOverAdaptive.toFixed(2)}× 原主线），逐车 <b>${cert.checkAllocation.passed}/${cert.checkAllocation.total}</b>（${fmt(cert.checkAllocation.totalTrips)} 趟 0 错），截断 <b>${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差</b>。</p>
+      <p class="explain" style="margin-top:10px;margin-bottom:0">中间实验代（V1–V4/V6/V8/V9）均已收敛并入双认证主里程碑；V13 累计净省 <b>${fmtMoney(s.totalSavings)}</b>（${s.multipleOverAdaptive.toFixed(2)}× 原主线），${describeCertification(v13Data)}。</p>
     </div>
     <div class="vz-v11-card">
       <h4><span>全月 6 时段收敛（W3/W4/月末均破 4%）</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
@@ -534,7 +525,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
       <a class="vz-algo-cta" href="#algorithm">进入「作品算法深度剖析」：查看求解架构图、五大核心创新与多维可视化 →</a>
     </div>
   </div>
-  ${ceilingStrip}
+  ${oracleStrip}
   <div class="vz-v11-inno-grid">${innoCards}</div>`;
 }
 export const renderV11BreakthroughPanel = renderV13BreakthroughPanel;

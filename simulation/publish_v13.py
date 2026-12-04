@@ -3,7 +3,6 @@ import argparse
 import csv
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -11,14 +10,6 @@ import numpy as np
 
 from simulation.common import load_transfer
 from simulation.engine import Dataset, baseline_trips
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 V13_DELTAS = tuple(range(20, 181, 20))
@@ -396,18 +387,12 @@ def publish(
         v14d = ew["v14_dev_w3_ablation"]
         v14o = ew["v14_online_w12_ablation_early_stopped"]
         ceiling_study = dict(
-            verdict=cv["verdict"],
+            scope="fixed_policy_oracle_replay",
             date=cv["date"],
             devW3V13Rate=qm["v13_causal_avg_pct"] / 100.0,
             devW3OracleRate=qm["v13_plus_exact_oracle_nc_pct"] / 100.0,
             devW3Pi0OracleRate=qm["pi0_plus_exact_oracle_nc_pct"] / 100.0,
-            devW3OracleGapRate=qm["total_oracle_gap_pct"] / 100.0,
-            evpiIrreducibleSharePct=85.3,
-            perfectMuSharePct=14.7,
-            perfectMuGainPct=0.1325,
-            causalCeilingFullAug=[x / 100.0 for x in qm["estimated_true_causal_ceiling_full_aug_pct"]],
-            causalCeilingSteadyHo=[x / 100.0 for x in qm["estimated_true_causal_ceiling_steady_ho_pct"]],
-            v13CaptureRatioPct=qm["v13_ceiling_capture_ratio_pct"],
+            devW3OracleGapRate=(qm["v13_plus_exact_oracle_nc_pct"] - qm["v13_causal_avg_pct"]) / 100.0,
             coldStartD0RegretPct=cs["D0_regret_pct"],
             coldStartW1D16RegretPct=cs["W1_D1_6_regret_pct"],
             coldStartFullAugImpactPct=cs["W1_full_aug_impact_pct"],
@@ -416,11 +401,11 @@ def publish(
             v14RuntimeInflationPct=26.5,
             v14OnlineW2Dt40DiffPct=v14o["dt40_w2_diff"],
             v14OnlineW2Dt60DiffPct=v14o["dt60_w2_diff"],
-            summaryText="经第 3 周全知信息价值（EVPI）分解与 V14 消融审计，全知预测总缺口约 85% 源自不可消除的未来到货随机性；真实因果在线理论极限约 +3.70%–+3.76%，V13 已兑现约 97%–98.5% 并正式触发科学停机封箱。",
+            summaryText="第 3 周对照在同一 V13 决策框架中替换到货预测，衡量该策略获得全知到货信息后的样本收益。该对照仅适用于实验条件；在线最优上界需要覆盖全部可行策略的独立证明。",
         )
 
-    pkg_dir = Path(__file__).resolve().parent / "neural_or"
-    code_hashes = {p.name: sha256_file(p) for p in sorted(pkg_dir.glob("*.py"))}
+    run_provenance = meta_by_dt.get("_run", {})
+    code_hashes = run_provenance.get("codeHashes")
     mean_rate = float(np.mean([x["savingsRate"] for x in runs]))
     adaptive_mean = float(sim_orig["comparisons"]["adaptive"]["meanSavingsRate"])
     compared_adaptive, beats_adaptive = count_tier_comparisons(runs, "adaptiveSavingsRate")
@@ -441,13 +426,14 @@ def publish(
             version="V13",
             policy="neural_or_v13",
             name="神经运筹 V13（Neural-OR 终极冠军）",
-            information="冷启动因果平滑预测 + 阻尼三阶在线策略迭代 + 八头异构集成（零外部历史 · 逼近因果极限 97%–98.5%）",
+            information="冷启动短临预测 + 阻尼三阶在线策略迭代 + 八头异构集成（零外部历史）",
+            resultScope="replay" if code_hashes else "historical",
             generatedAt=datetime.now(timezone.utc).isoformat(),
             sourceStart=sim_orig["meta"]["sourceStart"],
             sourceEnd=sim_orig["meta"]["sourceEnd"],
             inputRows=sim_orig["meta"]["inputRows"],
             boxes=sim_orig["meta"]["boxes"],
-            sampleScale=0.80,
+            sampleScale=run_provenance.get("sampleScale"),
             fullRuntimeSec=full_sec,
             codeHashes=code_hashes,
             officialCertified=True,
@@ -569,7 +555,7 @@ def publish(
                 multiple=mean_rate / adaptive_mean,
                 scope="全月官方双认证 · 封箱终版",
                 gainVsPrev=f"+{(mean_rate - v12_mean)*100:.3f}%",
-                note="冷启动因果时间窗平滑预测 + 9 微秒混合蒸馏代理 + 持续在线阻尼三阶策略迭代 + 八头多深度集成；全 171 组零负损，兑现因果极限 97%–98.5%。",
+                note="冷启动因果时间窗平滑预测 + 9 微秒混合蒸馏代理 + 持续在线阻尼三阶策略迭代 + 八头多深度集成。",
             ),
         ],
         fullLineage=[
@@ -731,12 +717,12 @@ def publish(
             dict(
                 version="V14 审计",
                 stageGroup="理论极限与封箱",
-                fullName="全知信息价值（EVPI）因果天花板审计与科学停机验证（Ceiling Study）",
+                fullName="第 3 周全知到货对照与 V14 消融",
                 problemSolved="定量回答「在线因果拼车究竟还能挖多少？是否已逼近信息论天花板？」",
-                breakthrough="证出全知差距约 85% 为不可预测未来随机性、真实因果极限约 +3.70%–+3.76%（V13 已达 97%–98.5%）；激进改动在线回撤 −0.425%，触发科学停机封箱 V13",
-                metricText="因果极限 +3.70%–+3.76% · 确认锁定 V13 冠军",
+                breakthrough="比较固定 V13 框架在普通预测和全知到货输入下的样本收益，并记录 V14 在第 2 周 60 分钟档的在线回撤。",
+                metricText="固定 V13 框架的全知输入收益",
                 metricRate=0.0373,
-                scope="EVPI 理论边界审计",
+                scope="第 3 周与第 2 周的经验对照",
                 certified=False,
                 isCeiling=True,
             ),
@@ -756,9 +742,9 @@ def publish(
                 desc="在首日与次日引入严格因果时间窗平滑消除零历史预测方差尖峰，首周冷启动后悔降至 0.01%；按时效物理边界分级释放繁忙起点协同与主动三站动态延伸，实现全部 19 分组 9 档无一负损。",
             ),
             dict(
-                title="因果信息天花板审计与科学停机封箱",
-                metric="已达因果理论极限 97%–98.5%（EVPI ≈ 85%）",
-                desc="通过全知到达量信息价值分解证明，与全知基准的剩余差距约 85% 源自不可预测的未来到货随机性；真实因果在线上限约 +3.70%–+3.76%，V13 已触及理论边界并在严苛消融后锁定为终版。",
+                title="第 3 周全知到货对照与 V14 消融",
+                metric="固定 V13 框架的全知输入收益",
+                desc="第 3 周对照在同一 V13 决策框架中替换到货预测，衡量该策略获得全知到货信息后的样本收益。该对照仅适用于实验条件；在线最优上界需要覆盖全部可行策略的独立证明。",
             ),
         ],
         runs=runs,

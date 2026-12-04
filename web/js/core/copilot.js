@@ -13,8 +13,8 @@ import { corridorTo5 } from '../pages/flow.js';
 import { forWait, groupChanges, uniform } from '../pages/windows-model.js';
 
 const BASE_CHIPS = [
-  '神经运筹 V13 怎么做到 +3.648% 并逼近因果极限 98%？',
-  'V14 为什么停机封箱？因果极限 EVPI 是多少？',
+  '神经运筹 V13 的历史降本来自哪些机制？',
+  '第 3 周全知到货对照测得了什么？',
   '30 秒双轨汇报账单与核心结论',
   'ΔT=60 分钟档 V13、主线与数学上限对比',
   '为什么“有货就拼”反而多花 47.6%？',
@@ -22,12 +22,12 @@ const BASE_CHIPS = [
 ];
 
 const CONTEXT_CHIPS = {
-  algorithm: ['本作品神经运筹算法做了哪些核心创新？', 'V14 为什么停机封箱？因果极限 EVPI 是多少？', '怎么证明 72/72 校验与截断 0 差异？'],
+  algorithm: ['本作品神经运筹算法做了哪些核心创新？', '第 3 周全知到货对照测得了什么？', '怎么证明 72/72 校验与截断 0 差异？'],
   windows: ['首批优先延长和缩短哪几条线路？', '三档和统一 80 分钟怎么选？', '后 10 天留出和逐周稳定性如何？'],
   playback: ['查线路 25→1 的全月数据', '查园区 67 的货流与 600 箱特例', '怎么证明 36 份截断零未来数据泄露？'],
-  simulations: ['V14 为什么停机封箱？因果极限 EVPI 是多少？', 'ΔT=120 分钟档谁最省？数学上限多少？', '预测值多少钱？关预测多花多少？'],
+  simulations: ['第 3 周全知到货对照测得了什么？', 'ΔT=120 分钟档谁最省？数学上限多少？', '预测值多少钱？关预测多花多少？'],
   structure: ['补货、非 RBC、RBC 三类货成本对比', '720 箱扩容和 300 箱小车空间多大？', '上游 15 分钟预测改善最好的是哪些组？'],
-  judge: ['怎么证明 72/72 校验与 V13 截断 0 差异？', '同档节省与放宽约束怎么区分计分？', '30 秒双轨汇报账单与核心结论'],
+  judge: ['V13 的逐车校验和截断结果覆盖哪些样本？', '同档节省与放宽约束怎么区分计分？', '30 秒双轨汇报账单与核心结论'],
 };
 
 const copilotState = {
@@ -279,21 +279,15 @@ async function buildGroundedAnswer(q) {
     loadV13(),
   ]);
 
-  // 3.4. V14 Ceiling Study & EVPI Scientific Stop Query
-  if (v13?.ceilingStudy && /v14|evpi|天花板|极限|停机|封箱|上限证明|随机性|后悔/.test(lower)) {
-    const cs = v13.ceilingStudy;
-    const s = v13.summary;
+  // 3.4. Fixed-policy oracle comparison on the third week
+  if (v13?.ceilingStudy && /v14|evpi|全知|天花板|停机|封箱|随机性|后悔|因果.{0,8}(上限|极限)/.test(lower)) {
+    const study = v13.ceilingStudy;
+    const gain = (study.devW3OracleGapRate * 100).toFixed(4);
     return {
-      traces: ['检索 api/v13 (ceilingStudy EVPI 审计)', '核对第 3 周全知信息价值分解与 V14 消融'],
-      html: `<b>因果信息天花板证明与 V14 科学停机结论（封箱 V13 为决赛终版）：</b><ul><li><b>EVPI 随机性主导（约 ${cs.evpiIrreducibleSharePct}%）</b>：在第 3 周对照中，将预测替换为全知精确未来到达量的总差距为 <b>+${(cs.devW3OracleGapRate * 100).toFixed(3)}%</b>（${(cs.devW3V13Rate * 100).toFixed(3)}% → ${(cs.devW3OracleRate * 100).toFixed(3)}%），其中仅把期望均值做到完美并保留真实波动率最多占 <b>${cs.perfectMuSharePct}%（+${cs.perfectMuGainPct.toFixed(3)}%）</b>，约 <b>85%</b> 属于不可消除的未来到货随机性。</li><li><b>V13 已触及因果理论极限</b>：全月零历史真实因果在线上限位于 <b>+${(cs.causalCeilingFullAug[0] * 100).toFixed(2)}%–+${(cs.causalCeilingFullAug[1] * 100).toFixed(2)}%</b>（稳态后 10 天上限 +${(cs.causalCeilingSteadyHo[0] * 100).toFixed(2)}%–+${(cs.causalCeilingSteadyHo[1] * 100).toFixed(2)}%），V13（<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>）已兑现约 <b>${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%</b>。</li><li><b>冷启动极限与 V14 停机判据</b>：首周次日及以后冷启动后悔仅 <b>${cs.coldStartW1D16RegretPct.toFixed(4)}%</b>（折合全月 ${cs.coldStartFullAugImpactPct.toFixed(4)}%）；V14 静态最好仅增 +${cs.v14MaxStaticGainPct.toFixed(4)}%（落入噪声且耗时 +${cs.v14RuntimeInflationPct}%），在线第 2 周更回撤 ${cs.v14OnlineW2Dt60DiffPct.toFixed(3)}%（60′ 档），故触发科学停机规则，锁定 V13。</li></ul>`,
-      kpis: [
-        { label: 'V13 兑现因果极限比例', value: `${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%` },
-        { label: '不可消除随机性 (EVPI)', value: `≈ ${cs.evpiIrreducibleSharePct}%` },
-      ],
-      actions: [
-        { label: '去仿真对照看 EVPI 极限条', hash: 'simulations' },
-        { label: '去评委验收台看封箱证据', hash: 'judge' },
-      ],
+      traces: ['检索 V13 历史实验快照', '核对固定策略的第 3 周全知到货对照'],
+      html: `<b>第 3 周全知到货对照</b><ul><li>同一 V13 决策框架下，常规预测的九档净节约率为 <b>${(study.devW3V13Rate * 100).toFixed(4)}%</b>，全知到货输入为 <b>${(study.devW3OracleRate * 100).toFixed(4)}%</b>，相差 <b>${gain} 个百分点</b>。</li><li>该差值衡量这个策略在该样本上获得额外信息的收益。严格在线最优上界需要覆盖全部可行策略的独立证明。</li></ul>`,
+      kpis: [{ label: '第 3 周全知输入带来的节约差', value: `${gain} 个百分点` }],
+      actions: [{ label: '查看全知到货对照', hash: 'algorithm' }],
     };
   }
 
@@ -306,7 +300,7 @@ async function buildGroundedAnswer(q) {
     const ho = v13.holdoutOffline;
     return {
       traces: ['检索 api/v13', '核验 check_allocation 9/9 + compare_truncated 0 差异'],
-      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的结果快照：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；较 V11 多省 ¥${wan(s.extraSavingsOverV11)} 万`}${s.extraSavingsOverV12 == null ? '' : `，较 V12 多省 ¥${wan(s.extraSavingsOverV12)} 万`}）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>（60/80/100 连续三档稳超 5.1%）。</li><li><b>流式、离线与零负损鲁棒性</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(4)}%</b>（月末 8/29–31 首破 4% 达 +4.041%）；独立冻结后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(4)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(4)}%</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。</li><li><b>官方双认证与理论极限</b>：${describeCertification(v13)}；EVPI 审计证实已达因果理论极限约 <b>97%–98.5%</b>。</li></ul>`,
+      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极冠军版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）的回放快照：<ul><li><b>全月九档均省</b>：<b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（主线 adaptive +0.718% 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；较 V11 多省 ¥${wan(s.extraSavingsOverV11)} 万`}${s.extraSavingsOverV12 == null ? '' : `，较 V12 多省 ¥${wan(s.extraSavingsOverV12)} 万`}）。</li><li><b>单档巅峰</b>：ΔT=60 达 <b>+${(r60.savingsRate * 100).toFixed(3)}%</b>（省 ¥${wan(r60.savings)} 万），ΔT=80 达 <b>+${(r80.savingsRate * 100).toFixed(3)}%</b>（60/80/100 连续三档稳超 5.1%）。</li><li><b>流式、离线与零负损鲁棒性</b>：全月实时后 10 天达 <b>+${(s.liveHoldoutMeanRate * 100).toFixed(4)}%</b>（月末 8/29–31 首破 4% 达 +4.041%）；独立冻结后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(4)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(4)}%</b>；全部 19 分组 × 9 档 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。</li><li><b>快照校验记录</b>：${describeCertification(v13)}。</li></ul>`,
       kpis: [
         { label: 'V13 全月九档均省', value: `+${(s.meanSavingsRate * 100).toFixed(4)}% (${s.multipleOverAdaptive.toFixed(2)}×)` },
         { label: '官方双认证 & 零负损', value: `171/171 · ${describeTruncation(cert?.compareTruncated)}` },
@@ -520,7 +514,7 @@ async function buildGroundedAnswer(q) {
   // Default: Dual-Track 30-Second Executive Brief
   return {
     traces: [...(v13 ? ['api/v13 (neural_or_v13)'] : []), `api/simulations (${audit.primaryPolicy})`, 'api/heuristics (windows)', 'api/bounds'],
-    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>+${(audit.primaryMeanRate * 100).toFixed(4)}%</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，171/171 组零负损，已达因果极限 ~98%，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>+${(audit.primaryMeanRate * 100).toFixed(4)}%</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，171/171 组零负损，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
       { label: `同档冠军 ${audit.primaryPolicy}`, value: `+${(audit.primaryMeanRate * 100).toFixed(4)}%` },
       { label: '三档商业建议 (单独报告)', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },

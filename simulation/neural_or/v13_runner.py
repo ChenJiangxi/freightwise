@@ -9,6 +9,7 @@ Strictly adheres to competition judging rules (`--test <data> --out <out>`, zero
 import argparse
 import concurrent.futures
 import csv
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -340,6 +341,20 @@ def run_v13_policy(test, out, deltas=None, workers=9, sample_scale=0.80, policy_
     out.mkdir(parents=True, exist_ok=True)
 
     t0 = time.time()
+    package = Path(__file__).resolve().parent
+    project = package.parent.parent
+    code_files = sorted(package.glob("*.py")) + [
+        project / "run.py", package.parent / "common.py", package.parent / "engine.py",
+    ]
+    run_provenance = {
+        "sampleScale": float(sample_scale),
+        "codeHashes": {
+            source.relative_to(project).as_posix(): hashlib.sha256(
+                source.read_bytes().replace(b"\r\n", b"\n")
+            ).hexdigest()
+            for source in code_files
+        },
+    }
     transfer = load_transfer(str(test))
     try:
         upstream = load_upstream(str(test))
@@ -429,7 +444,7 @@ def run_v13_policy(test, out, deltas=None, workers=9, sample_scale=0.80, policy_
                 wmape=r.get("forecast", {}).get("wmape", ""),
             ))
     (out / "run_results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out / "v13_meta.json").write_text(json.dumps({str(k): v for k, v in meta_by_dt.items()}, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "v13_meta.json").write_text(json.dumps({**meta_by_dt, "_run": run_provenance}, ensure_ascii=False, indent=2), encoding="utf-8")
     if savs_pos:
         print(
             f"\n=== {policy_name} FULL {len(savs_pos)}-TIER AVG SAVING = {np.mean(savs_pos):+.4f}% "

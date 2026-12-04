@@ -3,7 +3,7 @@
 //   1. Flagship Hero (unified Neural-OR engine positioning + live /api/v13 certified metrics)
 //   2. Multi-Layer Interactive Solver Architecture Blueprint (4 tiers + clickable 5-module inspector)
 //   3. Five Distilled Core Scientific Innovations (Pain Point vs Breakthrough + Verified Quantitative Proof)
-//   4. Multi-Dimensional Visual Analytics (Innovation Waterfall Attribution, EVPI Ceiling Decomposition,
+//   4. Multi-Dimensional Visual Analytics (Innovation Waterfall Attribution, Oracle Arrival Comparison,
 //      Interactive 6-Step Single-Minute Micro-Decision Sandbox, 31-Day Online Evolution & 8-Head Damped Fusion)
 //   5. Complete 14-Generation R&D Lineage Provenance Table (V0 → V1–V13 ★ → V14 Audit)
 
@@ -63,7 +63,7 @@ const ARCH_MODULES = [
       '针对零外部历史冷启动，在首日长视野融合 180 分钟平滑流率、次日短视野对昨日 ±15 分钟因果核平滑，压低冷启动方差尖峰',
       '同步拟合异方差波动率与零到达概率模型，使下游运筹层能直接做精确期望积分而非盲目拍脑袋',
     ],
-    guard: '所有回归与缩放系数仅在严格早于当前检查点的历史完成窗口拟合；8/25 截断前后预测结果位级完全一致（max diff = 0）。',
+    guard: '所有回归与缩放系数仅在严格早于当前检查点的历史完成窗口拟合；8/25 历史截断比对记录的车次一致。',
   },
   {
     id: 'physics',
@@ -118,9 +118,9 @@ const ARCH_MODULES = [
     mechanism: [
       '全程零外部历史（无需 --history），在 Day 1 / 2 / 4 / 7 / 10 / 14 / 21 / 28 八个严格因果检查点仅回看已过去数据完成逐周进化',
       '将八头集成蒸馏为 9 微秒混合代理（65% 编译树 + 35% 残差网），在历史流上对边界候选做再生耦合反事实双轨推演（拼 vs 不拼直至队列重合，未重合处接更新贝尔曼终值）',
-      '通过信赖域阻尼融合（0.35 × 二阶锚点 + 0.65 × 三阶精修）根治在线过冲，稳步逼近因果在线理论前沿约 97%–98.5%',
+      '通过信赖域阻尼融合（0.35 × 二阶锚点 + 0.65 × 三阶精修）平滑价值模型的更新',
     ],
-    guard: '每次在线训练提前 240 分钟截止快照采集，数学确保 8/25 12:00 截断前后 826,219 趟车次 0 差异、全月 1,044,817 趟 0 错误。',
+    guard: '每次在线训练提前 240 分钟截止快照采集，历史 8/25 指定截断范围内记录 826,219 趟车次 0 差异、全月 1,044,817 趟 0 错误。',
   },
 ];
 
@@ -164,11 +164,11 @@ const CORE_INNOVATIONS = [
   {
     num: '05',
     layer: '系统自进化与理论封箱创新（旗舰收官）',
-    badge: '全月 +3.6481%（主线 5.08×）· 兑现因果上限 97%–98.5%',
-    title: '零外部历史信赖域阻尼三阶在线自进化与 EVPI 因果边界证明',
+    badge: '全月 +3.6481%（主线 5.08×）· 历史回放',
+    title: '零外部历史信赖域阻尼三阶在线自进化与 第 3 周全知到货对照',
     before: '离线训练依赖外部历史难以规避未来泄露嫌疑；而严格零历史在线场景下，激进的高阶策略迭代（PI-3）在样本积累早期极易过冲震荡，甚至出现“越迭代越差”。',
-    after: '设计全程零外部历史的 8 检查点在线自进化机制，并以 Polyak 信赖域阻尼（0.35·PI₂ + 0.65·PI₃）锚定二阶基准、彻底抑制三阶过冲；同步开展全知信息价值（EVPI）审计，定量证明与上帝视角差距的 ~85.3% 属不可预测物理随机性，并在 V14 在线回撤验证后科学封箱。',
-    proof: '既做到 8/25 截断 826,219 趟 0 差异的铁证合规、全月稳态后 10 天突破 +4.100%，又以严谨数学证明清晰交代了算法的理论边界。',
+    after: '以 Polyak 阻尼融合二阶与三阶价值模型，并用第 3 周全知到货对照观察固定策略对到货信息的敏感度。',
+    proof: '原版 V13 的 8 月回放记录了逐车与指定截断点校验。第三周实验单独对照全知到货输入的样本收益。',
     capstone: true,
   },
 ];
@@ -374,7 +374,7 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="846" y="267" font-size="11" fill="var(--ink)">④ 8 个检查点逐周逼近理论前沿</text>
       <rect x="846" y="284" width="242" height="46" rx="9" fill="rgba(124,58,237,0.08)" stroke="rgba(124,58,237,0.3)"/>
       <text x="967" y="303" text-anchor="middle" font-family="var(--font-num)" font-size="11.5" font-weight="800" fill="#6d28d9">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
-      <text x="967" y="321" text-anchor="middle" font-size="10.2" fill="var(--muted)">EVPI 审计已兑现因果极限 97%–98.5%</text>
+      <text x="967" y="321" text-anchor="middle" font-size="10.2" fill="var(--muted)">第 3 周开展全知到货对照</text>
     </g>
 
     <!-- Closed-Loop Feedback Bus (Stage 05 -> Stage 04 & Stage 02, sits cleanly in y=318 lane) -->
@@ -413,7 +413,7 @@ function renderArchBlueprintSvg(activeIdx) {
 
     <rect x="832" y="372" width="270" height="64" rx="11" fill="rgba(5,150,105,0.10)" stroke="#059669" stroke-width="1.8"/>
     <text x="967" y="396" text-anchor="middle" font-size="12.2" font-weight="800" fill="#059669">✓ 官方双认证零误差交付</text>
-    <text x="967" y="418" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--ink)">逐车 1,044,817 趟 0 错 · 截断 0 差</text>
+    <text x="967" y="418" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--ink)">历史快照逐车 1,044,817 趟 · 截断 0 差</text>
   </svg>`;
 }
 
@@ -438,7 +438,7 @@ function renderStageInspector(idx) {
         <ul>${s.mechanism.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       </div>
       <div class="algo-insp-box">
-        <small>④ 合规与零泄露红线保障</small>
+        <small>④ 约束与截断审计</small>
         <p>${esc(s.guard)}</p>
       </div>
     </div>
@@ -534,7 +534,7 @@ function renderWaterfallSvg(v13) {
       const cx = x + barW / 2;
       const lbl = st.kind === 'delta' ? `+${st.val.toFixed(2)}%` : `${st.val.toFixed(2)}%`;
       const lblY = st.kind === 'delta' && st.val < 0.08 ? y1 - 8 : y1 - 6;
-      const tip = esc(`<b>${st.l1} · ${st.l2}</b><br>${st.kind === 'delta' ? `增量贡献：<b>+${st.val.toFixed(3)}%</b>（累计推进至 <b>+${st.end.toFixed(3)}%</b>）` : `全月 9 档均省：<b>+${st.val.toFixed(3)}%</b>`}`);
+      const tip = esc(`<b>${st.l1} · ${st.l2}</b><br>${st.kind === 'delta' ? `版本间差值 <b>+${st.val.toFixed(3)} 个百分点</b>` : `全月 9 档均省：<b>+${st.val.toFixed(3)}%</b>`}`);
       return `<g tabindex="0" role="group" data-tip="${tip}">
         <rect x="${x}" y="${y1.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="5" fill="${st.col}" fill-opacity="${st.kind === 'total' ? '0.96' : '0.86'}"/>
         <text x="${cx}" y="${lblY.toFixed(1)}" text-anchor="middle" font-family="var(--font-num)" font-size="10.2" font-weight="800" fill="${st.kind === 'total' ? '#047857' : 'var(--ink-strong)'}">${lbl}</text>
@@ -544,88 +544,41 @@ function renderWaterfallSvg(v13) {
     })
     .join('');
 
-  const ceilY = yOf(3.73);
-  return `<svg class="algo-diag-svg" viewBox="0 0 540 282" role="img" aria-label="五大核心创新层对全月净节约率的瀑布归因图">
+  return `<svg class="algo-diag-svg" viewBox="0 0 540 282" role="img" aria-label="历史版本全月净节约率的瀑布图">
     ${grid}
-    <!-- Causal Theoretical Ceiling Reference -->
-    <line x1="42" y1="${ceilY.toFixed(1)}" x2="522" y2="${ceilY.toFixed(1)}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 3"/>
-    <text x="48" y="${(ceilY - 6).toFixed(1)}" text-anchor="start" font-size="10.2" font-weight="700" fill="#7c3aed">全月因果在线理论上限 ~3.70%–3.76%</text>
     ${connectors}
     ${bars}
-    <text x="42" y="274" font-size="10.4" fill="var(--muted)">全月 8/1–31 官方双认证实测归因：物理运筹打下近半壁江山，神经残差与在线迭代共同逼近因果极限</text>
+    <text x="42" y="274" font-size="10.4" fill="var(--muted)">历史 8 月版本结果对照，柱间差值包含该阶段的全部变化。</text>
   </svg>`;
 }
 
 /* ============================================================================
-   Section 3B: EVPI Ceiling & Scientific Stopping Visual Decomposition SVG
+   Section 3B: Fixed-Policy Oracle Arrival Comparison
    ============================================================================ */
 function renderEvpiSvg(v13) {
-  const cs = v13?.ceilingStudy || {
-    v13CaptureRatioPct: [97.0, 98.5],
-    causalCeilingFullAug: [0.037, 0.0376],
-    evpiIrreducibleSharePct: 85.3,
-    perfectMuSharePct: 14.7,
-    v14MaxStaticGainPct: 0.029,
-    v14OnlineW2Dt60DiffPct: -0.425,
-  };
-  const s = v13?.summary || { meanSavingsRate: 0.036481 };
-  const v13Pct = s.meanSavingsRate * 100;
-  const maxBar = 4.2;
-  const barX = 148;
-  const barWMax = 304;
-  const wOf = v => (v / maxBar) * barWMax;
-  const ceilX = barX + wOf(3.73);
-
-  const irrPct = cs.evpiIrreducibleSharePct;
-  const muPct = cs.perfectMuSharePct;
-  const stackX = 24;
-  const stackW = 492;
-  const irrW = (irrPct / 100) * stackW;
-  const muW = stackW - irrW;
-
-  return `<svg class="algo-diag-svg" viewBox="0 0 540 282" role="img" aria-label="因果在线天花板与全知信息价值EVPI分解图">
-    <text x="20" y="22" font-size="11.5" font-weight="800" fill="var(--ink-strong)">① 全月 9 档净节约前沿对照（已触及因果在线天花板）</text>
-
-    <!-- Row 1: Adaptive baseline -->
-    <text x="140" y="51" text-anchor="end" font-size="10.8" fill="var(--muted)">主线规则基线</text>
-    <rect x="${barX}" y="39" width="${barWMax}" height="16" rx="8" fill="var(--line-soft)"/>
-    <rect x="${barX}" y="39" width="${wOf(0.7175).toFixed(1)}" height="16" rx="8" fill="#64748b"/>
-    <text x="${(barX + barWMax + 8)}" y="51" font-family="var(--font-num)" font-size="11" font-weight="700" fill="var(--muted)">+0.718%</text>
-
-    <!-- Row 2: Our Neural-OR Engine -->
-    <text x="140" y="80" text-anchor="end" font-size="11" font-weight="800" fill="#059669">本作品引擎 ★</text>
-    <rect x="${barX}" y="68" width="${barWMax}" height="18" rx="9" fill="var(--line-soft)"/>
-    <rect x="${barX}" y="68" width="${wOf(v13Pct).toFixed(1)}" height="18" rx="9" fill="#059669"/>
-    <text x="${(barX + barWMax + 8)}" y="81" font-family="var(--font-num)" font-size="11.5" font-weight="900" fill="#059669">+${v13Pct.toFixed(3)}%</text>
-
-    <!-- Row 3: Causal Theoretical Frontier -->
-    <text x="140" y="109" text-anchor="end" font-size="10.8" font-weight="700" fill="#7c3aed">因果在线上限</text>
-    <rect x="${barX}" y="97" width="${barWMax}" height="16" rx="8" fill="var(--line-soft)"/>
-    <rect x="${barX}" y="97" width="${wOf(3.76).toFixed(1)}" height="16" rx="8" fill="rgba(124,58,237,0.28)" stroke="#7c3aed" stroke-dasharray="3 2"/>
-    <text x="${(barX + barWMax + 8)}" y="109" font-family="var(--font-num)" font-size="10.8" font-weight="700" fill="#7c3aed">~3.70–3.76%</text>
-
-    <!-- Vertical ceiling hairline -->
-    <line x1="${ceilX.toFixed(1)}" y1="34" x2="${ceilX.toFixed(1)}" y2="120" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <rect x="296" y="12" width="144" height="19" rx="9.5" fill="rgba(5,150,105,0.12)" stroke="rgba(5,150,105,0.35)"/>
-    <text x="368" y="25" text-anchor="middle" font-size="10.2" font-weight="800" fill="#059669">已兑现极限 ${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%</text>
-
-    <!-- Divider -->
-    <line x1="20" y1="134" x2="520" y2="134" stroke="var(--line-soft)"/>
-
-    <!-- Bottom Half: EVPI Gap Decomposition -->
-    <text x="20" y="156" font-size="11.5" font-weight="800" fill="var(--ink-strong)">② 全知信息价值审计（EVPI）：为什么不应继续盲目堆模型？</text>
-    <rect x="${stackX}" y="168" width="${irrW.toFixed(1)}" height="32" rx="7" fill="rgba(100,116,139,0.22)" stroke="#64748b" stroke-width="1.2"/>
-    <text x="${(stackX + irrW / 2).toFixed(1)}" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink-strong)">≈ ${irrPct}% 不可预测物理到达随机性（因果算法不可突破）</text>
-    <rect x="${(stackX + irrW + 3).toFixed(1)}" y="168" width="${(muW - 3).toFixed(1)}" height="32" rx="7" fill="rgba(13,148,136,0.22)" stroke="#0d9488" stroke-width="1.4"/>
-    <text x="${(stackX + irrW + muW / 2).toFixed(1)}" y="188" text-anchor="middle" font-family="var(--font-num)" font-size="10.8" font-weight="800" fill="#0f766e">${muPct}%</text>
-
-    <text x="516" y="216" text-anchor="end" font-size="10.2" font-weight="700" fill="#0f766e">↑ 完美均值理论剩余空间仅占 14.7%（实操残余 &lt; 0.11%）</text>
-
-    <!-- V14 Scientific Stopping Proof Box -->
-    <rect x="20" y="228" width="500" height="44" rx="10" fill="rgba(217,119,6,0.08)" stroke="rgba(217,119,6,0.38)"/>
-    <text x="34" y="247" font-size="10.8" font-weight="800" fill="#b45309">科学停机验证（V14 审计铁证）：</text>
-    <text x="192" y="247" font-size="10.6" fill="var(--ink)">强行扩展模型离线静态最多仅增 +${cs.v14MaxStaticGainPct.toFixed(3)}%，</text>
-    <text x="34" y="264" font-size="10.6" fill="var(--ink)">而在严格零历史在线第 2 周反因过拟合回撤 <tspan font-weight="800" fill="#dc2626">${cs.v14OnlineW2Dt60DiffPct.toFixed(3)}%</tspan>，证实本作品已达因果实操最优并果断封箱。</text>
+  const study = v13?.ceilingStudy;
+  if (!Number.isFinite(study?.devW3V13Rate) || !Number.isFinite(study?.devW3OracleRate)) {
+    return '<p class="explain">当前结果快照尚无全知到货对照。</p>';
+  }
+  const rows = [
+    { label: '常规预测输入', rate: study.devW3V13Rate * 100, color: '#0284c7' },
+    { label: '全知到货输入', rate: study.devW3OracleRate * 100, color: '#059669' },
+  ];
+  const gain = (study.devW3OracleGapRate * 100).toFixed(4);
+  const scale = Math.max(1, ...rows.map(row => Math.abs(row.rate)));
+  const bars = rows.map((row, i) => {
+    const y = 57 + i * 43;
+    const zero = rows.some(item => item.rate < 0) ? 300 : 180;
+    const width = (445 - zero) * Math.abs(row.rate) / scale;
+    const x = row.rate >= 0 ? zero : zero - width;
+    return `<text x="18" y="${y + 14}" font-size="12" fill="var(--ink)">${row.label}</text>
+      <rect x="${x.toFixed(1)}" y="${y}" width="${width.toFixed(1)}" height="18" rx="4" fill="${row.color}"/>
+      <text x="466" y="${y + 14}" font-size="12" font-weight="700" fill="var(--ink-strong)">${row.rate.toFixed(4)}%</text>`;
+  }).join('');
+  return `<svg class="algo-diag-svg" viewBox="0 0 540 170" role="img" aria-label="第 3 周 V13 全知到货对照">
+    <text x="18" y="26" font-size="13" font-weight="700" fill="var(--ink-strong)">固定 V13 框架 · 第 3 周九档净节约率</text>
+    ${bars}
+    <text x="18" y="151" font-size="11.5" fill="var(--muted)">全知输入与常规预测相差 ${gain} 个百分点</text>
   </svg>`;
 }
 
@@ -835,8 +788,6 @@ function renderTimelineSvg(v13) {
     ${[1, 2, 3, 4]
       .map(v => `<line x1="42" y1="${yOf(v).toFixed(1)}" x2="516" y2="${yOf(v).toFixed(1)}" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="36" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-num)" font-size="10" fill="var(--muted)">${v}%</text>`)
       .join('')}
-    <rect x="42" y="${yOf(4.24).toFixed(1)}" width="474" height="${(yOf(4.10) - yOf(4.24)).toFixed(1)}" fill="rgba(124,58,237,0.14)"/>
-    <text x="48" y="${(yOf(4.24) - 6).toFixed(1)}" text-anchor="start" font-size="10" font-weight="700" fill="#7c3aed">稳态因果理论上限 ~4.12%–4.20%</text>
     <line x1="392" y1="34" x2="392" y2="192" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 3"/>
     <rect x="332" y="10" width="184" height="20" rx="6" fill="rgba(220,38,38,0.10)"/>
     <text x="424" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">8/25 截断审计：826,219 趟 0 差</text>
@@ -938,11 +889,11 @@ function buildHtml(v13) {
   <!-- Flagship Editorial Hero -->
   <section class="algo-hero">
     <div class="algo-hero-top">
-      <span class="algo-kicker">${icon('cpu', true)}FREIGHTWISE 核心算法深度剖析 · 零泄露神经运筹求解引擎（Neural-OR）</span>
+      <span class="algo-kicker">${icon('cpu', true)}FREIGHTWISE 核心算法深度剖析 · 在线神经运筹求解引擎（Neural-OR）</span>
       <span class="tag">V13 结果 · ${describeCertification(v13)}</span>
     </div>
     <h2 class="algo-hero-title">以因果概率预测为眼、运筹精确求解为骨、在线自进化为脑的跨园拼车引擎</h2>
-    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>），经 EVPI 全知信息价值审计证实已兑现因果在线理论前沿 <b>${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%</b>。</p>
+    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 8 月回放快照指标。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均净节约率 (8/1–31)</small>
@@ -955,14 +906,14 @@ function buildHtml(v13) {
         <span>100% 零负损 · 核心 6 档 114/114 全正</span>
       </div>
       <div class="algo-metric">
-        <small>严格零泄露实时后 10 天 / 离线 W4</small>
+        <small>历史流式回放后 10 天 / 离线 W4</small>
         <strong>+${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</strong>
         <span>离线冻结 W4 达 +${((v13.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(3)}%</span>
       </div>
       <div class="algo-metric">
-        <small>因果信息天花板兑现度 (EVPI 审计)</small>
-        <strong>${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%</strong>
-        <span>全知差距约 ${cs.evpiIrreducibleSharePct}% 属不可预测随机性</span>
+        <small>第 3 周全知到货对照</small>
+        <strong>${cs ? (cs.devW3OracleGapRate * 100).toFixed(4) + ' 个百分点' : '待补'}</strong>
+        <span>同一策略替换预测输入后的样本收益差</span>
       </div>
     </div>
     <div class="algo-hero-actions">
@@ -1003,11 +954,11 @@ function buildHtml(v13) {
   <!-- Section 3: Multi-Dimensional Visualizations -->
   <div id="algoVizSec" class="algo-dual-grid section">
     <section class="panel bento-spot">
-      ${panelHead('三 · 可视化 ①：五大创新层净节约贡献瀑布归因图', '清晰拆解从 +0.718% 主线基线一路跃升至 +3.648% 的每一段实测增量来源', tag('官方双认证实时驱动'))}
+      ${panelHead('三 · 可视化 ①：历史版本节约率变化', '显示各版本全月回放的同档节约率差值', tag('历史版本结果'))}
       ${renderWaterfallSvg(v13)}
     </section>
     <section class="panel bento-spot">
-      ${panelHead('三 · 可视化 ②：因果前沿兑现度与 EVPI 理论边界分解', '用全知信息价值审计直观呈现“为何已达因果极限 97%–98.5% 并果断封箱”', tag('理论边界科学证明'))}
+      ${panelHead('三 · 可视化 ②：第 3 周全知到货对照', '保持 V13 决策框架，只替换预测输入并比较九档节约率', tag('指定样本与策略'))}
       ${renderEvpiSvg(v13)}
     </section>
   </div>
@@ -1136,7 +1087,7 @@ async function load() {
     paint();
     const meta = document.querySelector('#pageMeta');
     if (meta) {
-      meta.innerHTML = `<span>${icon('cpu', true)}零泄露神经运筹求解引擎（封箱版 V13）</span><span>${icon('shield', true)}${describeCertification(state.v13)}</span>`;
+      meta.innerHTML = `<span>${icon('cpu', true)}在线神经运筹求解引擎（封箱版 V13）</span><span>${icon('shield', true)}${describeCertification(state.v13)}</span>`;
     }
   } catch (err) {
     if (req === state.req && currentId() === 'algorithm') {
@@ -1233,7 +1184,7 @@ export default {
   id: 'algorithm',
   render() {
     return `${pageHeader(
-      '面向跨园转运的零泄露神经运筹求解框架：系统剖析整体求解架构、五大核心机理创新与多维实测可视化。',
+      '面向跨园转运的在线神经运筹求解框架：系统剖析整体求解架构、五大核心机理创新与多维实测可视化。',
     )}<div id="algoBody">${loading('正在装载作品算法深度剖析与双认证实测快照')}</div>`;
   },
   mount() {
