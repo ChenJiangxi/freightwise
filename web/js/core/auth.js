@@ -2,7 +2,7 @@
 // Supports Password Auth + Simulated Enterprise WeCom/Feishu QR Scan Auth.
 
 import { loadHeuristics, loadSimulations, loadStructure, loadV13 } from './api.js';
-import { app } from './context.js';
+import { app, describeTruncation, summarizeAudit } from './context.js';
 import { closeCmd, closeCopilot } from './copilot.js';
 import { on, registerActions } from './events.js';
 import { esc, wan } from './format.js';
@@ -63,8 +63,8 @@ const portalState = {
     onlineMean: '+3.648%',
     onlineMultiple: '5.08×',
     onlineSaveWan: '823.89',
-    totalChecks: '72/72',
-    adaptiveTrunc: '826,219',
+    totalChecks: '待核',
+    auditTruncation: '待核',
   },
   onUnlocked: null,
 };
@@ -122,44 +122,30 @@ export async function initPortal(onUnlocked) {
   portalState.onUnlocked = onUnlocked;
 
   Promise.allSettled([loadHeuristics(), loadSimulations(), loadStructure(), loadV13()]).then(([h, s, st, v13]) => {
-    let passed = 0;
-    let total = 0;
-    const tally = map => {
-      for (const list of Object.values(map || {})) {
-        for (const item of list || []) {
-          total++;
-          if (item.passed) passed++;
-        }
-      }
-    };
+    const audit = summarizeAudit({
+      sim: s.status === 'fulfilled' ? s.value : null,
+      heuristics: h.status === 'fulfilled' ? h.value : null,
+      v13: v13.status === 'fulfilled' ? v13.value : null,
+    });
+    portalState.metrics.auditTruncation = describeTruncation(audit.hasChamp ? audit.v13Trunc : audit.adaptTrunc);
+    if (audit.totalFiles > 0) {
+      portalState.metrics.totalChecks = `${audit.totalPassed}/${audit.totalFiles} 份通过`;
+    }
     if (h.status === 'fulfilled') {
       const baseCost = h.value.windows.full.baseline.cost;
       const heurCost = h.value.windows.full.heuristic.cost;
       portalState.metrics.tierSaveWan = ((baseCost - heurCost) / 10000).toFixed(2);
       portalState.metrics.tierRate = (((baseCost - heurCost) / baseCost) * 100).toFixed(2) + '%';
-      tally(h.value.validation);
     }
     if (s.status === 'fulfilled') {
       portalState.metrics.onlineMean = (s.value.comparisons.adaptive.meanSavingsRate * 100).toFixed(3) + '%';
-      tally(s.value.validation);
-      const t = s.value.truncations?.adaptive || s.value.truncation;
-      if (t?.comparedTrips) portalState.metrics.adaptiveTrunc = Number(t.comparedTrips).toLocaleString('en-US');
     }
     if (v13.status === 'fulfilled' && v13.value?.summary) {
       const vs = v13.value.summary;
-      const vc = v13.value.certification;
       portalState.metrics.onlineMean = `+${(vs.meanSavingsRate * 100).toFixed(3)}%`;
       portalState.metrics.onlineMultiple = `${vs.multipleOverAdaptive.toFixed(2)}×`;
       portalState.metrics.onlineSaveWan = wan(vs.totalSavings);
-      if (vc?.checkAllocation) {
-        passed += vc.checkAllocation.passed;
-        total += vc.checkAllocation.total;
-      }
-      if (vc?.compareTruncated?.comparedTrips) {
-        portalState.metrics.adaptiveTrunc = Number(vc.compareTruncated.comparedTrips).toLocaleString('en-US');
-      }
     }
-    if (total > 0) portalState.metrics.totalChecks = `${passed}/${total}`;
     if (st.status === 'fulfilled' && st.value.upstream?.aggregate) {
       const agg = st.value.upstream.aggregate;
       portalState.metrics.upstreamDrop = ((1 - agg.upstreamWmape / agg.baselineWmape) * 100).toFixed(0);
@@ -217,7 +203,7 @@ function updateCoverMetrics() {
   set('#cmNetwork', `${m.parks} 活跃园区 · ${m.lanes} 条有向线路全量验证`);
   set('#cmDrop', `↓ ${m.upstreamDrop}%`);
   set('#cmChecks', `${m.onlineMean} · ${m.totalChecks}`);
-  set('#cmOnline', `神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.adaptiveTrunc} 趟 0 差）`);
+  set('#cmOnline', `神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.auditTruncation}）`);
   if (m.inputRowsWan) set('#cmRows', `${m.inputRowsWan} 万条`);
 }
 
@@ -351,7 +337,7 @@ function renderPortal() {
             <article class="cover-pillar">
               <small>现行约束冠军解 V13 与双认证</small>
               <strong class="amber" id="cmChecks">${m.onlineMean} · ${m.totalChecks}</strong>
-              <p id="cmOnline">神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.adaptiveTrunc} 趟 0 差）</p>
+              <p id="cmOnline">神经运筹 V13 九档均省（主线 ${m.onlineMultiple || '5.08×'} · 171/171 零负损 · 截断 ${m.auditTruncation}）</p>
             </article>
           </section>
         </div>`
@@ -366,8 +352,8 @@ function renderPortal() {
             <p>本系统接入 SHEIN 园区转运真实业务快照（${m.boxesWan} 万箱、${m.parks} 园区、${m.lanes} 条线路）。评委可直接点击下方「一键直通」或携带 <code>?direct=1</code> 免密直达全部证据页。</p>
             <div class="login-telemetry">
               <div class="tele-item"><span>● 快照完整性校验</span><b>SQLite 只读分析底座在线</b></div>
-              <div class="tele-item"><span>● 主策略因果截断审计</span><b>adaptive ${m.adaptiveTrunc} 趟 0 差异</b></div>
-              <div class="tele-item"><span>● 官方校验全量通过</span><b>${m.totalChecks} 份逐车分配全绿</b></div>
+              <div class="tele-item"><span>● 主策略因果截断审计</span><b>${m.auditTruncation}</b></div>
+              <div class="tele-item"><span>● 官方逐车校验</span><b>${m.totalChecks}</b></div>
               <div class="tele-item"><span>● 视觉大屏与数据检索</span><b>6 套明亮/暗色主题 · 全快照检索</b></div>
             </div>
           </div>

@@ -3,7 +3,7 @@
 
 import { loadBounds, loadHeuristics, loadSimulations, loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
-import { app, CARGO_NAMES, summarizeAudit } from '../core/context.js';
+import { app, CARGO_NAMES, describeCertification, summarizeAudit } from '../core/context.js';
 import { on } from '../core/events.js';
 import { beijingTime, ceilPercent, esc, fmt, moneyNum, moneyUnit, pct, signedMoney, signedMoneySetting, signedRate, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
@@ -71,7 +71,7 @@ function content() {
   const forecastValue = blind.cost - fixed.cost;
 
   const v13RowHtml = v13Cur
-    ? `<tr class="sim-highlight"><td>${textButton(state.v13.meta.name, 'data-sim-policy-info="neural_or_v13"')}<small class="cell-sub">${esc(state.v13.meta.information)}</small></td><td>${wan(v13Cur.cost)}</td><td class="${tone(v13Cur.savings)}">${signedMoney(v13Cur.savings)}</td><td class="${tone(v13Cur.savings)}"><b>${signedRate(v13Cur.savingsRate)}</b></td><td>${fmt(v13Cur.trips)}</td><td>${v13Cur.meanDelay.toFixed(2)}</td><td>${tag('逐车+截断双通过')}</td></tr>`
+    ? `<tr class="sim-highlight"><td>${textButton(state.v13.meta.name, 'data-sim-policy-info="neural_or_v13"')}<small class="cell-sub">${esc(state.v13.meta.information)}</small></td><td>${wan(v13Cur.cost)}</td><td class="${tone(v13Cur.savings)}">${signedMoney(v13Cur.savings)}</td><td class="${tone(v13Cur.savings)}"><b>${signedRate(v13Cur.savingsRate)}</b></td><td>${fmt(v13Cur.trips)}</td><td>${v13Cur.meanDelay.toFixed(2)}</td><td>${tag(audit.champCertified ? '逐车与截断双通过' : '认证待核')}</td></tr>`
     : '';
 
   const policyRows =
@@ -157,7 +157,7 @@ function boundaries() {
     .map(g => `<tr><td>${g.dest} · ${CARGO_NAMES[g.cargo]}</td><td>${wan(g.offlineCost)}</td><td>${wan(g.costLowerBound)}</td><td>${wan(g.unlocatedCost)}</td></tr>`)
     .join('');
   return `<section class="panel section" id="optimization-bound">${panelHead('最多能省多少，已经证明到哪一步', `当前 ${r.dt} 分钟档 · 离线最优尚未求出 · 上限向上保留两位小数`, textButton('推导与计算证书', 'data-sim="bound"'))}
-  <div class="sim-boundaries"><div><small>${v13Run(r.dt) ? '神经运筹 V13 在线实测' : '在线规则实测节省'}</small><strong>${v13Run(r.dt) ? (v13Run(r.dt).savingsRate * 100).toFixed(3) : ((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%</strong><p>${v13Run(r.dt) ? `省 ${wan(v13Run(r.dt).savings)} 万元 · 9/9 官方逐车 + 截断 0 差异双认证（原主线 ${((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%）。` : '已通过逐车校验的滚动策略。只使用此前数据。'}</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate * 100).toFixed(3)}%</strong><p>${wan(r.baselineCost - r.offlineCost)} 万元。静态 2 站原尾车配对参照（V13 允许实时拆装与多站动态延伸，故高时效可反超）。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
+  <div class="sim-boundaries"><div><small>${v13Run(r.dt) ? '神经运筹 V13 在线实测' : '在线规则实测节省'}</small><strong>${v13Run(r.dt) ? (v13Run(r.dt).savingsRate * 100).toFixed(3) : ((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%</strong><p>${v13Run(r.dt) ? `省 ${wan(v13Run(r.dt).savings)} 万元 · ${describeCertification(state.v13)}（原主线 ${((1 - r.onlineCost / r.baselineCost) * 100).toFixed(3)}%）。` : '已通过逐车校验的滚动策略。只使用此前数据。'}</p></div><div><small>事后可行方案已节省</small><strong>${(r.offlineSavingsRate * 100).toFixed(3)}%</strong><p>${wan(r.baselineCost - r.offlineCost)} 万元。静态 2 站原尾车配对参照（V13 允许实时拆装与多站动态延伸，故高时效可反超）。</p></div><div><small>有计算证书的节省上限</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。这个上限不是收益预测。</p></div></div>
   ${renderOptimalityRuler(r.dt, run('adaptive', r.dt), heurRun('rollout', r.dt), run('offline', r.dt), r, v13Run(r.dt), 'V13')}
   <p class="explain">已验证方案与成本下界之间仍相差 <b>${wan(r.unlocatedCost)} 万元</b>。这部分既可能包含可实现的改善，也包含数学模型放宽约束造成的差距，不能当作待兑现收益。</p>
   <div class="bound-range-heading"><span>等待上限</span><span>已找到的事后节省</span><span>最优值尚未确定的范围</span><span>数学上限</span></div>${rows}
@@ -244,7 +244,7 @@ function groupDetail(key) {
         ['单趟费用', `¥${fmt(sample.cost)}`],
       ])}${table(['源记录 / 园区', '进入月台', '装车', '箱数'], sample.manifest.map(m => `<tr><td>${esc(m.file)} · ${m.line}<small class="cell-sub">园区 ${m.origin}</small></td><td>${m.staging}</td><td>${m.pickup}</td><td>${m.boxes}</td></tr>`).join(''))}<p class="explain">该车用于展示发车与装载过程；收益按该目的地货类组的整月总账核对。</p>`
     : state.policy === 'neural_or_v13'
-      ? `<p class="explain">该组已在官方 <code>check_allocation.py</code>（9/9 通过，1,044,817 趟 0 错）与 <code>compare_truncated.py --margin 240</code>（826,219 趟 0 差异）中全量核验，整月直发成本 ${wan(g.baselineCost)} 万元 → V13 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。全 9 档 171/171 分组零负损。</p>`
+      ? `<p class="explain">${describeCertification(state.v13)}，整月直发成本 ${wan(g.baselineCost)} 万元 → V13 成本 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。全 9 档 171/171 分组零负损。</p>`
       : '<p class="explain">该组本档全部直发，没有集货车次。</p>';
   showModal(
     `园区 ${dest} · ${CARGO_NAMES[cargo]}`,
@@ -342,7 +342,7 @@ on('click', '[data-sim-policy-info]', element => {
     return showModal(
       state.v13.meta.name,
       tag(state.v13.meta.information) +
-        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损），经 EVPI 审计证实已达因果理论极限约 97%–98.5%，通过未修改官方 check_allocation.py 9/9（1,044,817 趟）与 compare_truncated.py --margin 240（826,219 趟 0 差异）双认证。</p>`,
+        `<p class="explain">终极锁定冠军框架：冷启动因果平滑预测（<code>CausalNowcasterV9Plus</code>）+ 分机制繁忙协同与自适应多站动作空间 + 阻尼三阶在线策略迭代与八头多深度异构集成价值网络。全月 8/1–31 无 --history 9 档平均净省 <b>+${(state.v13.summary.meanSavingsRate * 100).toFixed(4)}%</b>（主线 ${state.v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ${wan(state.v13.summary.totalSavings)} 万元，171/171 组零负损），经 EVPI 审计证实已达因果理论极限约 97%–98.5%，${describeCertification(state.v13)}。</p>`,
     );
   }
   const p = state.data.policies[key];

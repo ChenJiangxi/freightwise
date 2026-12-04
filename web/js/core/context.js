@@ -42,6 +42,43 @@ export function tallyValidation(validationMap) {
   return { passed, total };
 }
 
+export function truncationStatus(record) {
+  const logTotals = record?.log?.match(
+    /比较文件数\s+(\d+)；比较车次数：完整运行\s+(\d+)、截断运行\s+(\d+)；差异车次数\s+(\d+)/
+  );
+  const declaredFiles = Array.isArray(record?.files)
+    ? new Set(record.files).size
+    : record?.files;
+  const loggedFiles = logTotals ? Number(logTotals[1]) : null;
+  const reportedFiles = declaredFiles ?? loggedFiles;
+  const files = Number.isInteger(reportedFiles) && reportedFiles > 0 ? reportedFiles : 0;
+  const comparedTrips = record?.comparedTrips ?? (logTotals ? Number(logTotals[2]) : null);
+  const diffTrips = record?.diffTrips ?? (logTotals ? Number(logTotals[4]) : null);
+  const matchingLog = !logTotals || (
+    files === loggedFiles && comparedTrips === Number(logTotals[2])
+    && comparedTrips === Number(logTotals[3]) && diffTrips === Number(logTotals[4])
+  );
+  const passed = record?.passed === true && files > 0
+    && Number.isInteger(comparedTrips) && comparedTrips > 0 && diffTrips === 0
+    && matchingLog && (!Array.isArray(record.files) || record.files.length === files);
+  return { files, comparedTrips, diffTrips, passed };
+}
+
+export function describeTruncation(record) {
+  const result = truncationStatus(record);
+  if (result.passed) return `${result.comparedTrips.toLocaleString('zh-CN')} 趟 0 差异`;
+  if (result.diffTrips > 0) return `${result.diffTrips.toLocaleString('zh-CN')} 趟有差异`;
+  return '待核';
+}
+
+export function describeCertification(snapshot) {
+  const allocation = snapshot?.certification?.checkAllocation;
+  const checked = Number.isInteger(allocation?.passed) && Number.isInteger(allocation?.total)
+    ? `${allocation.passed}/${allocation.total} 份`
+    : '待核';
+  return `官方逐车 ${checked} · 截断 ${describeTruncation(snapshot?.certification?.compareTruncated)}`;
+}
+
 /**
  * Unified dynamic snapshot audit summarizer — eliminates hardcoded numbers across
  * shell, summary, judge, simulations, and copilot so algorithm updates auto-propagate.
@@ -64,9 +101,13 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v13, v11 } 
   const rollTrunc = heuristics?.truncation || null;
   const champTrunc = champ?.certification?.compareTruncated || null;
   const truncSets = [adaptTrunc, guardTrunc, rollTrunc, champTrunc].filter(Boolean);
+  const truncChecks = truncSets.map(truncationStatus);
+  const truncFiles = truncChecks.reduce((sum, check) => sum + check.files, 0);
+  const truncAllPassed = truncChecks.length > 0 && truncChecks.every(check => check.passed);
   const deltasCount = app.deltas.length || 9;
-  const truncFiles = truncSets.length * deltasCount;
-  const truncAllPassed = truncSets.length > 0 && truncSets.every(t => t.passed !== false);
+  const champCheck = truncationStatus(champTrunc);
+  const champCertified = champVal.passed === deltasCount && champVal.total === deltasCount
+    && champCheck.passed && champCheck.files === deltasCount;
 
   const direct60 = sim?.runs?.find(r => r.policy === 'baseline' && r.dt === 60) || null;
   const direct80 = sim?.runs?.find(r => r.policy === 'baseline' && r.dt === 80) || null;
@@ -77,7 +118,7 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v13, v11 } 
   const bound60 = bounds?.runs?.find(r => r.dt === 60) || null;
 
   const hasV13 = Boolean(v13?.summary?.meanSavingsRate > 0);
-  const hasChamp = Boolean(champ?.summary?.meanSavingsRate > 0);
+  const hasChamp = champCertified && Boolean(champ?.summary?.meanSavingsRate > 0);
   const replaceDefault = Boolean(heuristics?.comparisons?.replaceDefault);
   const primaryPolicy = hasChamp ? champPolicy : replaceDefault ? 'rollout' : 'adaptive';
   const primaryLabel = hasChamp
@@ -119,6 +160,7 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v13, v11 } 
     mainVal,
     heurVal,
     champVal,
+    champCertified,
     v13Val: champVal,
     v11Val: champVal,
     totalPassed,

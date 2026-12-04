@@ -2,7 +2,7 @@
 
 import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from '../core/api.js';
 import { bindSpotlightCards } from '../core/charts.js';
-import { app, CARGO_NAMES, summarizeAudit } from '../core/context.js';
+import { app, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit } from '../core/context.js';
 import { on } from '../core/events.js';
 import { beijingTime, esc, fmt, moneyPhrase, wan } from '../core/format.js';
 import { currentId } from '../core/nav.js';
@@ -144,7 +144,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     ],
     [
       '约束 6 · 信息（严禁使用未来真实数据）',
-      `决策时刻 t 仅使用 t 及之前已发生数据与历史预测。${adaptiveTrunc.cut} 截断核验：${v13 ? `冠军 V13（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟、` : ''}adaptive ${fmt(adaptiveTrunc.comparedTrips)} 趟、guarded ${fmt(guardedTrunc?.comparedTrips || 0)} 趟、rollout ${fmt(rolloutTrunc.comparedTrips)} 趟均 0 差异。`,
+      `决策时刻 t 仅使用 t 及之前已发生数据与历史预测。${adaptiveTrunc.cut} 截断核验：${v13 ? `冠军 V13（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟、` : ''}adaptive ${fmt(adaptiveTrunc.comparedTrips)} 趟、guarded ${fmt(guardedTrunc?.comparedTrips || 0)} 趟、rollout ${fmt(rolloutTrunc.comparedTrips)} 趟。${audit.truncAllPassed ? '已报告档位均一致。' : '部分档位待核。'}`,
     ],
     [
       '约束 7 · 完整性（全量箱数 100% 守恒）',
@@ -159,20 +159,20 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
           '终极冠军入口 · 神经运筹 V13（neural_or_v13）',
           `九档均省 +${(v13.summary.meanSavingsRate * 100).toFixed(4)}%（60′ 省 ${moneyPhrase(v13Cur60.savings)}，主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损）`,
           tag('计入「节省幅度 10 分」· 封箱终版'),
-          `严守全部 7 项现行约束；9/9 通过 check_allocation.py（${fmt(v13.certification.checkAllocation.totalTrips)} 趟 0 错）；截断（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟 0 差异；EVPI 审计证实已达因果极限 97%–98.5%`,
+          `严守全部 7 项现行约束；${describeCertification(v13)}；EVPI 审计证实已达因果极限 97%–98.5%`,
         ]]
       : []),
     [
       `${audit.hasChamp || audit.replaceDefault ? '同档基线对照' : '默认参赛入口'} · 滚动校准拼车（adaptive）`,
       `九档均省 ${meanOnline}%（60′ 省 ${moneyPhrase(online60.savings)}）`,
       tag(audit.hasChamp || audit.replaceDefault ? '计入「可信度 & 基线对照」' : '计入「节省幅度 10 分」', audit.hasChamp || audit.replaceDefault ? 'gray' : ''),
-      `严守全部 7 项现行约束；9 档通过 check_allocation.py；截断 ${fmt(adaptiveTrunc.comparedTrips)} 趟 0 差异`,
+      `严守全部 7 项现行约束；9 档通过 check_allocation.py；截断 ${describeTruncation(adaptiveTrunc)}`,
     ],
     [
       `${audit.replaceDefault ? '默认参赛新主解' : '独立对照试验'} · 前瞻启发式（rollout）`,
       `九档均省 ${meanRollout}%（${audit.replaceDefault ? '已超越 adaptive 自动晋升主入口' : '120′/140′ 更省，整体未超 adaptive'}）`,
       tag(audit.replaceDefault ? '计入「节省幅度 10 分」' : '计入「可信度 & 方案创新」', audit.replaceDefault ? '' : 'gray'),
-      `${audit.replaceDefault ? '已由快照 replaceDefault=true 自动启用' : '不替换默认入口'}；${heurVal.passed}/${heurVal.total} 份通过官方校验，截断 ${fmt(rolloutTrunc.comparedTrips)} 趟 0 差异`,
+      `${audit.replaceDefault ? '已由快照 replaceDefault=true 自动启用' : '不替换默认入口'}；${heurVal.passed}/${heurVal.total} 份通过官方校验，截断 ${describeTruncation(rolloutTrunc)}`,
     ],
     [
       `放宽时效约束 · 三档换档搜索（${levels.join('/')}′）`,
@@ -242,7 +242,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>
       <span>官方校验全通过 (${mainVal.passed}+${heurVal.passed}${audit.v13Val.total ? `+${audit.v13Val.passed}` : ''})</span>
-      <small>${v13 ? `V13 截断 ${fmt(v13.certification.compareTruncated.comparedTrips)} 趟 · ` : ''}全线截断 ${audit.truncFiles} 份 0 差异</small>
+      <small>${v13 ? `V13 截断 ${describeTruncation(audit.v13Trunc)} · ` : ''}截断 ${audit.truncFiles} 份${audit.truncAllPassed ? ' 0 差异' : '，待核'}</small>
     </div>
   </section>
 
@@ -312,7 +312,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       </div>
       <ul class="rubric-points">
         <li><b>官方全量核验</b>：主实验 ${mainVal.passed}/${mainVal.total} 份 + 新启发式 ${heurVal.passed}/${heurVal.total} 份${audit.v13Val.total ? ` + 冠军 V13 ${audit.v13Val.passed}/${audit.v13Val.total} 份（${fmt(v13.certification.checkAllocation.totalTrips)} 趟 0 错）` : ''}全部通过未修改官方 <code>check_allocation.py</code>。</li>
-        <li><b>全线截断重跑审计（${adaptiveTrunc.cut}）</b>：${v13 ? `<code>neural_or_v13</code>（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟、` : ''}<code>adaptive</code> ${fmt(adaptiveTrunc.comparedTrips)} 趟、<code>guarded</code> ${fmt(guardedTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(rolloutTrunc.comparedTrips)} 趟全为 0 差异。</li>
+        <li><b>全线截断重跑审计（${adaptiveTrunc.cut}）</b>：${v13 ? `<code>neural_or_v13</code>（margin=240）${fmt(v13.certification.compareTruncated.comparedTrips)} 趟、` : ''}<code>adaptive</code> ${fmt(adaptiveTrunc.comparedTrips)} 趟、<code>guarded</code> ${fmt(guardedTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(rolloutTrunc.comparedTrips)} 趟。${audit.truncAllPassed ? '已报告档位均一致。' : '部分档位待核。'}</li>
         <li><b>双轨严格留出 + 理论边界</b>：V13 离线冻结后 10 天达 <b>+${((v13?.holdoutOffline?.holdoutMeanRate || 0) * 100).toFixed(2)}%</b>（W4 <b>+${((v13?.holdoutOffline?.week4MeanRate || 0) * 100).toFixed(2)}%</b>），EVPI 证实已达因果极限 97%–98.5%；三档前 21 天定档后 10 天留出实省 ¥${holdoutWan} 万（${holdoutRate}%）。</li>
       </ul>
       <div class="rubric-links">
@@ -514,8 +514,8 @@ function downloadAiCollabMarkdown() {
   const up = structure.upstream.aggregate;
 
   const mdAudit = summarizeAudit({ sim, heuristics, bounds, structure, v13 });
-  const primary60 = v13Cur60 || (mdAudit.replaceDefault ? heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 60) || online60 : online60);
-  const primaryTrunc = mdAudit.v13Trunc || adaptiveTrunc;
+  const primary60 = (mdAudit.hasChamp && v13Cur60) || (mdAudit.replaceDefault ? heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 60) || online60 : online60);
+  const primaryTrunc = mdAudit.hasChamp ? mdAudit.v13Trunc : adaptiveTrunc;
 
   const md = `# SHEIN 2026 AI 创新挑战赛（F2 拼一车，省一程？）— AI 人机协作记录底稿
 
@@ -525,7 +525,7 @@ function downloadAiCollabMarkdown() {
 
 1. **反例证伪直觉陷阱**：团队初期设想靠跨园区多点拼车消灭尾车；AI 快速跑通 8 月全量明细与“有货就拼”对照实验，证出盲拼月增支 **¥${wan(-naive60.savings)} 万（+${(-naive60.savingsRate * 100).toFixed(1)}%）**，由此确立“保护准满载车 + 净省门槛”机制。
 2. **神经运筹 14 代演进与双认证突破**：从 \`adaptive (+0.718%)\` 起步，经冷启动因果平滑预测、非对称报童物理、阻尼三阶在线策略迭代与八头异构集成，迭代至 **神经运筹 V13（\`neural_or_v13\`）** 实现零外部历史全月九档均省 **+${(mdAudit.primaryMeanRate * 100).toFixed(4)}%（主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) : '5.08'}×，累计净省 ¥${wan(v13?.summary?.totalSavings || 8238907)} 万，171/171 分组零负损）**。
-3. **四套因果截断零泄露核验**：严格遵循附录三约束 6，以官方 \`tools/compare_truncated.py\` 在 \`${adaptiveTrunc.cut}\` 复测，冠军 \`neural_or_v13\`（\`margin=240\`）**${fmt(primaryTrunc.comparedTrips)} 趟**、\`adaptive\` **${fmt(adaptiveTrunc.comparedTrips)} 趟**、\`rollout\` **${fmt(rolloutTrunc.comparedTrips)} 趟**均为 0 差异；合计 **${mdAudit.totalPassed}/${mdAudit.totalFiles} 份**全部通过未修改官方 \`check_allocation.py\`。
+3. **四套因果截断零泄露核验**：严格遵循附录三约束 6，以官方 \`tools/compare_truncated.py\` 在 \`${adaptiveTrunc.cut}\` 复测，冠军 \`neural_or_v13\`（\`margin=240\`）**${fmt(primaryTrunc.comparedTrips)} 趟**、\`adaptive\` **${fmt(adaptiveTrunc.comparedTrips)} 趟**、\`rollout\` **${fmt(rolloutTrunc.comparedTrips)} 趟**。${mdAudit.truncAllPassed ? '已报告档位均一致' : '部分档位待核'}；合计 **${mdAudit.totalPassed}/${mdAudit.totalFiles} 份**全部通过未修改官方 \`check_allocation.py\`。
 4. **启发式换档搜索追平整数规划**：针对拉格朗日价格法遗留的零散等待预算，人提出业务邻域换档思路，AI 编码验证单/双组换档并接入 HiGHS MILP 核对（gap=0），全月较基准（¥${wan(direct60.cost)} 万）省 **¥${wan(direct60.cost - tiered.cost)} 万（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）**，前 21 天定档、后 10 天同批货严格留出仍省 **¥${wan(holdout.savings)} 万（${(holdout.savingsRate * 100).toFixed(2)}%）**。
 5. **EVPI 因果天花板证明与科学停机封箱**：针对 V14 进一步挖潜的边界问题，AI 通过第 3 周全知信息价值分解证出约 85% 差距源自不可预测未来到货随机性，真实因果上限约 +3.70%–+3.76%，V13 已兑现约 97%–98.5%；同时在 V14 消融出现在线回撤后触发科学停机规则，封箱 V13 为决赛终版并同步接入零外部依赖离线控制塔。
 
@@ -538,7 +538,7 @@ function downloadAiCollabMarkdown() {
 | V13 因果极限审计（EVPI）与离线留出 | 兑现因果极限 97%–98.5% · 实时后 10 天 +${((v13?.summary?.liveHoldoutMeanRate || 0.040996) * 100).toFixed(3)}% · 冻结 W4 +${((v13?.holdoutOffline?.week4MeanRate || 0.041893) * 100).toFixed(3)}% | **计入「方案创新 & 可信度」** |
 | 当前 60′ 档规则消融“预测值多少钱”（guarded vs buffered） | 关预测多花 ¥${wan(buffered60.cost - guarded60.cost)} 万（WMAPE ${(guarded60.forecast.wmape * 100).toFixed(2)}%） | **计入「量化验证 · 可信度 20 分」** |
 | 放宽时效 · 三档换档搜索（${policy.levels.join('/')}′）全月 / 后 10 天留出 | −¥${wan(direct60.cost - tiered.cost)} 万（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%） / −¥${wan(holdout.savings)} 万（${(holdout.savingsRate * 100).toFixed(2)}%） | **单独报告 · 计入「边界与落地 20 分」** |
-| 官方校验与截断核验 | ${mdAudit.totalPassed}/${mdAudit.totalFiles} 份通过 · V13 ${fmt(primaryTrunc.comparedTrips)} 趟 0 差异 | 100% 离线复跑可验证 |
+| 官方校验与截断核验 | ${mdAudit.totalPassed}/${mdAudit.totalFiles} 份通过 · 主策略 ${describeTruncation(primaryTrunc)} | 100% 离线复跑可验证 |
 `;
 
   const a = document.createElement('a');

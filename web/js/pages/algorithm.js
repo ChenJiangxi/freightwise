@@ -9,6 +9,7 @@
 
 import { loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
+import { describeCertification } from '../core/context.js';
 import { on } from '../core/events.js';
 import { esc, fmt, moneyPhrase } from '../core/format.js';
 import { currentId } from '../core/nav.js';
@@ -930,7 +931,6 @@ function renderLineageTable(v13) {
 
 function buildHtml(v13) {
   const s = v13.summary;
-  const cert = v13.certification;
   const cs = v13.ceilingStudy;
   const curStep = MICRO_STEPS[state.simStep] || MICRO_STEPS[0];
 
@@ -939,7 +939,7 @@ function buildHtml(v13) {
   <section class="algo-hero">
     <div class="algo-hero-top">
       <span class="algo-kicker">${icon('cpu', true)}FREIGHTWISE 核心算法深度剖析 · 零泄露神经运筹求解引擎（Neural-OR）</span>
-      <span class="tag">封箱定稿：V13 双认证冠军 · ${cert.checkAllocation.passed}/${cert.checkAllocation.total} 零错 · 截断 ${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差</span>
+      <span class="tag">V13 结果 · ${describeCertification(v13)}</span>
     </div>
     <h2 class="algo-hero-title">以因果概率预测为眼、运筹精确求解为骨、在线自进化为脑的跨园拼车引擎</h2>
     <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>+${(s.meanSavingsRate * 100).toFixed(4)}%</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>），经 EVPI 全知信息价值审计证实已兑现因果在线理论前沿 <b>${cs.v13CaptureRatioPct[0]}%–${cs.v13CaptureRatioPct[1]}%</b>。</p>
@@ -1134,10 +1134,9 @@ async function load() {
     if (req !== state.req || currentId() !== 'algorithm') return;
     if (!state.v13) throw new Error('尚未检测到核心算法核验快照（/api/v13）');
     paint();
-    const cert = state.v13.certification;
     const meta = document.querySelector('#pageMeta');
     if (meta) {
-      meta.innerHTML = `<span>${icon('cpu', true)}零泄露神经运筹求解引擎（封箱版 V13）</span><span>${icon('shield', true)}官方逐车 ${cert.checkAllocation.passed}/${cert.checkAllocation.total}（${fmt(cert.checkAllocation.totalTrips)} 趟）· 截断 ${fmt(cert.compareTruncated.comparedTrips)} 趟 0 差异</span>`;
+      meta.innerHTML = `<span>${icon('cpu', true)}零泄露神经运筹求解引擎（封箱版 V13）</span><span>${icon('shield', true)}${describeCertification(state.v13)}</span>`;
     }
   } catch (err) {
     if (req === state.req && currentId() === 'algorithm') {

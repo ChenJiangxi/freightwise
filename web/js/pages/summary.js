@@ -13,7 +13,7 @@ import {
   renderLiveSankeyChart,
   renderParetoTheaterChart,
 } from '../core/charts.js';
-import { app, baseline, CARGO_NAMES, summarizeAudit } from '../core/context.js';
+import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit } from '../core/context.js';
 import { on } from '../core/events.js';
 import { beijingTime, fmt, isYuanCurrency, moneyNum, moneyUnit, pct, signedMoney, wan } from '../core/format.js';
 import { currentId } from '../core/nav.js';
@@ -71,7 +71,7 @@ async function load() {
     }
     const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow, v13 });
     paintCockpit();
-    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}${v13 ? `V13 终极冠军双认证 +${(v13.summary.meanSavingsRate * 100).toFixed(4)}% · ` : ''}官方 ${audit.totalPassed}/${audit.totalFiles} 校验全绿 · 截断 ${audit.truncFiles} 份 0 差异</span>`;
+    document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}月台记录 ${heuristics.meta.sourceStart} — ${heuristics.meta.sourceEnd}</span><span>${icon('shield', true)}${v13 ? `V13 终极冠军双认证 +${(v13.summary.meanSavingsRate * 100).toFixed(4)}% · ` : ''}官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${audit.truncFiles} 份${audit.truncAllPassed ? ' 0 差异' : '，待核'}</span>`;
   } catch (error) {
     if (request === state.request && currentId() === 'summary') {
       document.querySelector('#summaryBody').innerHTML = failure(error.message, 'data-summary-retry');
@@ -301,7 +301,7 @@ function buildCockpitHtml(bundle) {
 
   const optionsRows = [
     ...(v13 && v13Cur60
-      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极冠军）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `9/9 官方逐车 + 截断 ${fmt(v13.certification.compareTruncated.comparedTrips)} 趟 0 差异；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损 · 因果极限 ~98%）`, tag('同档终极冠军'), 'simulations']]
+      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极冠军）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `${describeCertification(v13)}；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · 171/171 零负损 · 因果极限 ~98%）`, tag('同档终极冠军'), 'simulations']]
       : []),
     [`三档时限 · 换档搜索（${levels.join(' / ')} 分钟）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `按入月台时间留出检验 ${rate(holdout.savingsRate)}；三档全月参考整数规划解一致`, tag('调整时效 · 单独报告', 'amber'), 'windows'],
     ['三档时限 · 原价格法起点', signedMoney(-(direct.cost - search.full.lagrangian.cost)), rate(1 - search.full.lagrangian.cost / direct.cost), search.full.lagrangian.meanWait.toFixed(2), '同一全月货物与同一等待预算，用于核对搜索增量', tag('全月诊断', 'gray'), 'windows'],
@@ -358,7 +358,7 @@ function buildCockpitHtml(bundle) {
           <div class="hkpi primary">
             <div class="hkpi-head"><span>赛道冠军主解 · 同档合规拼车（${audit.primaryPolicy}）</span><span class="tag">${v13 ? `${v13.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证` : '计入节省幅度'}</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(3)}" data-decimals="3">${(audit.primaryMeanRate * 100).toFixed(3)}</span><em>% 九档均省</em></strong>
-            <p>${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万 · 60′ 达 ${rate(v13Cur60.savingsRate, 2)} · 171/171 零负损 · 截断 ${fmt(v13.certification.compareTruncated.comparedTrips)} 趟 0 差` : `${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${fmt((audit.adaptTrunc || sim.truncation).comparedTrips)} 趟 0 差异 · 60′ 理论上限 ≤ ${rate(bound.savingsUpperRate)}`}</p>
+            <p>${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万 · 60′ 达 ${rate(v13Cur60.savingsRate, 2)} · 171/171 零负损 · 截断 ${describeTruncation(audit.v13Trunc)}` : `${audit.totalPassed}/${audit.totalFiles} 校验通过 · 截断 ${describeTruncation(audit.adaptTrunc || sim.truncation)} · 60′ 理论上限 ≤ ${rate(bound.savingsUpperRate)}`}</p>
           </div>
           <div class="hkpi primary">
             <div class="hkpi-head"><span>商业主建议 · 三档换档搜索（${levels.join('/')}′）</span><span class="tag amber">放宽时效 · 单独报告</span></div>
@@ -572,7 +572,7 @@ function buildCockpitHtml(bundle) {
         const bd = bounds.runs.find(x => x.dt === dt);
         return `<tr><td><b>${dt}′</b></td><td>${wan(b.cost)}</td>${v13 && vr ? `<td><b>${wan(vr.cost)}</b></td><td class="gain"><b>+${(vr.savingsRate * 100).toFixed(3)}%</b></td>` : ''}<td class="gain">${rate(a.savingsRate, 3)}</td><td class="${r.savings >= 0 ? 'gain' : 'loss'}">${rate(r.savingsRate, 3)}</td><td>${rate(o.savingsRate, 2)}</td><td style="color:var(--gold)">≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</td><td>${tag('通过')}</td></tr>`;
       }).join(''))}
-      <p class="explain">主实验（${audit.mainVal.passed}/${audit.mainVal.total} 份）、前瞻试验（${audit.heurVal.passed}/${audit.heurVal.total} 份）${audit.v13Val.total ? `与终极冠军 V13（${audit.v13Val.passed}/${audit.v13Val.total} 份，${fmt(v13.certification.checkAllocation.totalTrips)} 趟 0 错）` : ''}合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>全部通过未修改官方逐车检查；${audit.truncFiles} 份截断文件重跑均为 0 差异（${audit.v13Trunc ? `V13 ${fmt(audit.v13Trunc.comparedTrips)} 趟、` : ''}adaptive ${fmt((audit.adaptTrunc || sim.truncation).comparedTrips)} 趟、rollout ${fmt(heuristics.truncation.comparedTrips)} 趟）。</p>
+      <p class="explain">主实验（${audit.mainVal.passed}/${audit.mainVal.total} 份）、前瞻试验（${audit.heurVal.passed}/${audit.heurVal.total} 份）${audit.v13Val.total ? `与终极冠军 V13（${audit.v13Val.passed}/${audit.v13Val.total} 份，${fmt(v13.certification.checkAllocation.totalTrips)} 趟 0 错）` : ''}合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>通过未修改官方逐车检查；${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '重跑 0 差异' : '需核对状态'}（${audit.v13Trunc ? `V13 ${fmt(audit.v13Trunc.comparedTrips)} 趟、` : ''}adaptive ${fmt((audit.adaptTrunc || sim.truncation).comparedTrips)} 趟、rollout ${fmt(heuristics.truncation.comparedTrips)} 趟）。</p>
     </div>
 
     <div class="audit-tab-pane ${state.auditTab === 'pilot' ? 'active' : ''}" data-pane="pilot">
@@ -757,8 +757,8 @@ on('click', '[data-export-onepager]', () => {
   const holdout = heuristics.windows.holdout;
   const up = flow.upstream.aggregate;
   const audit = summarizeAudit({ sim, heuristics, bounds, structure: flow, v13 });
-  const primaryTrunc = audit.v13Trunc || (audit.replaceDefault ? audit.rollTrunc || audit.adaptTrunc || sim.truncation : audit.adaptTrunc || sim.truncation);
-  const primary60 = v13Cur60 || (audit.replaceDefault ? rollout : online);
+  const primaryTrunc = (audit.hasChamp && audit.v13Trunc) || (audit.replaceDefault ? audit.rollTrunc || audit.adaptTrunc || sim.truncation : audit.adaptTrunc || sim.truncation);
+  const primary60 = (audit.hasChamp && v13Cur60) || (audit.replaceDefault ? rollout : online);
 
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>给业务的一页结论 · SHEIN F2 Freightwise</title>
 <style>
@@ -790,7 +790,7 @@ on('click', '[data-export-onepager]', () => {
   <p>核心降本抓手采用双轨协同：现行同档硬约束下采用<b>神经运筹 V13 冠军引擎（九档均省 +${(audit.primaryMeanRate * 100).toFixed(4)}%，9 档累计省 ¥${wan(v13?.summary?.totalSavings || 0)} 万，171/171 组零负损，已兑现因果极限 ~98%）</b>；放宽时效商业层面采用<b>40 / 60 / 100 分钟三档换档搜索</b>；严禁无保护“有货就拼”（实测月反亏 ¥${wan(-naive.savings)} 万 / +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
   <h2>2. 能省多少 & 验证口径（严格隔离现行约束与放宽约束）</h2>
   <table><tr><th>方案</th><th>8 月月运费变化</th><th>节约率</th><th>官方评分归类与验证方式</th></tr>
-    <tr><td>同档冠军主解 ${audit.primaryPolicy}</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(4)}%</td><td>计入「节省幅度 10 分」；官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过；截断 ${fmt(primaryTrunc.comparedTrips)} 趟 0 差异；171/171 零负损</td></tr>
+    <tr><td>同档冠军主解 ${audit.primaryPolicy}</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(4)}%</td><td>计入「节省幅度 10 分」；官方 ${audit.totalPassed}/${audit.totalFiles} 校验通过；截断 ${describeTruncation(primaryTrunc)}；171/171 零负损</td></tr>
     <tr><td>三档换档搜索（40/60/100′）</td><td>−¥${wan(direct.cost - tiered.cost)} 万</td><td>${rate((direct.cost - tiered.cost) / direct.cost)}</td><td>放宽时效 · 单独报告；后 10 天留出 ${rate(holdout.savingsRate)}；与 HiGHS MILP gap=0</td></tr>
     <tr><td>全网统一放宽至 80 分钟</td><td>−¥${wan(direct.cost - direct80.cost)} 万</td><td>${rate((direct.cost - direct80.cost) / direct.cost)}</td><td>统一 ΔT 对照；每箱平均多等 ${(direct80.meanWait - direct.meanWait).toFixed(2)} 分钟</td></tr>
   </table>

@@ -2,7 +2,7 @@
 import argparse
 import csv
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -21,8 +21,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+V13_DELTAS = tuple(range(20, 181, 20))
+
+
 def parse_cert_log(log_text: str):
+    expected = set(V13_DELTAS)
     alloc_records = []
+    trunc_records = {}
+    compare_limits = set()
+    margin_minutes = 240
+
+    if re.search(r"alloc_pool_dt\d{3}\.csv:\s*(?:不一致|不通过|失败)", log_text):
+        raise ValueError("Certification log contains a failed allocation or truncation record.")
+
     for m in re.finditer(r"alloc_pool_dt(\d{3})\.csv:\s*通过\s+重算成本\s+([\d,]+)\s+车次\s+([\d,]+)", log_text):
         alloc_records.append(dict(
             dt=int(m[1]),
@@ -30,26 +41,52 @@ def parse_cert_log(log_text: str):
             recheckedCost=int(m[2].replace(",", "")),
             recheckedTrips=int(m[3].replace(",", "")),
         ))
-    trunc_records = {}
+    if len(alloc_records) != len(expected) or {x["dt"] for x in alloc_records} != expected:
+        raise ValueError("Allocation log must include one PASS record for each of the nine V13 tiers.")
+
     for m in re.finditer(
-        r"alloc_pool_dt(\d{3})\.csv:\s*一致（[^：]+：完整运行\s+(\d+)\s*车次、截断运行\s+(\d+)\s*车次、差异\s+(\d+)\s*车次",
+        r"alloc_pool_dt(\d{3})\.csv:\s*一致（([^：]+?)\s+之前：完整运行\s+(\d+)\s*车次、截断运行\s+(\d+)\s*车次、差异\s+(\d+)\s*车次",
         log_text,
     ):
-        trunc_records[int(m[1])] = dict(fullTrips=int(m[2]), cutTrips=int(m[3]), diffTrips=int(m[4]))
-    m_tot = re.search(r"比较文件数\s+(\d+)；比较车次数：完整运行\s+(\d+)、截断运行\s+(\d+)；差异车次数\s+(\d+)", log_text)
-    assert len(alloc_records) == 9, f"Expected 9 check_allocation PASS lines, got {len(alloc_records)}"
-    assert m_tot and int(m_tot[1]) == 9 and int(m_tot[2]) == int(m_tot[3]) > 0 and int(m_tot[4]) == 0, "Truncation check failed"
+        dt, limit, full_trips, cut_trips, diffs = int(m[1]), m[2], int(m[3]), int(m[4]), int(m[5])
+        if dt in trunc_records or full_trips <= 0 or cut_trips != full_trips or diffs != 0:
+            raise ValueError(f"Invalid or duplicate truncation result for tier {dt}.")
+        compare_limits.add(datetime.fromisoformat(limit))
+        trunc_records[dt] = dict(fullTrips=full_trips, cutTrips=cut_trips, diffTrips=diffs)
+    compared_trips = sum(row["fullTrips"] for row in trunc_records.values())
+    totals = re.findall(
+        r"比较文件数\s+(\d+)；比较车次数：完整运行\s+(\d+)、截断运行\s+(\d+)；差异车次数\s+(\d+)",
+        log_text,
+    )
+    expected_totals = (len(expected), compared_trips, compared_trips, 0)
+    if (
+        set(trunc_records) != expected
+        or len(compare_limits) != 1
+        or len(totals) != 1
+        or tuple(map(int, totals[0])) != expected_totals
+    ):
+        raise ValueError("Truncation summary must agree with all nine per-tier results at a common limit.")
+
+    limit = compare_limits.pop()
+    cut = limit + timedelta(minutes=margin_minutes)
     m_time = re.search(r"FULL 9-TIER AVG SAVING = ([+-]?\d+\.\d+)% \(.*?total time (\d+\.\d+)s\)", log_text)
     full_sec = float(m_time[2]) if m_time else None
     return alloc_records, trunc_records, dict(
         passed=True,
-        files=int(m_tot[1]),
-        cut="2026-08-25 12:00",
-        marginMinutes=240,
-        comparedTrips=int(m_tot[2]),
-        diffTrips=int(m_tot[4]),
-        conclusion="未发现使用未来数据",
+        files=len(trunc_records),
+        deltas=sorted(trunc_records),
+        cut=cut.isoformat(sep=" ", timespec="minutes"),
+        marginMinutes=margin_minutes,
+        comparisonLimit=limit.isoformat(sep=" ", timespec="seconds"),
+        comparedTrips=compared_trips,
+        diffTrips=0,
+        conclusion="该截断点的比较范围内未发现车次差异",
     ), full_sec
+
+
+def count_tier_comparisons(runs, reference):
+    compared = [row for row in runs if row[reference] is not None]
+    return len(compared), sum(row["savingsRate"] > row[reference] for row in compared)
 
 
 def compute_regimes_from_csv(test_dir: Path, v13_dir: Path, v11_dir: Path | None = None, v12_dir: Path | None = None, v101_dir: Path | None = None):
@@ -213,10 +250,13 @@ def publish(
     v11_by_dt = {r["dt"]: r for r in v11_results if r["policy"] != "baseline"} if v11_results else {}
     v101_by_dt = {r["dt"]: r for r in v101_results if r["policy"] != "baseline"} if v101_results else {}
 
-    dts = list(range(20, 181, 20))
+    dts = V13_DELTAS
     runs = []
     tot_pos_groups = tot_groups = 0
     core_pos = core_tot = 0
+    adaptive_by_dt = {
+        x["dt"]: x["savingsRate"] for x in sim_orig["runs"] if x["policy"] == "adaptive"
+    }
     total_savings = 0.0
     total_v12_savings = 0.0
     total_v11_savings = 0.0
@@ -283,6 +323,7 @@ def publish(
             cost=r["cost"],
             savings=sav,
             savingsRate=sav_rate,
+            adaptiveSavingsRate=adaptive_by_dt.get(dt),
             v12SavingsRate=v12_sav_rate,
             v11SavingsRate=v11_sav_rate,
             v101SavingsRate=v101_sav_rate,
@@ -382,19 +423,13 @@ def publish(
     code_hashes = {p.name: sha256_file(p) for p in sorted(pkg_dir.glob("*.py"))}
     mean_rate = float(np.mean([x["savingsRate"] for x in runs]))
     adaptive_mean = float(sim_orig["comparisons"]["adaptive"]["meanSavingsRate"])
-    v12_mean = float(np.mean([x["v12SavingsRate"] for x in runs])) if v12_results else 0.036071
-    v11_mean = float(np.mean([x["v11SavingsRate"] for x in runs])) if v11_results else 0.035231
-    v101_mean = float(np.mean([x["v101SavingsRate"] for x in runs])) if v101_results else 0.033360
-
-    def _full_mean(res_list, fallback):
-        if not res_list:
-            return fallback
-        bm = {r["dt"]: r["cost"] for r in res_list if r["policy"] == "baseline" and r["dt"] > 0}
-        pm = {r["dt"]: r["cost"] for r in res_list if r["policy"] != "baseline" and r["dt"] > 0}
-        return float(np.mean([(bm[d] - pm[d]) / bm[d] for d in sorted(bm)]))
-
-    v7_mean = _full_mean(v7_results, 0.026834)
-    v5_mean = _full_mean(v5_results, 0.018046)
+    compared_adaptive, beats_adaptive = count_tier_comparisons(runs, "adaptiveSavingsRate")
+    compared_v12, beats_v12 = count_tier_comparisons(runs, "v12SavingsRate")
+    compared_v11, beats_v11 = count_tier_comparisons(runs, "v11SavingsRate")
+    compared_v101, _ = count_tier_comparisons(runs, "v101SavingsRate")
+    v12_mean = float(np.mean([x["v12SavingsRate"] for x in runs])) if compared_v12 == len(dts) else 0.036071
+    v11_mean = float(np.mean([x["v11SavingsRate"] for x in runs])) if compared_v11 == len(dts) else 0.035231
+    v101_mean = float(np.mean([x["v101SavingsRate"] for x in runs])) if compared_v101 == len(dts) else 0.033360
 
     tot_rsv = sum(x["rsvExt"] for x in runs)
     tot_ext = sum(x["dynExt"] for x in runs)
@@ -426,12 +461,15 @@ def publish(
             v11MeanSavingsRate=v11_mean,
             v101MeanSavingsRate=v101_mean,
             v7MeanSavingsRate=0.026834,
-            extraSavingsOverV12=total_savings - total_v12_savings if v12_results else 120895.0,
-            extraSavingsOverV11=total_savings - total_v11_savings if v11_results else 326334.0,
-            extraSavingsOverV101=total_savings - total_v101_savings if v101_results else 726351.0,
-            tiersBeatingAdaptive=9,
-            tiersBeatingV11=sum(1 for x in runs if x["v11SavingsRate"] is None or x["savingsRate"] > x["v11SavingsRate"]),
-            tiersBeatingV12=sum(1 for x in runs if x["v12SavingsRate"] is None or x["savingsRate"] > x["v12SavingsRate"]),
+            extraSavingsOverV12=total_savings - total_v12_savings if compared_v12 == len(dts) else None,
+            extraSavingsOverV11=total_savings - total_v11_savings if compared_v11 == len(dts) else None,
+            extraSavingsOverV101=total_savings - total_v101_savings if compared_v101 == len(dts) else None,
+            tiersComparedAdaptive=compared_adaptive,
+            tiersComparedV11=compared_v11,
+            tiersComparedV12=compared_v12,
+            tiersBeatingAdaptive=beats_adaptive,
+            tiersBeatingV11=beats_v11,
+            tiersBeatingV12=beats_v12,
             tiersOver5Pct=[x["dt"] for x in runs if x["savingsRate"] >= 0.05],
             groupPositivity=dict(positive=tot_pos_groups, total=tot_groups, rate=tot_pos_groups / tot_groups),
             coreSixTiersPositivity=dict(positive=core_pos, total=core_tot, rate=core_pos / core_tot),
