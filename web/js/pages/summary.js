@@ -353,7 +353,7 @@ function buildCockpitHtml(bundle) {
           <span class="summary-kicker">${icon('bolt', true)}SHEIN F2 智联履约 · 战略指挥舱</span>
           ${user ? `<span class="hero-role-badge">授权视图：<b>${user.name}</b>（${user.badge}）</span>` : ''}
         </div>
-        <h2>先试点 ${levels.join(' / ')} 分档换档搜索重分配等待预算，再叠加零泄露${audit.primaryLabel}拼车。</h2>
+        <h2>先试点 ${levels.join(' / ')} 分档换档搜索重分配等待预算，再叠加${audit.primaryLabel}拼车。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
             <div class="hkpi-head"><span>赛道冠军主解 · 同档合规拼车（${audit.primaryPolicy}）</span><span class="tag">${v13 ? `${v13.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证` : '计入节省幅度'}</span></div>
@@ -527,8 +527,8 @@ function buildCockpitHtml(bundle) {
     </article>
     <article class="bento-spot insight-card">
       <div class="insight-stat violet">${unitChange === null ? `${audit.totalPassed}/${audit.totalFiles}` : `${unitChange >= 0 ? '+' : '−'}${rate(Math.abs(unitChange), 1)}`}</div>
-      <h3>${unitChange === null ? '全档合规零泄露' : '四周单位成本结构漂移'}</h3>
-      <p>${unitChange === null ? `全部 ${audit.totalFiles} 份分配通过官方逐车检查与截断重跑核验。` : `同线路结构千箱运费四周从 ¥${series[0].fixedCostPer1000.toFixed(0)} 变至 ¥${series.at(-1).fixedCostPer1000.toFixed(0)}，需按周滚动校准参数。`}</p>
+      <h3>${unitChange === null ? '分配校验与截断对照' : '四周单位成本结构漂移'}</h3>
+      <p>${unitChange === null ? `官方逐车检查 ${audit.totalPassed}/${audit.totalFiles} 份通过。${audit.truncFiles} 份参与截断对照${audit.truncAllPassed ? '，比较范围内差异为 0' : '，部分档位待核'}。` : `同线路结构千箱运费四周从 ¥${series[0].fixedCostPer1000.toFixed(0)} 变至 ¥${series.at(-1).fixedCostPer1000.toFixed(0)}，需按周滚动校准参数。`}</p>
       ${link('insights', '看时段波动证据')}
     </article>
   </section>
