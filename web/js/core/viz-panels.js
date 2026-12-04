@@ -531,7 +531,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
       <h4><span>全月 6 时段收敛（W3/W4/月末均破 4%）</span><span class="tag">实时后 10 天 +${(s.liveHoldoutMeanRate * 100).toFixed(3)}%</span></h4>
       <div class="vz-v11-reg-grid">${regCards}</div>
       <p class="explain" style="margin-top:12px;margin-bottom:0">独立离线冻结验证（训练严格 &lt; 8/22）：后 10 天 <b>+${((ho?.holdoutMeanRate || 0) * 100).toFixed(3)}%</b>、Week 4 达 <b>+${((ho?.week4MeanRate || 0) * 100).toFixed(3)}%</b>；全 9 档 19 分组 <b>${s.groupPositivity.positive}/${s.groupPositivity.total}（100% 零负损）</b>。${activeExtra ? `<br>${activeExtra}。` : ''}</p>
-      <a class="vz-algo-cta" href="#algorithm">深入查看 V13 算法流程图、数据流转与 6 步微观决策演示 →</a>
+      <a class="vz-algo-cta" href="#algorithm">进入「作品算法深度剖析」：查看求解架构图、五大核心创新与多维可视化 →</a>
     </div>
   </div>
   ${ceilingStrip}

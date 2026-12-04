@@ -1,16 +1,19 @@
-/* V13 算法全景 (#algorithm) — Editorial Architecture Studio & Interactive Walkthrough */
+/* ============================================================================
+   #algorithm — 作品算法深度剖析（求解架构图 · 核心创新提炼 · 多维可视化 · 14 代全谱系）
+   Editorial flagship architecture & interactive scientific walkthrough
+   ============================================================================ */
 
 .algo-hero {
   position: relative;
+  overflow: hidden;
+  border-radius: 20px;
   padding: 28px 30px 24px;
-  border-radius: var(--radius-xl);
-  border: 1px solid color-mix(in srgb, var(--teal) 28%, var(--line));
   background:
-    radial-gradient(ellipse 68% 90% at 94% -18%, rgba(16, 185, 129, 0.16), transparent 58%),
-    radial-gradient(ellipse 56% 78% at 6% 115%, rgba(2, 132, 199, 0.13), transparent 58%),
+    radial-gradient(640px 260px at 94% 4%, color-mix(in srgb, var(--teal) 15%, transparent), transparent 64%),
+    radial-gradient(500px 220px at 6% 96%, color-mix(in srgb, var(--violet) 12%, transparent), transparent 64%),
     var(--surface);
-  box-shadow: var(--shadow);
-  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
 }
 
 .algo-hero::before {
@@ -18,8 +21,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: linear-gradient(90deg, #059669, #0284c7, #6d28d9);
+  background: linear-gradient(90deg, var(--teal), var(--cyan), var(--violet));
 }
 
 .algo-hero-top {
@@ -31,111 +33,164 @@
   margin-bottom: 12px;
 }
 
+.algo-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--teal) 30%, transparent);
+}
+
 .algo-hero-title {
   font-family: var(--font-serif);
-  font-size: clamp(23px, 2.3vw, 31px);
+  font-size: clamp(23px, 2.5vw, 31px);
+  font-weight: 800;
   line-height: 1.3;
-  font-weight: 900;
+  letter-spacing: -0.02em;
   color: var(--ink-strong);
   margin: 0 0 10px;
 }
 
 .algo-hero-sub {
-  max-width: 840px;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.72;
   color: var(--muted);
+  max-width: 920px;
   margin: 0 0 18px;
+}
+
+.algo-hero-sub b {
+  color: var(--ink-strong);
 }
 
 .algo-hero-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 16px;
 }
 
-.algo-kpi {
-  padding: 13px 15px;
-  border-radius: 12px;
+.algo-metric {
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: var(--surface-soft);
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 88%, var(--surface-soft));
 }
 
-.algo-kpi.is-champ {
-  border-color: color-mix(in srgb, #10b981 44%, var(--line));
-  background: color-mix(in srgb, #10b981 6%, var(--surface));
+.algo-metric.is-champ {
+  border-color: color-mix(in srgb, #10b981 46%, var(--line));
+  background: color-mix(in srgb, #10b981 7%, var(--surface));
 }
 
-.algo-kpi small {
+.algo-metric small {
   display: block;
   font-size: 11.5px;
   color: var(--muted);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
-.algo-kpi strong {
+.algo-metric strong {
   display: block;
   font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  font-size: 23px;
-  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
   color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
 }
 
-.algo-kpi.is-champ strong {
+.algo-metric.is-champ strong {
   color: #059669;
 }
 
-:root[data-mode="dark"] .algo-kpi.is-champ strong {
-  color: #34d399;
-}
-
-.algo-kpi span {
+.algo-metric span {
   display: block;
-  margin-top: 4px;
   font-size: 11.5px;
   color: var(--muted);
+  margin-top: 4px;
 }
 
-.algo-hero-nav {
+.algo-hero-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
 }
 
-/* ---------- Section 1: Interactive 5-Stage Pipeline Flowchart ---------- */
+/* ---------- Section 1: Multi-Layer Interactive Solver Architecture Blueprint ---------- */
 
-.algo-flow-svg {
+.algo-arch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.algo-arch-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  transition: all 0.14s ease;
+}
+
+.algo-arch-tab b {
+  font-family: var(--font-num);
+  font-size: 11px;
+  color: var(--teal);
+}
+
+.algo-arch-tab:hover {
+  border-color: var(--teal);
+  color: var(--ink-strong);
+}
+
+.algo-arch-tab.on {
+  border-color: #059669;
+  background: color-mix(in srgb, #10b981 11%, var(--surface));
+  color: var(--ink-strong);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.12);
+}
+
+.algo-arch-svg {
   width: 100%;
   height: auto;
   display: block;
-  overflow: visible;
 }
 
 .algo-node {
   cursor: pointer;
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: opacity 0.16s ease;
 }
 
-.algo-node:hover rect.algo-node-bg {
+.algo-node:hover .algo-node-bg {
   stroke: var(--teal);
-  stroke-width: 2;
+  stroke-width: 2.3;
 }
 
-.algo-node.is-active rect.algo-node-bg {
+.algo-node.is-active .algo-node-bg {
   stroke: #059669;
-  stroke-width: 2.5;
-  filter: drop-shadow(0 6px 16px rgba(5, 150, 105, 0.22));
+  stroke-width: 2.6;
+  filter: drop-shadow(0 8px 18px rgba(5, 150, 105, 0.2));
 }
 
 .algo-flow-dash {
-  stroke-dasharray: 6 5;
-  animation: algoFlowMove 1.4s linear infinite;
+  stroke-dasharray: 7 4;
+  animation: algoDashMove 1.4s linear infinite;
 }
 
-@keyframes algoFlowMove {
+@keyframes algoDashMove {
   to {
     stroke-dashoffset: -22;
   }
@@ -193,7 +248,7 @@
   margin: 0;
   padding-left: 16px;
   font-size: 12.2px;
-  line-height: 1.55;
+  line-height: 1.56;
   color: var(--ink);
 }
 
@@ -204,11 +259,154 @@
 .algo-insp-box p {
   margin: 0;
   font-size: 12.2px;
-  line-height: 1.55;
+  line-height: 1.58;
   color: var(--ink);
 }
 
-/* ---------- Section 2: Interactive 6-Step Single-Minute Decision Walkthrough ---------- */
+/* ---------- Section 2: 5 Distilled Core Innovations ---------- */
+
+.algo-inno-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.algo-inno-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 18px 20px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.algo-inno-card:hover {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--line));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.algo-inno-card.is-capstone {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, #10b981 45%, var(--line));
+  background:
+    radial-gradient(560px 180px at 96% 12%, color-mix(in srgb, #10b981 10%, transparent), transparent 65%),
+    var(--surface);
+}
+
+.algo-inno-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.algo-inno-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.algo-inno-num i {
+  font-style: normal;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--teal);
+}
+
+.algo-inno-card.is-capstone .algo-inno-num i {
+  background: #059669;
+}
+
+.algo-inno-card h3 {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--ink-strong);
+  margin: 0;
+}
+
+.algo-inno-vs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.algo-inno-before,
+.algo-inno-after {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.2px;
+  line-height: 1.56;
+}
+
+.algo-inno-before {
+  background: color-mix(in srgb, var(--loss) 6%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, var(--loss) 22%, var(--line));
+  color: var(--ink);
+}
+
+.algo-inno-after {
+  background: color-mix(in srgb, #10b981 8%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, #10b981 28%, var(--line));
+  color: var(--ink);
+}
+
+.algo-inno-before small,
+.algo-inno-after small {
+  display: block;
+  font-size: 10.8px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.algo-inno-before small {
+  color: var(--loss);
+}
+
+.algo-inno-after small {
+  color: #059669;
+}
+
+.algo-inno-proof {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 12.4px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.algo-inno-proof b {
+  color: var(--ink-strong);
+}
+
+/* ---------- Section 3: Multi-Dimensional Visualizations ---------- */
+
+.algo-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.algo-diag-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Interactive 6-Step Single-Minute Decision Walkthrough */
 
 .algo-step-bar {
   display: grid;
@@ -250,7 +448,7 @@
 
 .algo-step-pill b {
   display: block;
-  font-size: 12.5px;
+  font-size: 12.4px;
   color: var(--ink-strong);
   margin-top: 2px;
 }
@@ -337,20 +535,6 @@
   border-top: 1px solid var(--line-soft);
 }
 
-/* ---------- Section 3: Dual Architectural Diagrams ---------- */
-
-.algo-dual-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.algo-diag-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
 /* ---------- Section 4: Full 14-Generation Lineage Matrix ---------- */
 
 .algo-lin-filters {
@@ -432,12 +616,6 @@
   background: color-mix(in srgb, var(--violet) 6%, transparent);
 }
 
-@media (max-width: 960px) {
-  .algo-lin-table {
-    min-width: 820px;
-  }
-}
-
 .algo-ver-badge {
   display: inline-block;
   font-family: var(--font-num);
@@ -468,18 +646,26 @@
   .algo-insp-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .algo-inno-grid,
+  .algo-dual-grid,
+  .algo-sim-grid {
+    grid-template-columns: 1fr;
+  }
   .algo-step-bar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .algo-sim-grid,
-  .algo-dual-grid {
-    grid-template-columns: 1fr;
+}
+
+@media (max-width: 960px) {
+  .algo-lin-table {
+    min-width: 820px;
   }
 }
 
 @media (max-width: 680px) {
   .algo-hero-metrics,
   .algo-insp-grid,
+  .algo-inno-vs,
   .algo-step-bar {
     grid-template-columns: 1fr;
   }

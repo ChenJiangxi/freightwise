@@ -6,7 +6,7 @@ export const NAV = [
     title: '核心结论',
     pages: [
       { id: 'summary', label: '一页结论', icon: 'flag' },
-      { id: 'algorithm', label: 'V13 算法全景', icon: 'cpu' },
+      { id: 'algorithm', label: '作品算法深度剖析', icon: 'cpu' },
       { id: 'judge', label: '评委验收与落地', icon: 'shield' },
     ],
   },
