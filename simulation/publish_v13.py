@@ -296,7 +296,10 @@ def publish(
             meanWait=r["meanWait"],
             p95Wait=r["p95Wait"],
             wmape=r.get("forecast", {}).get("wmape"),
-            rsvExt=m_dt.get("rsv_ext", 0),
+            rsvExt=m_dt.get("rsv_selected", m_dt.get("rsv_ext", 0)),
+            rsvSelected=m_dt.get("rsv_selected", m_dt.get("rsv_ext")),
+            rsvRealized=m_dt.get("rsv_realized"),
+            rsvLoaded=m_dt.get("rsv_loaded"),
             dynExt=m_dt.get("dyn_ext", 0),
             splitA=m_dt.get("split_a", 0),
             busyB=m_dt.get("busy_b", 0),
@@ -711,7 +714,7 @@ def publish(
             ),
             dict(
                 title="冷启动因果平滑与分机制繁忙协同",
-                metric=f"171/171 零负损 · 3站 {tot_rsv} + 拆装 {tot_sp} 次",
+                metric=f"171/171 零负损 · 三站预留 {tot_rsv} + 拆装 {tot_sp} 次",
                 desc="在首日与次日引入严格因果时间窗平滑消除零历史预测方差尖峰，首周冷启动后悔降至 0.01%；按时效物理边界分级释放繁忙起点协同与主动三站动态延伸，实现全部 19 分组 9 档无一负损。",
             ),
             dict(

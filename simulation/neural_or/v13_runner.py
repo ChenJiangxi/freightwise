@@ -307,7 +307,9 @@ def _run_one_dt_v13(dataset, nc, nc_models_by_dm, dt, out_dir, policy_name, samp
         n_checkpoints=len(schedule),
         wmape=cand.get("forecast", {}).get("wmape"),
         dyn_ext=cand["gates"].get("dyn_ext", 0),
-        rsv_ext=cand["gates"].get("pi_rsv_ext", 0) + cand["gates"].get("rsv_ext", 0),
+        rsv_selected=cand["gates"].get("pi_rsv_ext", 0) + cand["gates"].get("rsv_ext", 0),
+        rsv_realized=cand["gates"].get("rsv_ext_realized", 0),
+        rsv_loaded=cand["gates"].get("rsv_ext_loaded", 0),
         split_a=cand["gates"].get("split_a", 0),
         busy_b=cand["gates"].get("pi_tailA_busyB", 0) + cand["gates"].get("tailA_busyB", 0),
         gates=cand["gates"],
@@ -389,7 +391,7 @@ def run_v13_policy(test, out, deltas=None, workers=9, sample_scale=0.80, policy_
                 sav = (direct["cost"] - cand["cost"]) / direct["cost"] * 100.0 if direct["cost"] > 0 else 0.0
                 wm = ginfo.get("wmape")
                 wm_s = f", wmape={wm:.3f}" if wm is not None else ""
-                ext_s = f", rsv={ginfo.get('rsv_ext',0)}, ext={ginfo.get('dyn_ext',0)}, sp={ginfo.get('split_a',0)}, bb={ginfo.get('busy_b',0)}" if dt > 0 else ""
+                ext_s = f", rsv={ginfo.get('rsv_realized',0)}, ext={ginfo.get('dyn_ext',0)}, sp={ginfo.get('split_a',0)}, bb={ginfo.get('busy_b',0)}" if dt > 0 else ""
                 print(
                     f"  dt={dt:3d} ({el:5.1f}s): base={direct['cost']:11,.0f} | {policy_name}={cand['cost']:11,.0f} "
                     f"| saving={sav:+6.3f}% ({direct['cost']-cand['cost']:+10,.0f} yuan, pools={cand['pools']:6,d}{wm_s}{ext_s})",

@@ -659,6 +659,8 @@ def run_group_v13(
                 tr['loads'].extend(picked)
                 tr['rem_cap'] -= got
                 amounts[o] -= got
+                if o == tr.get('reserved_extension'):
+                    recorder.gates['rsv_ext_loaded'] += 1
                 dl_o = oldest_m + dt + dataset.std[o, dest]
                 if dl_o < tr['min_deadline']:
                     tr['min_deadline'] = dl_o
@@ -692,6 +694,7 @@ def run_group_v13(
                     recorder.gates['dyn_ext'] += 1
                     return
 
+        reserve_stop = tr.pop('reserve_stop', None)
         if dynamic_enroute_ext and tr['rem_cap'] >= 25 and len(stops) < max_dyn_stops and not tr.get('no_ext', False):
             slack_onboard = tr['min_deadline'] - tr['arrival_dest']
             cum_leg = t_cur - tr['depart']
@@ -701,6 +704,8 @@ def run_group_v13(
                 allow_emp_ext = bool(ext_allow_empty and (not in_flush) and (cur_ext_critic is not None or ext_collector is not None))
                 for ext in ext_from.get(o, ()):
                     c = ext['c']
+                    if reserve_stop is not None and c != reserve_stop:
+                        continue
                     if c in stops or ext['extra_oc'] > slack_onboard or cum_leg + ext['leg_oc'] > 235:
                         continue
                     arr_c = t_cur + ext['leg_oc']
@@ -757,6 +762,9 @@ def run_group_v13(
                     arriving[arr_c].append(tr)
                     incoming_cap[c].append((arr_c, tr['rem_cap']))
                     recorder.gates['pi_dyn_ext' if used_ext_ai else 'dyn_ext'] += 1
+                    if reserve_stop is not None:
+                        tr['reserved_extension'] = c
+                        recorder.gates['rsv_ext_realized'] += 1
                     return
 
         recorder.emit(Trip(tr['stops'], dest, cargo, tr['depart'], tr['loads'], tr['reason']))
@@ -876,11 +884,16 @@ def run_group_v13(
                 forced_skip_key = act_stops
             elif act_kind == "DO":
                 a = act_stops[0]
-                r_match = r2_by_ab.get(act_stops)
+                r_match = r2_by_ab.get(act_stops[:2])
+                reserve_stop = act_stops[2] if len(act_stops) == 3 else None
                 if r_match is not None and amounts[a] > 0:
                     take_qty = min(amounts[a], act_take)
                     oldest_m = queues[a][0][0]
-                    if t + r_match['suffix'][0] <= oldest_m + dt + dataset.std[a, dest]:
+                    extension = ext_by_oc.get((act_stops[1], reserve_stop))
+                    reserve_minutes = extension['extra_oc'] if extension is not None else 0
+                    if (reserve_stop is None or extension is not None) and (
+                        t + r_match['suffix'][0] + reserve_minutes <= oldest_m + dt + dataset.std[a, dest]
+                    ):
                         loads = take(queues[a], take_qty)
                         amounts[a] -= take_qty
                         rem_cap = caps[a] - take_qty
@@ -890,12 +903,11 @@ def run_group_v13(
                             arrival_dest=t + r_match['suffix'][0],
                             min_deadline=oldest_m + dt + dataset.std[a, dest],
                             loads=loads, rem_cap=rem_cap, stop_idx=1,
-                            reason='cf_do', no_ext=False,
+                            reason='cf_do', no_ext=False, reserve_stop=reserve_stop,
                         )
                         arriving[arr_b].append(tr)
                         incoming_cap[r_match['stops'][1]].append((arr_b, rem_cap))
-                        for s_nd in r_match['stops']:
-                            forced_used_nodes.add(s_nd)
+                        forced_used_nodes.update(act_stops)
 
         if cur_mode != "direct":
             eval_a_cache.clear()
@@ -904,15 +916,11 @@ def run_group_v13(
 
             def try2(r, reason, trig_code=0, req_full=False, rsv_ext=None):
                 a, b = r['stops']
-                c3_id = rsv_ext[0]['c'] if rsv_ext is not None else -1
-                cand_key = (a, b, c3_id) if smooth_busy_b else (a, b)
-                if forced_skip_key is not None and (a, b) == forced_skip_key:
+                reserve_stop = rsv_ext[0]['c'] if rsv_ext is not None else None
+                stops = (a, b) if reserve_stop is None else (a, b, reserve_stop)
+                if stops == forced_skip_key or stops in seen_cand or any(o in forced_used_nodes for o in stops):
                     return
-                if cand_key in seen_cand or a in forced_used_nodes or b in forced_used_nodes:
-                    return
-                if c3_id >= 0 and c3_id in forced_used_nodes:
-                    return
-                seen_cand.add(cand_key)
+                seen_cand.add(stops)
 
                 ex_a_req = r['extras'][0] + (rsv_ext[1] if rsv_ext is not None else 0)
                 ok_a, busy_a, val_a_all, q_a_all, u_a, fut_a_raw, sig_a, w_a = eval_a(a, t, ex_a_req, cur_ku)
@@ -986,7 +994,7 @@ def run_group_v13(
                                         c3_take_ratio=c3_take_ratio, c3_emp=c3_emp,
                                     )
                                     cf_collector(
-                                        t=t, stops=(a, b), take_a=int(q_a_all), net_phys=net_phys,
+                                        t=t, stops=stops, take_a=int(q_a_all), net_phys=net_phys,
                                         net_raw=net_raw, fv=fv_cache, tag=tag_cf,
                                         queues=queues, amounts=amounts, arriving=arriving,
                                         incoming_cap=incoming_cap, index=index,
@@ -1013,7 +1021,11 @@ def run_group_v13(
                                 tag = 'rsv_ext' if rsv_ext is not None else ('busyA_B' if busy_a else ('tailA_busyB' if busy_b else reason))
                                 if used_ai:
                                     tag = f"pi_{tag}"
-                                best_opt = (score, int(q_a_all), tag, (a, b, u_a, fut_a_raw, r['legs'][0], tr_b_raw), r)
+                                selected_route = r if reserve_stop is None else {
+                                    **r, 'stops': stops, 'reserve_stop': reserve_stop,
+                                    'reserve_minutes': rsv_ext[1],
+                                }
+                                best_opt = (score, int(q_a_all), tag, (a, b, u_a, fut_a_raw, r['legs'][0], tr_b_raw), selected_route)
 
                 if split_a_safe and rsv_ext is None and (busy_a or is_rr_a) and q_a_all >= cap_a * 0.35:
                     ca = float(dataset.cost[a, dest])
@@ -1147,7 +1159,7 @@ def run_group_v13(
                     if not amounts[a] or any(s_nd in used_nodes for s_nd in stops_r):
                         continue
                     oldest_m = queues[a][0][0]
-                    if t + r['suffix'][0] > oldest_m + dt + dataset.std[a, dest]:
+                    if t + r['suffix'][0] + r.get('reserve_minutes', 0) > oldest_m + dt + dataset.std[a, dest]:
                         continue
                     take_qty = min(amounts[a], take_a_req)
                     loads = take(queues[a], take_qty)
@@ -1161,11 +1173,11 @@ def run_group_v13(
                     rem_cap = caps[a] - take_qty
                     arr_b = t + r['legs'][0]
                     tr = dict(
-                        stops=stops_r, legs=r['legs'], depart=t,
+                        stops=stops_r[:2], legs=r['legs'], depart=t,
                         arrival_dest=t + r['suffix'][0],
                         min_deadline=oldest_m + dt + dataset.std[a, dest],
                         loads=loads, rem_cap=rem_cap, stop_idx=1,
-                        reason=reason, no_ext=False,
+                        reason=reason, no_ext=False, reserve_stop=r.get('reserve_stop'),
                     )
                     arriving[arr_b].append(tr)
                     incoming_cap[stops_r[1]].append((arr_b, rem_cap))

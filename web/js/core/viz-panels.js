@@ -508,7 +508,7 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
 
   const activeRun = v13Data.runs.find(r => r.dt === activeDt);
   const activeExtra = activeRun
-    ? `当前 ΔT=${activeDt}′ 净省 <b>${fmtMoney(activeRun.savings, true)}</b>（+${(activeRun.savingsRate * 100).toFixed(3)}%），满载 ${(activeRun.baselineAvgLoad * 100).toFixed(1)}%→<b>${(activeRun.avgLoad * 100).toFixed(1)}%</b>${activeRun.rsvExt ? `，触发主动3站链 ${activeRun.rsvExt} 次 + 动态延伸 ${activeRun.dynExt} 次` : activeRun.splitA ? `，触发安全拆装 ${activeRun.splitA} 次` : ''}`
+    ? `当前 ΔT=${activeDt}′ 净省 <b>${fmtMoney(activeRun.savings, true)}</b>（+${(activeRun.savingsRate * 100).toFixed(3)}%），满载 ${(activeRun.baselineAvgLoad * 100).toFixed(1)}%→<b>${(activeRun.avgLoad * 100).toFixed(1)}%</b>${(activeRun.rsvSelected ?? activeRun.rsvExt) ? `，三站预留 ${activeRun.rsvSelected ?? activeRun.rsvExt} 次${activeRun.rsvRealized == null ? '' : `，实际加站 ${activeRun.rsvRealized} 次，第三站装货 ${activeRun.rsvLoaded} 次`}，在途延伸合计 ${activeRun.dynExt} 次` : activeRun.splitA ? `，触发安全拆装 ${activeRun.splitA} 次` : ''}`
     : '';
 
   const ho = v13Data.holdoutOffline;
