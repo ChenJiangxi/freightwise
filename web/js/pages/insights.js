@@ -1,6 +1,7 @@
 // 时段与线路 (#insights): low-load cost by departure date and hour, the lanes behind it,
 // trip-level evidence with source line numbers, and the cost of waiting longer.
 
+import { loadDiagnosis } from '../core/api.js';
 import { bindChartTooltips } from '../core/charts.js';
 import { app, CARGO_NAMES, cargoOptions } from '../core/context.js';
 import { on } from '../core/events.js';
@@ -34,11 +35,8 @@ async function load() {
   error.textContent = '';
   body().setAttribute('aria-busy', 'true');
   try {
-    const query = new URLSearchParams({ from: state.start, to: state.end, cargo: state.cargo, dt: state.dt });
-    const response = await fetch('api/diagnosis?' + query);
-    const result = await response.json();
+    const result = await loadDiagnosis({ dt: state.dt, cargo: state.cargo, from: state.start, to: state.end });
     if (id !== state.request || currentId() !== 'insights') return;
-    if (!response.ok) throw new Error(result.error || '数据读取失败');
     state.result = result;
     body().innerHTML = content(result);
     bindChartTooltips(body());

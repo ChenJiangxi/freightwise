@@ -1,12 +1,13 @@
-// 逐车回放 (#playback, home page): minute-by-minute replay of the validated vehicle plans
-// on a canvas map — dock stock per park, trucks in transit and cumulative cost.
+// 逐车回放 (#playback): minute-by-minute replay of the validated vehicle plans on a canvas
+// map — dock stock per park, trucks in transit and cumulative cost. Opens on the pooling
+// strategy so a demo starts with pooled trucks; “全部直发” is one click away for comparison.
 
 import { loadReplayIndex } from '../core/api.js';
 import { app, CARGO_NAMES, cargoOptions } from '../core/context.js';
 import { on } from '../core/events.js';
 import { esc, fmt, wan } from '../core/format.js';
 import { modalOpen, showModal } from '../core/modal.js';
-import { currentId } from '../core/nav.js';
+import { currentId, pageInfo } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { icon, options } from '../core/ui.js';
@@ -29,7 +30,7 @@ const state = {
   day: '2026-08-17',
   time: 660,
   cargo: 'all',
-  policy: 'baseline',
+  policy: 'adaptive',
   speed: 5,
   playing: false,
   request: 0,
@@ -864,7 +865,7 @@ function page() {
   const p = state;
   const setting = (label, control) => `<label class="stage-setting"><span>${label}</span>${control}</label>`;
   return `<section class="simulation-stage ${p.expanded ? 'expanded' : ''}" id="simulationStage" aria-label="园区运输仿真">
-  <header class="stage-header"><div class="stage-title"><div><div class="stage-eyebrow">FREIGHTWISE <span>/</span> TRANSPORT SIMULATION</div><h1>运输仿真<span>历史数据回放</span></h1></div></div>
+  <header class="stage-header"><div class="stage-title"><div><div class="stage-eyebrow">${pageInfo('playback').group}</div><h1>${pageInfo('playback').label}<span>历史数据回放</span></h1></div></div>
     <div class="stage-settings">
       ${setting('回放场景', `<select id="replayPolicy" aria-label="回放场景">${options(Object.entries(POLICIES), p.policy)}</select>`)}
       ${setting('回放日期', `<input type="date" id="replayDay" aria-label="回放日期" value="${p.day}">`)}

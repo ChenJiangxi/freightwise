@@ -34,3 +34,20 @@ export const loadWindows = () => loadOnce('api/windows', '按线路时限测算�
 export const loadHeuristics = () => loadOnce('api/heuristics', '启发式实验结果读取失败');
 export const loadV13 = () => loadOnce('api/v13', '神经运筹 V13 结果读取失败').catch(() => null);
 export const loadV11 = () => loadOnce('api/v11', '神经运筹 V11 结果读取失败').catch(() => null);
+
+const diagnoses = new Map();
+const DIAGNOSIS_CACHE = 20;
+
+/** Diagnosis for one filter set. The last few are kept, so returning to a page needs no new query. */
+export function loadDiagnosis({ dt, cargo, from, to }) {
+  const path = 'api/diagnosis?' + new URLSearchParams({ dt, cargo, from, to });
+  if (!diagnoses.has(path)) {
+    const request = getJSON(path, '诊断数据读取失败').catch(error => {
+      diagnoses.delete(path);
+      throw error;
+    });
+    diagnoses.set(path, request);
+    if (diagnoses.size > DIAGNOSIS_CACHE) diagnoses.delete(diagnoses.keys().next().value);
+  }
+  return diagnoses.get(path);
+}

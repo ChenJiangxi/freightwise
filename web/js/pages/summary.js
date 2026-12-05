@@ -2,7 +2,7 @@
 // Live 21-park Canvas radar, real-time interactive ROI sandbox slider, multi-metric visual switcher,
 // clickable 9-tier ΔT frontier curve, 5 insight Bento cards, and tabbed evidence & compliance studio.
 
-import { getJSON, loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from '../core/api.js';
+import { loadBounds, loadDiagnosis, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from '../core/api.js';
 import { currentUser } from '../core/auth.js';
 import {
   animateNumbers,
@@ -59,7 +59,7 @@ async function load() {
       loadStructure(),
       loadBounds(),
       loadWindows(),
-      getJSON(`api/diagnosis?dt=${BASE}&cargo=all&from=${s.departuresStart}&to=${s.departuresEnd}`, '诊断数据读取失败'),
+      loadDiagnosis({ dt: BASE, cargo: 'all', from: s.departuresStart, to: s.departuresEnd }),
       loadHeuristics(),
       loadV13(),
     ]);
@@ -583,7 +583,7 @@ function buildCockpitHtml(bundle) {
           <p class="explain"><b>缩短体验试点（40 分钟）：</b>${shortened.map(g => `${laneName(g)}（月箱量 ${wan(g.boxes)} 万，每箱少等 ${(-g.waitChange).toFixed(1)} 分）`).join('、')}。</p>
           <div class="row" style="margin-top:12px;flex-wrap:wrap">
             <button class="btn primary" data-heuristic-download>${icon('download', true)}下载前 21 天定档线路策略表 (${search.strategyRows.length} 组 CSV)</button>
-            <a class="btn" href="https://github.com/ChenJiangxi/freightwise/blob/feat/heuristic-business-optimization/docs/heuristic-business.md" target="_blank" rel="noopener">完整实验复算文档 ${icon('next', true)}</a>
+            <span class="sub" style="align-self:center;margin:0">完整实验与复算说明见提交包 docs/heuristic-business.md</span>
           </div>
         </div>
         <div>
