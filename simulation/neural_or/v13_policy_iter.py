@@ -65,12 +65,15 @@ class HybridProxyV13:
         self.w_mlp = 1.0 - float(w_tree)
 
     def predict_mean_std(self, x, meta=None):
-        v = self.w_tree * self.tree.predict_one(x) + self.w_mlp * self.mlp.predict_one(x)
+        t_v = self.tree.predict_one(x)
+        m_v = self.mlp.predict_one(x)
+        v = self.w_tree * t_v + self.w_mlp * m_v
         if v > self.clip_val:
             v = self.clip_val
         elif v < -self.clip_val:
             v = -self.clip_val
-        return v, self.avg_std
+        s = math.hypot(0.65 * self.avg_std, 0.45 * abs(t_v - m_v))
+        return v, s
 
     def predict_one(self, x, meta=None):
         v, _ = self.predict_mean_std(x, meta)
@@ -91,7 +94,9 @@ class PolyakBlendCriticV13:
         m1, s1 = self.c_old.predict_mean_std(x, meta)
         m2, s2 = self.c_new.predict_mean_std(x, meta)
         m = self.w_old * m1 + self.w_new * m2
-        s = math.hypot(self.w_old * s1, self.w_new * s2)
+        dm = m1 - m2
+        var = self.w_old * s1 * s1 + self.w_new * s2 * s2 + self.w_old * self.w_new * dm * dm
+        s = math.sqrt(var) if var > 0.0 else 0.0
         if m > self.clip_val:
             m = self.clip_val
         elif m < -self.clip_val:
@@ -103,7 +108,7 @@ class PolyakBlendCriticV13:
         return m
 
 
-def distill_tree_proxy_v13(critic, X, seed=0, max_iter=95):
+def distill_tree_proxy_v13(critic, X, seed=0, max_iter=95, net_phys=None):
     """Distill Bag8 teacher into a ~9 us `HybridProxyV13` (`0.65 * CompiledHGBT + 0.35 * FastResMLP`)."""
     if critic is None or len(X) < 300:
         return critic
@@ -116,16 +121,25 @@ def distill_tree_proxy_v13(critic, X, seed=0, max_iter=95):
         y_t[i] = m_i
         stds[i] = s_i
     avg_std = float(np.median(stds))
+    w_dist = None
+    if net_phys is not None and len(net_phys) == n:
+        est_tot = np.asarray(net_phys, dtype=np.float64) + y_t
+        w_dist = 1.0 + 1.0 * np.exp(-np.abs(est_tot) / 75.0)
     m = HistGradientBoostingRegressor(
         loss="squared_error", max_iter=max_iter, max_depth=4, max_leaf_nodes=21,
         learning_rate=0.065, min_samples_leaf=22, l2_regularization=10.0,
         early_stopping=True, validation_fraction=0.12, n_iter_no_change=8,
         random_state=seed + 77,
     )
-    m.fit(X, y_t)
+    m.fit(X, y_t, sample_weight=w_dist)
 
-    mu = X.mean(axis=0)
-    std = X.std(axis=0)
+    if w_dist is not None:
+        wn = w_dist / np.sum(w_dist)
+        mu = np.sum(X * wn[:, None], axis=0)
+        std = np.sqrt(np.maximum(0.0, np.sum(((X - mu) ** 2) * wn[:, None], axis=0)))
+    else:
+        mu = X.mean(axis=0)
+        std = X.std(axis=0)
     inv_std = np.divide(1.0, std, out=np.zeros_like(std), where=std > 1e-6)
     Xs = np.clip((X - mu) * inv_std, -6.0, 6.0)
     mlp = MLPRegressor(
@@ -134,7 +148,7 @@ def distill_tree_proxy_v13(critic, X, seed=0, max_iter=95):
         early_stopping=True, validation_fraction=0.12, n_iter_no_change=6,
         random_state=seed + 91,
     )
-    mlp.fit(Xs, y_t)
+    mlp.fit(Xs, y_t, sample_weight=w_dist)
     fmlp = FastResMLP(mlp.coefs_, mlp.intercepts_, mu, inv_std, clip_val=critic.clip_val)
     return HybridProxyV13(CompiledHGBT(m), fmlp, clip_val=critic.clip_val, avg_std=avg_std, w_tree=0.65)
 
@@ -174,8 +188,14 @@ def train_bag8_critic_v13(
     c_d3 = _fit_hgbt("squared_error", 3, 9, 0.055, 25 if is_small else 35, 45.0 if is_small else 30.0, seed + 181)
     c_l1 = _fit_hgbt("absolute_error", 4, 15, 0.055, 30 if is_small else 40, 50.0 if is_small else 25.0, seed + 17)
 
-    mu = X.mean(axis=0)
-    std = X.std(axis=0)
+    sw_sum = float(np.sum(sw_eff))
+    if sw_sum > 1e-9:
+        wn = sw_eff / sw_sum
+        mu = np.sum(X * wn[:, None], axis=0)
+        std = np.sqrt(np.maximum(0.0, np.sum(((X - mu) ** 2) * wn[:, None], axis=0)))
+    else:
+        mu = X.mean(axis=0)
+        std = X.std(axis=0)
     inv_std = np.divide(1.0, std, out=np.zeros_like(std), where=std > 1e-6)
     Xs = np.clip((X - mu) * inv_std, -6.0, 6.0)
     bs = min(256, max(64, n // 6))
@@ -185,7 +205,7 @@ def train_bag8_critic_v13(
         batch_size=bs, learning_rate_init=0.0025, max_iter=70,
         early_stopping=True, validation_fraction=0.15, n_iter_no_change=7, random_state=seed + 31,
     )
-    mlp1.fit(Xs, y_res)
+    mlp1.fit(Xs, y_res, sample_weight=sw_eff)
     c_m1 = FastResMLP(mlp1.coefs_, mlp1.intercepts_, mu, inv_std, clip_val=clip_val)
 
     mlp2 = MLPRegressor(
@@ -193,7 +213,7 @@ def train_bag8_critic_v13(
         batch_size=bs, learning_rate_init=0.0022, max_iter=70,
         early_stopping=True, validation_fraction=0.15, n_iter_no_change=7, random_state=seed + 83,
     )
-    mlp2.fit(Xs, y_res)
+    mlp2.fit(Xs, y_res, sample_weight=sw_eff)
     c_m2 = FastResMLP(mlp2.coefs_, mlp2.intercepts_, mu, inv_std, clip_val=clip_val)
 
     return BagEnsembleCriticV13(
@@ -202,6 +222,54 @@ def train_bag8_critic_v13(
         clip_val=clip_val,
         predicts_direct_y=False,
     )
+
+
+def _states_coupled_v14(s1, s2, cur_end):
+    """Exact state coupling including identical in-transit trucks and future incoming capacity locks."""
+    if s1["index"] != s2["index"] or s1["amounts"] != s2["amounts"]:
+        return False
+    q1_map = s1["queues"]
+    q2_map = s2["queues"]
+    for o, q1 in q1_map.items():
+        q2 = q2_map[o]
+        if len(q1) != len(q2):
+            return False
+        for r1, r2 in zip(q1, q2):
+            if r1[0] != r2[0] or r1[1] != r2[1]:
+                return False
+    a1 = s1["arriving"]
+    a2 = s2["arriving"]
+    k1 = [k for k, v in a1.items() if v]
+    k2 = [k for k, v in a2.items() if v]
+    if len(k1) != len(k2) or set(k1) != set(k2):
+        return False
+    for kt in k1:
+        l1 = a1[kt]
+        l2 = a2[kt]
+        if len(l1) != len(l2):
+            return False
+        for tr1, tr2 in zip(l1, l2):
+            if (
+                tr1["stops"] != tr2["stops"]
+                or tr1["legs"] != tr2["legs"]
+                or tr1["depart"] != tr2["depart"]
+                or tr1["arrival_dest"] != tr2["arrival_dest"]
+                or tr1["min_deadline"] != tr2["min_deadline"]
+                or tr1["rem_cap"] != tr2["rem_cap"]
+                or tr1["stop_idx"] != tr2["stop_idx"]
+                or tr1.get("no_ext", False) != tr2.get("no_ext", False)
+                or tr1.get("reserve_stop") != tr2.get("reserve_stop")
+                or tr1.get("rsv_inc") != tr2.get("rsv_inc")
+            ):
+                return False
+    ic1 = s1["incoming_cap"]
+    ic2 = s2["incoming_cap"]
+    for o in q1_map:
+        f1 = [(at, sc) for at, sc in ic1.get(o, ()) if at > cur_end]
+        f2 = [(at, sc) for at, sc in ic2.get(o, ()) if at > cur_end]
+        if f1 != f2:
+            return False
+    return True
 
 
 def _eval_one_coupled_v13(dataset, dest, cargo, events, dt, stats, route_ctx, rollout_kw, snap, hard_stop, max_cap_m=540):
@@ -214,7 +282,8 @@ def _eval_one_coupled_v13(dataset, dest, cargo, events, dt, stats, route_ctx, ro
     rec_do = Recorder(dataset, dt, "cf_do")
     rec_sk = Recorder(dataset, dt, "cf_sk")
 
-    c1 = min(t_cap, t0 + 180)
+    step_m = 150
+    c1 = min(t_cap, t0 + step_m)
     st_do = run_group_v13(
         dataset, dest, cargo, events, dt, stats, rec_do, route_ctx=route_ctx,
         init_state=init_st, start_minute=t0, stop_minute=c1,
@@ -225,12 +294,12 @@ def _eval_one_coupled_v13(dataset, dest, cargo, events, dt, stats, route_ctx, ro
         init_state=init_st, start_minute=t0, stop_minute=c1,
         force_action_at_start=("SKIP", stops, 0), **rollout_kw,
     )
-    if _states_coupled(st_do, st_sk):
+    if _states_coupled_v14(st_do, st_sk, c1):
         return float(rec_sk.totals["cost"] - rec_do.totals["cost"]), 1.0, True
 
     cur_end = c1
     while cur_end < t_cap:
-        nxt_end = min(t_cap, cur_end + 180)
+        nxt_end = min(t_cap, cur_end + step_m)
         st_do = run_group_v13(
             dataset, dest, cargo, events, dt, stats, rec_do, route_ctx=route_ctx,
             init_state=st_do, start_minute=cur_end + 1, stop_minute=nxt_end,
@@ -241,14 +310,14 @@ def _eval_one_coupled_v13(dataset, dest, cargo, events, dt, stats, route_ctx, ro
             init_state=st_sk, start_minute=cur_end + 1, stop_minute=nxt_end,
             force_action_at_start=None, **rollout_kw,
         )
-        if _states_coupled(st_do, st_sk):
+        if _states_coupled_v14(st_do, st_sk, nxt_end):
             return float(rec_sk.totals["cost"] - rec_do.totals["cost"]), 1.0, True
         cur_end = nxt_end
 
     nc_model = rollout_kw.get("nowcaster_model", None)
     c_do = float(rec_do.totals["cost"]) + _terminal_renewal_cost(st_do, dataset, dest, cargo, dt, stats, nc_model, t_cap)
     c_sk = float(rec_sk.totals["cost"]) + _terminal_renewal_cost(st_sk, dataset, dest, cargo, dt, stats, nc_model, t_cap)
-    return c_sk - c_do, 0.45, False
+    return c_sk - c_do, 0.55, False
 
 
 def collect_coupled_v13(
@@ -268,7 +337,7 @@ def collect_coupled_v13(
                 past_ds, d, c, dt,
                 dynamic_enroute_ext=rollout_kw.get("dynamic_enroute_ext", True),
                 slack_reserve=use_rsv,
-                expanded_rsv=(use_rsv and dt < 140),
+                expanded_rsv=bool(use_rsv and (rollout_kw.get("rsv_v14", False) or dt < 140)),
             )
             for (d, c) in past_ds.groups
         }
@@ -318,17 +387,81 @@ def collect_coupled_v13(
             cf_collector=_hook, cf_keep_fn=_keep, **rollout_kw,
         )
 
-    def _sub(lst, cap_n):
+    adv_c_roll = rollout_kw.get("adv_critic", None)
+    adv_al_roll = float(rollout_kw.get("adv_alpha", 0.0))
+
+    def _sub_boundary(lst, cap_n):
+        if cap_n <= 0:
+            return []
         if len(lst) <= cap_n:
             return lst
-        idx = rng.choice(len(lst), size=cap_n, replace=False)
+        prios = np.empty(len(lst), dtype=np.float64)
+        for i, sn in enumerate(lst):
+            sc_i = sn["net_phys"]
+            if adv_c_roll is not None and adv_al_roll > 0.0:
+                sc_i += adv_al_roll * adv_c_roll.predict_one(sn["fv"])
+            asc = abs(sc_i)
+            prios[i] = 1.75 if asc <= 75.0 else (1.20 if asc <= 150.0 else 0.75)
+        prios /= prios.sum()
+        idx = rng.choice(len(lst), size=cap_n, replace=False, p=prios)
         idx.sort()
         return [lst[i] for i in idx]
+
+    def _sub_stratified_core(snaps, cap_n):
+        if cap_n <= 0 or not snaps:
+            return []
+        if len(snaps) <= cap_n:
+            return snaps
+        by_grp = {}
+        for sn in snaps:
+            k = (sn["dest"], sn["cargo"])
+            by_grp.setdefault(k, []).append(sn)
+        keys = sorted(by_grp.keys())
+        caps_g = np.array([len(by_grp[k]) for k in keys], dtype=np.int64)
+        weights_g = np.power(caps_g.astype(np.float64), 0.80)
+        quotas = np.zeros(len(keys), dtype=np.int64)
+        rem = int(cap_n)
+        active = np.ones(len(keys), dtype=np.bool_)
+        while rem > 0 and active.any():
+            w_act = weights_g[active]
+            w_sum = float(w_act.sum())
+            if w_sum <= 0.0:
+                break
+            raw = np.floor(rem * (w_act / w_sum)).astype(np.int64)
+            if raw.sum() == 0:
+                order = np.argsort(-w_act)
+                for oi in order[:rem]:
+                    raw[oi] += 1
+            act_idx = np.nonzero(active)[0]
+            progressed = False
+            for loc_i, gi in enumerate(act_idx):
+                add_i = min(int(raw[loc_i]), int(caps_g[gi] - quotas[gi]))
+                if add_i > 0:
+                    quotas[gi] += add_i
+                    rem -= add_i
+                    progressed = True
+                if quotas[gi] >= caps_g[gi]:
+                    active[gi] = False
+            if not progressed:
+                for gi in act_idx[np.argsort(-weights_g[act_idx])]:
+                    if rem <= 0:
+                        break
+                    if quotas[gi] < caps_g[gi]:
+                        quotas[gi] += 1
+                        rem -= 1
+                        if quotas[gi] >= caps_g[gi]:
+                            active[gi] = False
+                break
+        out = []
+        for gi, k in enumerate(keys):
+            if quotas[gi] > 0:
+                out.extend(_sub_boundary(by_grp[k], int(quotas[gi])))
+        return out
 
     n_rsv = min(len(rsv_snaps), int(round(target_samples * rsv_frac)))
     n_sp = min(len(split_snaps), int(round(target_samples * split_frac)))
     n_core = max(0, target_samples - n_rsv - n_sp)
-    selected = _sub(core_snaps, n_core) + _sub(rsv_snaps, n_rsv) + _sub(split_snaps, n_sp)
+    selected = _sub_stratified_core(core_snaps, n_core) + _sub_boundary(rsv_snaps, n_rsv) + _sub_boundary(split_snaps, n_sp)
 
     if not selected:
         return np.zeros((0, N_FEATURES_V13)), np.zeros((0,)), np.zeros((0,)), np.zeros((0,)), [], 0.0

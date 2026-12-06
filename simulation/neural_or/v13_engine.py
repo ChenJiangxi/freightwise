@@ -65,14 +65,17 @@ def build_group_route_ctx_v13(
     dynamic_enroute_ext=True,
     slack_reserve=True,
     expanded_rsv=False,
-    max_rsv_v13=28,
+    max_rsv_v13=None,
+    top_k_rsv=3,
 ):
     """Precompute all immutable per-(dest, cargo, dt) route tables once."""
+    if max_rsv_v13 is None:
+        max_rsv_v13 = min(40, max(24, int(dt * 0.36)))
     origins, routes_2, _, _ = build_route_table_v6(dataset, dest, dt, max_stops=2, max_leg_sum=235)
     ext_from = build_ext_table(dataset, dest, dt, max_leg_sum=235) if dynamic_enroute_ext else {}
     if dynamic_enroute_ext and slack_reserve:
         if expanded_rsv:
-            by_a_rsv = build_slack_reserve_map_v13(routes_2, ext_from, dt, max_rsv=max_rsv_v13, top_k_per_ab=2)
+            by_a_rsv = build_slack_reserve_map_v13(routes_2, ext_from, dt, max_rsv=max_rsv_v13, top_k_per_ab=top_k_rsv)
         else:
             by_a_rsv = build_slack_reserve_map(routes_2, ext_from, dt)
     else:
@@ -160,6 +163,8 @@ def run_group_v13(
     adv_critic=None,
     adv_alpha=0.0,
     adv_min_score=0.0,
+    adv_beta_std=0.0,
+    adv_std_knee=0.0,
     ext_critic=None,
     ext_alpha=1.0,
     ext_min_score=0.0,
@@ -176,6 +181,10 @@ def run_group_v13(
     stop_minute=None,
     force_action_at_start=None,
     record_forecasts=False,
+    rsv_v14=False,
+    dyn_ext_v14=False,
+    split_a_v14=False,
+    busy_pair_v14=False,
 ):
     """Execute one independent `(dest, cargo)` group using Neural-OR V13 engine."""
     if route_ctx is None:
@@ -183,7 +192,7 @@ def run_group_v13(
             dataset, dest, cargo, dt,
             dynamic_enroute_ext=dynamic_enroute_ext,
             slack_reserve=slack_reserve,
-            expanded_rsv=(slack_reserve and dt < 140),
+            expanded_rsv=bool(slack_reserve and (rsv_v14 or dt < 140)),
         )
 
     origins = route_ctx["origins"]
@@ -464,8 +473,8 @@ def run_group_v13(
         u5_b, u15_b, dwip_b = stats.lane_wip_and_u15(b, dest, cargo, t)
         rate_a_dt = stats.lane_avg_rate_per_min(a, dest, cargo, t, days=7) * dt_f
         rate_b_dt = stats.lane_avg_rate_per_min(b, dest, cargo, t, days=7) * dt_f
-        mu_dt_a, _, sig_dt_a, _, _ = pdist(a, t, dt)
-        mu_dt_b, _, _, _, _ = pdist(b, t, dt)
+        mu_dt_a, med_dt_a, sig_dt_a, _, _ = pdist(a, t, dt)
+        mu_dt_b, med_dt_b, _, _, _ = pdist(b, t, dt)
         amt_b = float(amounts[b])
         leg_ab = r['legs'][0]
         inc_b = incoming_before(b, t, t + leg_ab)
@@ -553,11 +562,46 @@ def run_group_v13(
         if use_v10_critic_feats and has_v10_sig:
             ez15_a, ez60_a, zhr_a, _, ub0_a, ub2_a, od15_a = stats.lane_v10_signals(a, dest, cargo, t)
             ez15_b, ez60_b, zhr_b, _, ub0_b, ub2_b, od15_b = stats.lane_v10_signals(b, dest, cargo, t)
+            slot69 = 0.0
             v10_a = (ez15_a, ez60_a, zhr_a, ub0_a / cap_a, ub2_a / cap_a, max(-3.0, min(3.0, od15_a / (cap_a * 2.0))))
             v10_b = (ez15_b, ez60_b, zhr_b, ub0_b / cap_b, ub2_b / cap_b, max(-3.0, min(3.0, od15_b / (cap_b * 2.0))))
         else:
-            v10_a = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-            v10_b = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            pz_ua = pdist(a, t, int(u_a))[3] if u_a >= 1.0 else 1.0
+            pz_trb = pdist(b, t, int(leg_ab))[3]
+            nc_m = cur_nc_model[0]
+            lsm = nc_m.get("lane_sig_mult") if isinstance(nc_m, dict) else None
+            lm_a = lsm.get((a, dest, cargo), 1.0) if lsm else 1.0
+            lm_b = lsm.get((b, dest, cargo), 1.0) if lsm else 1.0
+            vol_surplus = (ca * (q_a / cap_a) + cb * (take_b / cap_b) - r['cost']) / 200.0
+            n_orig_f = float(len(origins)) / 20.0
+            hub_act_f = sum(1 for o_i in origins if amounts[o_i] > 0) / max(1.0, float(len(origins)))
+            ext_b_pot = 0.0
+            if (cap_a - q_a - take_b) >= 25.0 and is_rsv_ext < 0.5:
+                est_sl_b = min(slack_a_m, max(0.0, rem_b_now - float(leg_ab)) if amt_b > 0 else dt_f)
+                if est_sl_b > 0.0:
+                    for ext_c in ext_from.get(b, ()):
+                        c_nd = ext_c['c']
+                        if c_nd != a and ext_c['extra_oc'] <= est_sl_b and leg_ab + ext_c['leg_oc'] <= 235:
+                            ep = ext_c['gain'] * min(1.0, float(amounts[c_nd]) / 35.0)
+                            if ep > ext_b_pot:
+                                ext_b_pot = ep
+            slot69 = cap_a / 400.0
+            v10_a = (
+                cap_b / 400.0,
+                cb / max(1.0, cap_b),
+                vol_surplus,
+                pz_ua,
+                (med_dt_a / max(1.0, mu_dt_a)) if mu_dt_a >= 1.0 else 1.0,
+                lm_a - 1.0,
+            )
+            v10_b = (
+                pz_trb,
+                (med_dt_b / max(1.0, mu_dt_b)) if mu_dt_b >= 1.0 else 1.0,
+                lm_b - 1.0,
+                n_orig_f,
+                hub_act_f,
+                ext_b_pot / 200.0,
+            )
 
         return np.array([
             net_raw / 200.0, val_a / max(1.0, ca), val_b / max(1.0, cb),
@@ -580,7 +624,7 @@ def run_group_v13(
             best_in_a_fill, best_in_a_slack, is_rsv_ext, is_split_a,
             slack_a_ratio, max(-1.0, min(2.0, u_b_arr_slack)),
             p_a_full_wait, p_b_over_arr, comp_g / 200.0, shadow_gap, urg_comp_b,
-            alt_a_gap, is_split_b, 0.0, rsv_bonus / 200.0,
+            alt_a_gap, is_split_b, slot69, rsv_bonus / 200.0,
             c3_val / 400.0, c3_take_ratio, c3_emp, rem_cap_after_b, nc_active_f,
             v10_a[0], v10_a[1], v10_a[2], v10_a[3], v10_a[4], v10_a[5],
             v10_b[0], v10_b[1], v10_b[2], v10_b[3], v10_b[4], v10_b[5],
@@ -650,6 +694,15 @@ def run_group_v13(
         stops = tr['stops']
         legs = tr['legs']
         o = stops[si]
+        rsv_inc = tr.pop('rsv_inc', None)
+        if rsv_inc is not None:
+            rc_node, rc_at, rc_sc = rsv_inc
+            lst_rc = incoming_cap.get(rc_node)
+            if lst_rc:
+                for idx_rc, item_rc in enumerate(lst_rc):
+                    if item_rc[0] == rc_at and abs(item_rc[1] - rc_sc) <= 1e-9:
+                        lst_rc.pop(idx_rc)
+                        break
         if incoming_cap[o]:
             incoming_cap[o] = [(at, sc) for at, sc in incoming_cap[o] if at > t_cur]
         min_m = tr['arrival_dest'] - dt - dataset.std[o, dest]
@@ -695,7 +748,8 @@ def run_group_v13(
                     return
 
         reserve_stop = tr.pop('reserve_stop', None)
-        if dynamic_enroute_ext and tr['rem_cap'] >= 25 and len(stops) < max_dyn_stops and not tr.get('no_ext', False):
+        min_rem_ext = 20 if dyn_ext_v14 else 25
+        if dynamic_enroute_ext and tr['rem_cap'] >= min_rem_ext and len(stops) < max_dyn_stops and not tr.get('no_ext', False):
             slack_onboard = tr['min_deadline'] - tr['arrival_dest']
             cum_leg = t_cur - tr['depart']
             if slack_onboard > 0 and cum_leg < 235:
@@ -715,10 +769,45 @@ def run_group_v13(
                         allow_empty=allow_emp_ext,
                         is_rr_a=allow_emp_ext,
                     )
-                    if not ok_c or take_c < 15.0:
+                    min_take_c = (12.0 if (dyn_ext_v14 and is_pc < 0.5 and amounts[c] >= 12) else 15.0)
+                    if not ok_c or take_c < min_take_c:
                         continue
                     m_ext = cur_margin + ext_margin_add + (0.06 if c_ee > 0.5 else 0.0)
                     net_ext_phys = val_c * (1.0 - m_ext) - ext['marg_c_cost']
+                    if dyn_ext_v14 and reserve_stop is None:
+                        comp_pen = 0.0
+                        for rc2 in by_b_route.get(c, ()):
+                            a2 = rc2['stops'][0]
+                            if a2 not in stops and amounts[a2] > 0:
+                                sl2 = queues[a2][0][0] + dt - t_cur - rc2['extras'][0]
+                                if 0 <= sl2 <= 15 and amounts[a2] + amounts[c] <= caps[a2] and rc2['gain'] > ext['gain'] + 45.0:
+                                    p_c = 0.55 * (rc2['gain'] - ext['gain'] - 30.0)
+                                    if p_c > comp_pen:
+                                        comp_pen = p_c
+                        net_ext_phys -= comp_pen
+                        rem_after_c = rem_c - take_c
+                        if len(stops) == 2 and len(stops) + 1 < max_dyn_stops and rem_after_c >= 20.0:
+                            sl_c_own = float(queues[c][0][0] + dt - arr_c) if (amounts[c] > 0 and queues[c][0][0] + dt >= arr_c) else 0.0
+                            sl_after_c = min(float(slack_onboard - ext['extra_oc']), sl_c_own)
+                            if sl_after_c > 0.0 and cum_leg + ext['leg_oc'] < 220:
+                                best_nc4 = 0.0
+                                for ext4 in ext_from.get(c, ()):
+                                    e4 = ext4['c']
+                                    if e4 in stops or e4 == c or ext4['extra_oc'] > sl_after_c or cum_leg + ext['leg_oc'] + ext4['leg_oc'] > 235:
+                                        continue
+                                    arr_e4 = arr_c + ext4['leg_oc']
+                                    if amounts[e4] < 15 or queues[e4][0][0] + dt < arr_e4:
+                                        continue
+                                    ok_e4, _, take_e4, val_e4, *_ = eval_b(
+                                        e4, t_cur, arr_e4, rem_after_c, ku_use, kd_use,
+                                        allow_busy=allow_busy_synergy, allow_empty=False, is_rr_a=False,
+                                    )
+                                    if ok_e4 and take_e4 >= 15.0:
+                                        nc4 = val_e4 * (1.0 - (m_ext + 0.03)) - ext4['marg_c_cost']
+                                        if nc4 > best_nc4:
+                                            best_nc4 = nc4
+                                if best_nc4 > 15.0:
+                                    net_ext_phys += 0.55 * (best_nc4 - 10.0)
                     in_ext_band = (-160.0 <= net_ext_phys <= 420.0)
 
                     fv_ext = None
@@ -781,6 +870,8 @@ def run_group_v13(
         cur_alpha = adv_alpha
         cur_ext_al = ext_alpha
         cur_min_sc = adv_min_score
+        cur_beta_std = adv_beta_std
+        cur_std_knee = adv_std_knee
         if schedule is not None:
             while sched_idx + 1 < len(schedule) and schedule[sched_idx + 1]['minute'] <= t:
                 sched_idx += 1
@@ -794,6 +885,8 @@ def run_group_v13(
             cur_alpha = st.get('adv_alpha', 0.0)
             cur_ext_al = st.get('ext_alpha', ext_alpha)
             cur_min_sc = st.get('adv_min_score', adv_min_score)
+            cur_beta_std = st.get('adv_beta_std', adv_beta_std)
+            cur_std_knee = st.get('adv_std_knee', adv_std_knee)
             if 'nc_model' in st:
                 cur_nc_model[0] = st['nc_model']
 
@@ -905,6 +998,12 @@ def run_group_v13(
                             loads=loads, rem_cap=rem_cap, stop_idx=1,
                             reason='cf_do', no_ext=False, reserve_stop=reserve_stop,
                         )
+                        if rsv_v14 and reserve_stop is not None and extension is not None:
+                            est_rc = max(0.0, float(rem_cap) - float(amounts[r_match['stops'][1]]))
+                            if est_rc >= 15.0:
+                                arr_c_est = arr_b + extension['leg_oc']
+                                tr['rsv_inc'] = (reserve_stop, arr_c_est, est_rc)
+                                incoming_cap[reserve_stop].append((arr_c_est, est_rc))
                         arriving[arr_b].append(tr)
                         incoming_cap[r_match['stops'][1]].append((arr_b, rem_cap))
                         forced_used_nodes.update(act_stops)
@@ -933,17 +1032,24 @@ def run_group_v13(
                 rem_all = cap_a - q_a_all
                 best_opt = None
                 if rem_all >= 1.0:
+                    allow_busy_b_flag = (allow_busy_synergy and (not busy_a or busy_pair_v14))
                     ok_b, busy_b, take_b, val_b, exp_sb, tr_b_raw, w_b, u_b, fut_after_b, sig_b, is_pb, b_ee, is_sb = eval_b(
                         b, t, arr_b, rem_all, cur_ku, cur_kd,
-                        allow_busy=(allow_busy_synergy and not busy_a),
+                        allow_busy=allow_busy_b_flag,
                         allow_empty=(not busy_a),
                         is_rr_a=is_rr_a,
                     )
-                    if ok_b and take_b >= 1.0 and not (busy_a and busy_b):
+                    busy_pair_ok = not (busy_a and busy_b)
+                    if (not busy_pair_ok) and busy_pair_v14 and (q_a_all + take_b) >= cap_a * 0.90:
+                        unbiased_not_full_a = (u_a <= 20.0 and (q_a_all + fut_a_raw) < cap_a * 0.92)
+                        unbiased_not_full_b = (u_b <= 5.0 and (exp_sb + fut_after_b) < float(caps[b]) * 0.92)
+                        if unbiased_not_full_a or unbiased_not_full_b:
+                            busy_pair_ok = True
+                    if ok_b and take_b >= 1.0 and busy_pair_ok:
                         if (not busy_a or (q_a_all + take_b) >= cap_a * busy_a_min_joint_fill) and (
                             not req_full or (q_a_all + take_b) >= cap_a * joint_full_thresh
                         ):
-                            m_eff = cur_margin + (0.03 if (busy_a or busy_b) else 0.0)
+                            m_eff = cur_margin + (0.06 if (busy_a and busy_b) else (0.03 if (busy_a or busy_b) else 0.0))
                             if long_leg_safe and b_ee > 0.5 and r['legs'][0] > dt:
                                 m_eff += 0.04
                             net_raw = (val_a_all + val_b) - r['cost']
@@ -954,31 +1060,74 @@ def run_group_v13(
                             c3_take_ratio = 0.0
                             c3_emp = 0.0
                             if rsv_ext is not None:
-                                ext_d, _ = rsv_ext
+                                ext_d, rsv_m_cur = rsv_ext
                                 c3 = ext_d['c']
+                                arr_c3 = arr_b + ext_d['leg_oc']
+                                if rsv_v14:
+                                    if amounts[b] <= 0 or queues[b][0][0] + dt < arr_b + rsv_m_cur:
+                                        return
+                                    if amounts[c3] < 15 or queues[c3][0][0] + dt < arr_c3:
+                                        return
+                                    if incoming_before(c3, t, arr_c3) >= float(amounts[c3]) * 0.60:
+                                        return
                                 rem_after_b = rem_all - take_b
-                                if rem_after_b >= 25.0 and (unlock_rsv_ext or amounts[c3] >= 15):
+                                allow_emp_rsv = (unlock_rsv_ext and not rsv_v14)
+                                if rem_after_b >= (20.0 if rsv_v14 else 25.0) and (allow_emp_rsv or amounts[c3] >= 15):
                                     ok_c, _, take_c, val_c, _, _, _, _, _, _, _, c3_e, _ = eval_b(
-                                        c3, t, arr_b + ext_d['leg_oc'], rem_after_b, cur_ku, cur_kd,
+                                        c3, t, arr_c3, rem_after_b, cur_ku, cur_kd,
                                         allow_busy=allow_busy_synergy,
-                                        allow_empty=unlock_rsv_ext,
-                                        is_rr_a=unlock_rsv_ext,
+                                        allow_empty=allow_emp_rsv,
+                                        is_rr_a=allow_emp_rsv,
                                     )
                                     if ok_c and take_c >= 15.0:
                                         nc3 = val_c * (1.0 - (m_eff + 0.03)) - ext_d['marg_c_cost']
-                                        if nc3 > 12.0:
-                                            rsv_bonus = 0.80 * nc3 - 10.0
+                                        if nc3 > (15.0 if rsv_v14 else 12.0):
+                                            rsv_bonus = (0.78 * nc3 - 12.0) if rsv_v14 else (0.80 * nc3 - 10.0)
                                             c3_val = val_c
                                             c3_take_ratio = take_c / max(1.0, float(caps[c3]))
                                             c3_emp = c3_e
                                 if rsv_bonus <= 0.0:
                                     return
                                 net_phys += rsv_bonus
+                            elif dyn_ext_v14 and dynamic_enroute_ext and amounts[b] > 0 and queues[b][0][0] + dt >= arr_b:
+                                rem_after_b = rem_all - take_b
+                                sl_from_a = float(u_a - r['extras'][0])
+                                sl_from_b = float(queues[b][0][0] + dt - arr_b)
+                                sl_at_b = min(sl_from_a, sl_from_b)
+                                if sl_at_b > 0.0 and rem_after_b >= 20.0 and r['legs'][0] < 220:
+                                    best_nc3 = 0.0
+                                    best_vc3 = 0.0
+                                    best_tr3 = 0.0
+                                    for ext_cand in ext_from.get(b, ()):
+                                        c3_cand = ext_cand['c']
+                                        if c3_cand == a or c3_cand == b or ext_cand['extra_oc'] > sl_at_b or r['legs'][0] + ext_cand['leg_oc'] > 235:
+                                            continue
+                                        arr_c_cand = arr_b + ext_cand['leg_oc']
+                                        if amounts[c3_cand] < 15 or queues[c3_cand][0][0] + dt < arr_c_cand:
+                                            continue
+                                        if incoming_before(c3_cand, t, arr_c_cand) >= float(amounts[c3_cand]) * 0.60:
+                                            continue
+                                        ok_cc, _, take_cc, val_cc, *_ = eval_b(
+                                            c3_cand, t, arr_c_cand, rem_after_b, cur_ku, cur_kd,
+                                            allow_busy=allow_busy_synergy, allow_empty=False, is_rr_a=False,
+                                        )
+                                        if ok_cc and take_cc >= 15.0:
+                                            nc_cand = val_cc * (1.0 - (m_eff + 0.03)) - ext_cand['marg_c_cost']
+                                            if nc_cand > best_nc3:
+                                                best_nc3 = nc_cand
+                                                best_vc3 = val_cc
+                                                best_tr3 = take_cc / max(1.0, float(caps[c3_cand]))
+                                    if best_nc3 > 14.0:
+                                        rsv_bonus = 0.65 * (best_nc3 - 10.0)
+                                        c3_val = best_vc3
+                                        c3_take_ratio = best_tr3
+                                        c3_emp = 0.0
+                                        net_phys += rsv_bonus
 
                             lo_b = -200.0 if wide_band else -140.0
                             hi_b = 420.0 if wide_band else 360.0
                             in_band = (lo_b <= net_phys <= hi_b)
-                            rsv_ai_ok = (rsv_ext is None) or unlock_rsv_ext
+                            rsv_ai_ok = (rsv_ext is None) or unlock_rsv_ext or rsv_v14
                             is_rsv_f = 1.0 if rsv_ext is not None else 0.0
 
                             fv_cache = None
@@ -1012,8 +1161,12 @@ def run_group_v13(
                                         rsv_bonus=rsv_bonus, c3_val=c3_val,
                                         c3_take_ratio=c3_take_ratio, c3_emp=c3_emp,
                                     )
-                                res_corr, _ = _predict_critic_mean_std(cur_critic, fv_cache, (dest, cargo, a, b))
+                                res_corr, res_std = _predict_critic_mean_std(cur_critic, fv_cache, (dest, cargo, a, b))
                                 score = net_phys + cur_alpha * res_corr
+                                if cur_beta_std > 0.0 and res_std > cur_std_knee:
+                                    np_gate = -5.0 if dt <= 20 else -15.0
+                                    if net_phys < np_gate:
+                                        score -= cur_beta_std * (res_std - cur_std_knee)
                                 used_ai = True
 
                             min_req = max(25.0, cur_min_sc) if (long_leg_safe and b_ee > 0.5 and r['legs'][0] > dt) else cur_min_sc
@@ -1027,7 +1180,102 @@ def run_group_v13(
                                 }
                                 best_opt = (score, int(q_a_all), tag, (a, b, u_a, fut_a_raw, r['legs'][0], tr_b_raw), selected_route)
 
-                if split_a_safe and rsv_ext is None and (busy_a or is_rr_a) and q_a_all >= cap_a * 0.35:
+                if split_a_v14 and rsv_ext is None and q_a_all >= cap_a * 0.30 and amounts[b] >= 15 and queues[b][0][0] + dt >= arr_b:
+                    ca = float(dataset.cost[a, dest])
+                    min_surv_a = max(12, r['extras'][0])
+                    q_must = must_qty_before(queues[a], t + min_surv_a - dt)
+                    min_take_a = max(int(q_must), int(math.ceil(cap_a * 0.22)))
+                    max_rem_b = cap_a - float(min_take_a)
+                    if max_rem_b > rem_all + 20.0 and min_take_a < int(q_a_all) - 10:
+                        ok_b2, busy_b2, take_b2, val_b2, exp_sb2, tr_b2, w_b2, u_b2, fut_ab2, sig_b2, is_pb2, b_ee2, is_sb2 = eval_b(
+                            b, t, arr_b, max_rem_b, cur_ku, cur_kd,
+                            allow_busy=(allow_busy_synergy and not busy_a), allow_empty=False,
+                        )
+                        if ok_b2 and exp_sb2 > rem_all + 15.0:
+                            sp_cands = []
+                            if exp_sb2 <= max_rem_b:
+                                need_b = min(max_rem_b, exp_sb2 + 0.30 * sig_b2)
+                                t_sp1 = max(min_take_a, int(cap_a - need_b))
+                                if 20 <= t_sp1 < int(q_a_all) - 10:
+                                    sp_cands.append(t_sp1)
+                            elif (dt >= 80 or busy_a) and queue_clock_reset(queues[b], max_rem_b, arr_b) >= dt_f * 0.30:
+                                if 20 <= min_take_a < int(q_a_all) - 10:
+                                    sp_cands.append(min_take_a)
+                            if sp_cands:
+                                base_sp = sp_cands[0]
+                                cum_q = 0
+                                for _, rq, _ in queues[a]:
+                                    cum_q += rq
+                                    if cum_q >= base_sp:
+                                        if cum_q != base_sp and cum_q < int(q_a_all) - 10 and (cap_a - float(cum_q)) > rem_all + 20.0:
+                                            sp_cands.append(int(cum_q))
+                                        break
+                            p_full_before = norm_cdf((q_a_all + fut_a_raw + cur_ku * sig_a - 0.95 * cap_a) / max(15.0, sig_a))
+                            for take_a_sp in sp_cands:
+                                rem_sp = cap_a - float(take_a_sp)
+                                if abs(rem_sp - max_rem_b) <= 1e-6:
+                                    ok_bs, busy_bs, take_bs, val_bs, exp_sbs, tr_bs, w_bs, u_bs, fut_abs, sig_bs, is_pbs, b_ees, is_sbs = (
+                                        ok_b2, busy_b2, take_b2, val_b2, exp_sb2, tr_b2, w_b2, u_b2, fut_ab2, sig_b2, is_pb2, b_ee2, is_sb2
+                                    )
+                                else:
+                                    ok_bs, busy_bs, take_bs, val_bs, exp_sbs, tr_bs, w_bs, u_bs, fut_abs, sig_bs, is_pbs, b_ees, is_sbs = eval_b(
+                                        b, t, arr_b, rem_sp, cur_ku, cur_kd,
+                                        allow_busy=(allow_busy_synergy and not busy_a), allow_empty=False,
+                                    )
+                                if not ok_bs or (float(take_a_sp) + take_bs) < cap_a * 0.76:
+                                    continue
+                                if req_full and (float(take_a_sp) + take_bs) < cap_a * joint_full_thresh:
+                                    continue
+                                q_rem = q_a_all - float(take_a_sp)
+                                clk_a = queue_clock_reset(queues[a], take_a_sp, t)
+                                u_rem = max(0, int(round(float(queues[a][0][0]) + clk_a + dt_f - float(t))))
+                                if u_rem < 12:
+                                    continue
+                                fut_rem, _, sig_rem, _, _ = pdist(a, t, u_rem)
+                                p_rem_full = norm_cdf((q_rem + fut_rem - 0.95 * cap_a) / max(15.0, sig_rem))
+                                if dt >= 80:
+                                    if p_rem_full < 0.62 and not (is_pbs < 0.5 and clk_a >= dt_f * 0.40 and (float(take_a_sp) + take_bs) >= cap_a * 0.90):
+                                        continue
+                                val_full_br = ca * (float(take_a_sp) / cap_a) + 0.35 * max(0.0, val_a_all - ca * (q_a_all / cap_a))
+                                val_tail_pos = p_full_before * (ca * (float(take_a_sp) / cap_a)) + (1.0 - p_full_before) * (ca * min(0.90, clk_a / dt_f) * 0.85)
+                                val_a_sp = p_rem_full * val_full_br + (1.0 - p_rem_full) * val_tail_pos
+                                pen_w = max(p_full_before * 0.80, 0.55 if not busy_a else 0.35)
+                                tail_pen = (1.0 - p_rem_full) * pen_w * ca * max(0.0, 1.0 - (q_rem + fut_rem) / cap_a)
+                                net_sp_raw = (val_a_sp + val_bs) - r['cost'] - tail_pen
+                                net2 = (val_a_sp + val_bs) * (1.0 - (cur_margin + 0.04)) - r['cost'] - tail_pen
+                                sc_sp = net2
+                                tag_sp = 'split_a'
+                                if split_a_ai_gate and (-180.0 <= net2 <= 420.0):
+                                    fv_sp = None
+                                    if cf_collector is not None and (cf_keep_fn is None or cf_keep_fn(t, net2, 'split_a')):
+                                        fv_sp = extract_88_features(
+                                            a, b, r, t, net_sp_raw, val_a_sp, val_bs, float(take_a_sp), take_bs,
+                                            u_a, w_a, fut_a_raw, sig_a, exp_sbs, tr_bs, w_bs, u_bs, fut_abs, sig_bs,
+                                            is_pbs, b_ees, busy_a, busy_bs, trig_code,
+                                            is_rsv_ext=0.0, is_split_a=1.0, is_split_b=is_sbs,
+                                        )
+                                        cf_collector(
+                                            t=t, stops=(a, b), take_a=take_a_sp, net_phys=net2,
+                                            net_raw=net_sp_raw, fv=fv_sp, tag='split_a',
+                                            queues=queues, amounts=amounts, arriving=arriving,
+                                            incoming_cap=incoming_cap, index=index,
+                                        )
+                                    if cur_mode in ("v13_adv", "v12_adv") and cur_critic is not None and cur_alpha > 0.0:
+                                        if fv_sp is None:
+                                            fv_sp = extract_88_features(
+                                                a, b, r, t, net_sp_raw, val_a_sp, val_bs, float(take_a_sp), take_bs,
+                                                u_a, w_a, fut_a_raw, sig_a, exp_sbs, tr_bs, w_bs, u_bs, fut_abs, sig_bs,
+                                                is_pbs, b_ees, busy_a, busy_bs, trig_code,
+                                                is_rsv_ext=0.0, is_split_a=1.0, is_split_b=is_sbs,
+                                            )
+                                        rc_sp, _ = _predict_critic_mean_std(cur_critic, fv_sp, (dest, cargo, a, b))
+                                        sc_sp = net2 + cur_alpha * rc_sp
+                                        tag_sp = 'pi_split_a'
+                                base_best = best_opt[0] if best_opt is not None else 0.0
+                                hurdle = (base_best + 12.0) if tag_sp == 'pi_split_a' else (base_best + 22.0)
+                                if sc_sp > max(hurdle, 16.0 if tag_sp == 'pi_split_a' else 22.0):
+                                    best_opt = (sc_sp, take_a_sp, tag_sp, (a, b, u_a, fut_a_raw, r['legs'][0], tr_bs), r)
+                elif split_a_safe and rsv_ext is None and (busy_a or is_rr_a) and q_a_all >= cap_a * 0.35:
                     ca = float(dataset.cost[a, dest])
                     cb = float(dataset.cost[b, dest])
                     if busy_a or ca <= cb * 1.15:
@@ -1098,8 +1346,17 @@ def run_group_v13(
                     try2(r, 'rr_a', trig_code=0)
                 if by_a_rsv:
                     for r, ext_d, rsv_m in by_a_rsv.get((a, slack_a), ()):
-                        if amounts[r['stops'][1]] > 0 and (unlock_rsv_ext or amounts[ext_d['c']] >= 15):
-                            try2(r, 'rsv_ext', trig_code=0, rsv_ext=(ext_d, rsv_m))
+                        b_r = r['stops'][1]
+                        c3_r = ext_d['c']
+                        if rsv_v14:
+                            arr_b_r = t + r['legs'][0]
+                            arr_c_r = arr_b_r + ext_d['leg_oc']
+                            if amounts[b_r] > 0 and amounts[c3_r] >= 15:
+                                if queues[b_r][0][0] + dt >= arr_b_r + rsv_m and queues[c3_r][0][0] + dt >= arr_c_r:
+                                    try2(r, 'rsv_ext', trig_code=0, rsv_ext=(ext_d, rsv_m))
+                        else:
+                            if amounts[b_r] > 0 and (unlock_rsv_ext or amounts[c3_r] >= 15):
+                                try2(r, 'rsv_ext', trig_code=0, rsv_ext=(ext_d, rsv_m))
 
             for b in origins:
                 if not amounts[b]:
@@ -1179,6 +1436,14 @@ def run_group_v13(
                         loads=loads, rem_cap=rem_cap, stop_idx=1,
                         reason=reason, no_ext=False, reserve_stop=r.get('reserve_stop'),
                     )
+                    if rsv_v14 and r.get('reserve_stop') is not None:
+                        ext_rc = ext_by_oc.get((stops_r[1], r['reserve_stop']))
+                        if ext_rc is not None:
+                            est_rc = max(0.0, float(rem_cap) - float(amounts[stops_r[1]]))
+                            if est_rc >= 15.0:
+                                arr_c_est = arr_b + ext_rc['leg_oc']
+                                tr['rsv_inc'] = (r['reserve_stop'], arr_c_est, est_rc)
+                                incoming_cap[r['reserve_stop']].append((arr_c_est, est_rc))
                     arriving[arr_b].append(tr)
                     incoming_cap[stops_r[1]].append((arr_b, rem_cap))
                     for s_nd in stops_r:

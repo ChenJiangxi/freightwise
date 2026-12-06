@@ -160,12 +160,12 @@ class CausalNowcasterV9:
             os_t3h[os_i] = _win_vec(P_os[os_i], 180)
             os_t7d[os_i] = _win_vec(P_os[os_i], 7 * DAY)
 
-        # 4. Precompute vectorized h-independent BASE_F[li, inow, 0..11] (float32 saves RAM & stays L3-hot!)
+        # 4. Precompute vectorized h-independent BASE_F[li, inow, 0..12] (float32 saves RAM & stays L3-hot!)
         # Channels:
         #  0: dt5    1: dt15   2: dt30   3: dt60
         #  4: du5    5: du15   6: du30   7: dwip_proj
-        #  8: u5_p   9: u15_p 10: drt   11: dru
-        BASE_F = np.zeros((nL, N, 12), dtype=np.float32)
+        #  8: u5_p   9: u15_p 10: drt   11: dru   12: u30_p
+        BASE_F = np.zeros((nL, N, 13), dtype=np.float32)
         for li in range(1, nL):
             p_row = P[li]
             t5 = _win_vec(p_row, 5)
@@ -214,6 +214,7 @@ class CausalNowcasterV9:
             BASE_F[li, :, 9] = u15_p
             BASE_F[li, :, 10] = drt
             BASE_F[li, :, 11] = dru
+            BASE_F[li, :, 12] = u30_p
 
         self.BASE_F = BASE_F
         # Zero-copy C-level memoryviews avoid NumPy scalar boxing inside hot O(1) loops (3-5x faster, bit-exact!)
@@ -510,15 +511,106 @@ class CausalNowcasterV9:
 
 
 class CausalNowcasterV9Plus(CausalNowcasterV9):
-    """Drop-in upgrade to CausalNowcasterV9 adding strictly-causal Day 0/1 cold-start smoothing.
+    """Strictly-causal Cold-Start Unbiased + Early-Recency + Rate-Interpolated Nowcaster.
 
-    - Steady state (whenever `model_dict` is active or `s_cnt >= 3`): 100% bit-for-bit identical to CausalNowcasterV9.
-    - Day 0 (`s_cnt == 0`, `h > 65m`): stabilizes long-horizon rate with 180m causal history (-5.2% WMAPE on D00 h=120m).
-    - Day 1-2 (`1 <= s_cnt <= 2`, `model_dict is None`, `h <= 45m`): strictly-causal +/-15m smoothing around yesterday's
-      same time-of-day blended with 60m rate & upstream conveyor (-9.6% WMAPE on D01 h=15m).
+    Upgrades over original V9Plus while preserving 100% online_lane_discovery = True & O(1) 16-dim latency:
+    1. Day 0 (`s_cnt == 0`): Fixes the -34% horizon clamping bias (`fv[13]`/`fv[14]` saturated at 15m/30m)
+       via exact 1:1 mass-conserved horizon-scaled conveyor rates (`u5_r`, `u15_r`, `u30_r`) + multi-scale staging.
+    2. Day 1-2 (`1 <= s_cnt <= 2`, `model_dict is None`): Unbiased `(u15_p / 15) * h` conveyor blend for `h <= 45m`.
+    3. Early Week-1 Recency (`extract_features`): Uses `k=1` (on D2) and `k=1..2` (on D3) for `s3 - s7` so `wm[1]`
+       is active rather than identically zero on `[D1, D4)`, preventing weekend-bleed WMAPE rebound on `D4-6`.
+    4. Continuous rate-preserving linear interpolation across `ANCHOR_H` (`h / h_anchor` intercept scaling).
     """
 
     online_lane_discovery = True
+
+    def extract_features(self, li, now, h):
+        """O(1) memoryview lookup -> 16 strictly-causal features with early D2-D3 recency signal."""
+        inow = now - self.day0 + 1
+        if inow < 0:
+            inow = 0
+        elif inow > self.T:
+            inow = self.T
+
+        p_row = self.P_mv[li]
+        s_sum = 0.0; s_cnt = 0; s1_val = 0.0; s2_sum = 0.0; s3_sum = 0.0; s3_cnt = 0; sdow_sum = 0.0; sdow_cnt = 0
+        ia = inow - DAY
+        k = 1
+        while k <= 7 and ia >= 0:
+            ib = ia + h
+            if ib <= inow:
+                v = p_row[ib] - p_row[ia]
+                s_sum += v; s_cnt += 1
+                if k == 1:
+                    s1_val = float(v)
+                if k <= 2:
+                    s2_sum += v
+                if k <= 3:
+                    s3_sum += v; s3_cnt += 1
+                if k == 7:
+                    sdow_sum += v; sdow_cnt += 1
+            ia -= DAY
+            k += 1
+        ia14 = inow - 14 * DAY
+        if ia14 >= 0 and ia14 + h <= inow:
+            sdow_sum += (p_row[ia14 + h] - p_row[ia14])
+            sdow_cnt += 1
+
+        if s_cnt > 0:
+            s7 = s_sum / s_cnt
+            if s_cnt == 2:
+                s3 = s1_val
+            elif s_cnt == 3:
+                s3 = 0.5 * s2_sum
+            else:
+                s3 = (s3_sum / s3_cnt) if s3_cnt > 0 else s7
+            sdow = (sdow_sum / sdow_cnt) if sdow_cnt > 0 else s7
+            has_s = True
+        else:
+            span = 60 if inow >= 60 else (inow if inow > 0 else 1)
+            s7 = (p_row[inow] - p_row[inow - span]) / span * h
+            s3 = s7; sdow = s7; has_s = False
+
+        bf = self.BF_mv
+        dt5 = bf[li, inow, 0]; dt15 = bf[li, inow, 1]; dt30 = bf[li, inow, 2]; dt60 = bf[li, inow, 3]
+        du5 = bf[li, inow, 4]; du15 = bf[li, inow, 5]; du30 = bf[li, inow, 6]; dwip = bf[li, inow, 7]
+        u5_p = bf[li, inow, 8]; u15_p = bf[li, inow, 9]; drt = bf[li, inow, 10]; dru = bf[li, inow, 11]
+
+        fh = float(h)
+        h_vshort = (fh if fh < 15.0 else 15.0) / 5.0
+        h_short = (fh if fh < 30.0 else 30.0) / 15.0
+        h_med = (fh if fh < 60.0 else 60.0) / 30.0
+        h_long = (fh if fh < 120.0 else 120.0) / 60.0
+
+        feat = (
+            s7,
+            s3 - s7,
+            sdow - s7,
+            s7 * drt,
+            s7 * dru,
+            du5 * h_vshort,
+            du15 * h_short,
+            du30 * h_med,
+            dt5 * h_vshort,
+            dt15 * h_short,
+            dt30 * h_med,
+            dt60 * h_long,
+            dwip,
+            u5_p * h_vshort,
+            u15_p * h_short,
+            1.0,
+        )
+        return feat, s7, has_s, u15_p, dwip
+
+    @staticmethod
+    def _dot16_scaled(w, fv, h_scale):
+        v = (
+            w[0] * fv[0] + w[1] * fv[1] + w[2] * fv[2] + w[3] * fv[3] +
+            w[4] * fv[4] + w[5] * fv[5] + w[6] * fv[6] + w[7] * fv[7] +
+            w[8] * fv[8] + w[9] * fv[9] + w[10] * fv[10] + w[11] * fv[11] +
+            w[12] * fv[12] + w[13] * fv[13] + w[14] * fv[14] + w[15] * h_scale
+        )
+        return v if v > 0.0 else 0.0
 
     def predict_dist(self, o, d, c, now, h, model_dict=None):
         if h <= 0:
@@ -533,7 +625,50 @@ class CausalNowcasterV9Plus(CausalNowcasterV9):
         elif inow > self.T:
             inow = self.T
 
-        if model_dict is not None or inow >= 3 * DAY + h:
+        fh = float(h)
+        bf = self.BF_mv
+        p_row = self.P_mv[li]
+
+        if model_dict is not None and model_dict.get("w_mean"):
+            fv, _, has_s, u15_proj, _ = self.extract_features(li, now, h)
+            if has_s:
+                if h <= ANCHOR_H[0]:
+                    bi0 = bi1 = 0; alpha = 0.0
+                elif h >= ANCHOR_H[-1]:
+                    bi0 = bi1 = len(ANCHOR_H) - 1; alpha = 0.0
+                else:
+                    bi0 = 0
+                    while ANCHOR_H[bi0 + 1] < h:
+                        bi0 += 1
+                    bi1 = bi0 + 1
+                    alpha = (fh - ANCHOR_H[bi0]) / float(ANCHOR_H[bi1] - ANCHOR_H[bi0])
+
+                wm0 = model_dict["w_mean"].get((c, bi0))
+                wm1 = model_dict["w_mean"].get((c, bi1))
+                if wm0 is not None and wm1 is not None:
+                    p0 = self._dot16_scaled(wm0, fv, fh / ANCHOR_H[bi0])
+                    p1 = self._dot16_scaled(wm1, fv, fh / ANCHOR_H[bi1]) if bi1 != bi0 else p0
+                    mu_mean = (1.0 - alpha) * p0 + alpha * p1
+
+                    wmd0 = model_dict["w_med"].get((c, bi0), wm0)
+                    wmd1 = model_dict["w_med"].get((c, bi1), wm1)
+                    pm0 = self._dot16_scaled(wmd0, fv, fh / ANCHOR_H[bi0])
+                    pm1 = self._dot16_scaled(wmd1, fv, fh / ANCHOR_H[bi1]) if bi1 != bi0 else pm0
+                    mu_med = (1.0 - alpha) * pm0 + alpha * pm1
+
+                    a0_0, a1_0 = model_dict["sigma_coef"].get((c, bi0), (100.0, 15.0))
+                    a0_1, a1_1 = model_dict["sigma_coef"].get((c, bi1), (100.0, 15.0))
+                    a0 = (1.0 - alpha) * a0_0 + alpha * a0_1
+                    a1 = (1.0 - alpha) * a1_0 + alpha * a1_1
+                    lm = model_dict.get("lane_sig_mult", {}).get((o, d, c), 1.0)
+                    sig = math.sqrt(a0 + a1 * mu_mean) * lm
+
+                    z0 = model_dict["zero_coef"].get((c, bi0), 14.0)
+                    z1 = model_dict["zero_coef"].get((c, bi1), 14.0)
+                    sc_z = (1.0 - alpha) * z0 + alpha * z1
+                    return mu_mean, mu_med, sig, math.exp(-mu_mean / sc_z), u15_proj
+
+        if inow >= 3 * DAY + h:
             return super().predict_dist(o, d, c, now, h, model_dict)
 
         s_cnt = 0
@@ -544,23 +679,38 @@ class CausalNowcasterV9Plus(CausalNowcasterV9):
             ia -= DAY
 
         if s_cnt == 0:
-            fv, s7, _, u15_proj, _ = self.extract_features(li, now, h)
-            fh = float(h)
-            if fh <= 65.0:
-                mu = 0.50 * s7 + 0.30 * fv[14] + 0.20 * fv[13]
+            u5_p = bf[li, inow, 8]
+            u15_p = bf[li, inow, 9]
+            u30_p = bf[li, inow, 12]
+            sp15 = 15 if inow >= 15 else (inow if inow > 0 else 1)
+            sp60 = 60 if inow >= 60 else (inow if inow > 0 else 1)
+            sp180 = 180 if inow >= 180 else (inow if inow > 0 else 1)
+            r15 = (p_row[inow] - p_row[inow - sp15]) / sp15 * fh
+            r60 = (p_row[inow] - p_row[inow - sp60]) / sp60 * fh
+            r180 = (p_row[inow] - p_row[inow - sp180]) / sp180 * fh
+
+            u5_r = (u5_p / 5.0) * fh
+            u15_r = (u15_p / 15.0) * fh
+            u30_r = (u30_p / 30.0) * fh
+            if fh <= 20.0:
+                u_est = 0.35 * u5_r + 0.45 * u15_r + 0.20 * u30_r
+                s_est = 0.25 * r15 + 0.55 * r60 + 0.20 * r180
+                w_u = 0.48
+            elif fh <= 50.0:
+                u_est = 0.15 * u5_r + 0.50 * u15_r + 0.35 * u30_r
+                s_est = 0.55 * r60 + 0.45 * r180
+                w_u = 0.34
             else:
-                p_row = self.P_mv[li]
-                sp180 = 180 if inow >= 180 else (inow if inow > 0 else 1)
-                r180 = (p_row[inow] - p_row[inow - sp180]) / sp180 * fh
-                mu = 0.35 * s7 + 0.65 * r180
+                u_est = 0.35 * u15_r + 0.65 * u30_r
+                s_est = 0.35 * r60 + 0.65 * r180
+                w_u = 0.20 * math.exp(-(fh - 50.0) / 70.0)
+            mu = w_u * u_est + (1.0 - w_u) * s_est
             if mu < 0.0:
                 mu = 0.0
-            return mu, mu, math.sqrt(100.0 + 18.0 * mu), math.exp(-mu / 12.0), u15_proj
+            return mu, mu, math.sqrt(100.0 + 18.0 * mu), math.exp(-mu / 12.0), u15_p
 
-        fh = float(h)
         if fh <= 45.0:
-            fv, s7, _, u15_proj, _ = self.extract_features(li, now, h)
-            p_row = self.P_mv[li]
+            u15_p = bf[li, inow, 9]
             s_sm = 0.0
             cnt_sm = 0
             for k in range(1, s_cnt + 1):
@@ -572,16 +722,16 @@ class CausalNowcasterV9Plus(CausalNowcasterV9):
                 if b0 > a0:
                     s_sm += (p_row[b0] - p_row[a0]) * (fh / float(b0 - a0))
                     cnt_sm += 1
-            s_smooth = s_sm / cnt_sm if cnt_sm > 0 else s7
+            s_smooth = s_sm / cnt_sm if cnt_sm > 0 else 0.0
             sp60 = 60 if inow >= 60 else (inow if inow > 0 else 1)
             r60 = (p_row[inow] - p_row[inow - sp60]) / sp60 * fh
-            u_sc = fv[14]
+            u_unb = (u15_p / 15.0) * fh
             if fh <= 20.0:
-                mu = 0.40 * s_smooth + 0.30 * r60 + 0.30 * u_sc
+                mu = 0.40 * s_smooth + 0.30 * r60 + 0.30 * u_unb
             else:
-                mu = 0.58 * s_smooth + 0.25 * r60 + 0.17 * u_sc
+                mu = 0.58 * s_smooth + 0.25 * r60 + 0.17 * u_unb
             if mu < 0.0:
                 mu = 0.0
-            return mu, mu, math.sqrt(100.0 + 16.0 * mu), math.exp(-mu / 14.0), u15_proj
+            return mu, mu, math.sqrt(100.0 + 16.0 * mu), math.exp(-mu / 14.0), u15_p
 
         return super().predict_dist(o, d, c, now, h, model_dict)
