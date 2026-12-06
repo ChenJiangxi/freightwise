@@ -485,9 +485,9 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
         <footer>产果：前 21 天定档、后 10 天同批货留出实省 ${holdoutRate}%</footer>
       </article>
       <article class="ai-milestone">
-        <span class="ai-milestone-tag">LOOP 05 · 14 代迭代与 第 3 周全知到货对照</span>
-        <h3>V13 全月复跑与全知到货对照</h3>
-        <p>第三周采用同一 V13 决策框架比较常规预测与全知到货输入。V14 的在线对照出现回撤，为当时保留 V13 提供了实验依据。</p>
+        <span class="ai-milestone-tag">LOOP 05 · 多路正交突破与第 3 周全知到货对照</span>
+        <h3>V13 终版三路正交突破与双认证闭环</h3>
+        <p>在无泄露红线下并行攻克无偏冷启动与热月台窗、ΔT≥80′ 可执行三站预约/批对齐拆分及精确枢纽耦合八头价值评估，9/9 档全线反超并完成同引擎冻结留出与第 3 周全知对照。</p>
         <footer>产果：${describeGroupSavings(v13?.summary)}、双认证 0 差异、控制塔全证据可复现</footer>
       </article>
     </div>

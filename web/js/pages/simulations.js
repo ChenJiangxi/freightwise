@@ -104,7 +104,7 @@ function content() {
   ];
 
   const v13Section = state.v13
-    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极冠军）演进全景、全月回放与全知到货对照', `零外部历史全月 8/1–31 双认证封箱 · 支持一键切换「双认证 7 里程碑」与「完整 14 代研发全链路（V0→V14）」`, tag(`9 档均省 ${signedRate(state.v13.summary.meanSavingsRate, 4)} · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
+    ? `<section class="panel bento-spot section">${panelHead('神经运筹 V13（终极突破版）演进全景、全月回放与全知到货对照', `零外部历史全月 8/1–31 双认证封箱 · 支持一键切换「双认证 7 里程碑」与「完整演进全谱系（V0→V13 ★）」`, tag(`9 档均省 ${signedRate(state.v13.summary.meanSavingsRate, 4)} · ${state.v13.summary.multipleOverAdaptive.toFixed(2)}× 主线`))}
       ${renderV13BreakthroughPanel(state.v13, state.dt, state.evoMode)}</section>`
     : '';
 

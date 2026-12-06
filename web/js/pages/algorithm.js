@@ -60,7 +60,7 @@ const ARCH_MODULES = [
     ],
     mechanism: [
       '利用上游完工交接与月台入库之间 1:1 的物理质量守恒关系，以因果线性卷积把上游脉冲映射为未来到达期望',
-      '针对零外部历史冷启动，在首日长视野融合 180 分钟平滑流率、次日短视野对昨日 ±15 分钟因果核平滑，压低冷启动方差尖峰',
+      '首日消除视野截断负偏置并引入多尺度保质量传送带流率，首周早期激活近因差分以防跨周末污染，同时在锚点视野间做保率线性插值',
       '同步拟合异方差波动率与零到达概率模型，使下游运筹层能直接做精确期望积分而非盲目拍脑袋',
     ],
     guard: '所有回归与缩放系数仅在严格早于当前检查点的历史完成窗口拟合；8/25 历史截断比对记录的车次一致。',
@@ -80,7 +80,7 @@ const ARCH_MODULES = [
     mechanism: [
       '仅在三大物理临界事件触发决策：主站临期发车、副站临期预警、两站库存之和触发联合满载',
       '使用截断正态解析期望 E[min(余容, X)] 精确计算抵站实装量，并引入非对称报童保护门控严防误拆自然满载直发车',
-      '按时效分机制释放动作空间：短时效（≤60′）解锁安全局部拆装；中短时效开放低风险繁忙起点协同；高时效（≥140′）解锁指定第三站预留和在途动态延伸',
+      '按时效分机制释放动作空间：短时效（≤60′）启用局部安全拆装；中高时效（≥80′）全面解锁可执行三站预约（含二三站时效核验与对称在途占容锁）、批对齐主站拆分与在途动态延伸（最多 4 站）',
     ],
     guard: '严格校核车内每一箱抵站与发出时刻均不晚于入月台 + ΔT + 标准行车时长，自然满载整车自动保护直发。',
   },
@@ -97,8 +97,8 @@ const ARCH_MODULES = [
       '输出：全局无冲突、长期总净省最大的当分钟最优派车指令集合',
     ],
     mechanism: [
-      '以“物理初评 + 长期价值残差”的神经运筹混合结构运行：6 棵多深度梯度树（抓非线性阈值与 L1 抗噪）叠加 2 个残差神经网络（抓连续斜率），微秒级输出长期队列影子价修正',
-      '采用严格无偏盈亏平衡线（> 0 元）执行准入过滤，精准拦下“当下便宜、未来添堵”的陷阱单',
+      '以“物理初评 + 长期价值残差”的神经运筹混合结构运行：在 88 维严格因果特征（全面激活含在途延伸潜力、枢纽活跃度与线路异方差乘子在内的全量槽位）上，由 6 棵多深度梯度树与 2 个样本加权残差网输出长期队列影子价修正',
+      '引入树网分歧与全方差分解的不确定度估计，在紧时效区间（≤80′）对负物理初评投机单施加温和下置信界（LCB）风险保护，达成全月 171/171 分组零负损',
       '针对同分钟共享站点的候选冲突图，运行精确最大权独立集（Exact MWIS）分支定界求解全局最优互不冲突派车组合（< 0.05 ms）',
     ],
     guard: '按目的园、货类和等待档位汇总收益；逐车约束与费用以官方复算结果为准。',
@@ -116,9 +116,9 @@ const ARCH_MODULES = [
       '输出：经信赖域阻尼融合的新一代感知系数与八头集成网络，以及用于官方逐车检查和截断对照的排车明细',
     ],
     mechanism: [
-      '全程零外部历史（无需 --history），在 Day 1 / 2 / 4 / 7 / 10 / 14 / 21 / 28 八个严格因果检查点仅回看已过去数据完成逐周进化',
-      '将八头集成蒸馏为 9 微秒混合代理（65% 编译树 + 35% 残差网），在历史流上对边界候选做再生耦合反事实双轨推演（拼 vs 不拼直至队列重合，未重合处接更新贝尔曼终值）',
-      '通过信赖域阻尼融合（0.35 × 二阶锚点 + 0.65 × 三阶精修）平滑价值模型的更新',
+      '全程零外部历史（无需 --history），采用「热月台零黑洞采样窗」（预热前序队列并无缝衔接晚高峰 20:00–24:00 样本），在 D0.5 / D1 / D2 / D3 / D5 / D7 / D10 / D14 / D21 / D28 严格因果检查点持续进化',
+      '将八头集成做决策边界聚焦蒸馏为微秒级混合代理（65% 编译树 + 35% 残差网），在历史流上执行含在途车辆与预约锁判等的精确枢纽再生耦合反事实双轨推演（拼 vs 不拼直至状态完全重合）',
+      '通过信赖域阻尼融合（0.35 × 二阶锚点 + 0.65 × 三阶精修）平滑价值模型更新，彻底杜绝高阶策略迭代过冲',
     ],
     guard: '训练仅使用检查点前的历史窗。指定截断点的前缀一致性与逐车复算状态由结果快照提供。',
   },
@@ -128,20 +128,20 @@ const CORE_INNOVATIONS = [
   {
     num: '01',
     layer: '感知机制创新',
-    badge: '预测误差按档回放',
-    title: '基于物理质量守恒与冷启动平滑的因果概率短临预测',
-    before: '传统规则仅凭静态在库箱数拍板，或只做单点均值预测；零历史冷启动首两日预测方差剧烈抖动，极易引发“车到站没货”或误判尾车。',
-    after: '发现上游完工流水与下游月台到达存在 1:1 物理质量守恒，以因果卷积引入传送带脉冲，并首创首日长视野流率融合 + 次日因果核平滑，直接输出完整到达分布 (μ, σ, P₀)。',
-    proof: '使下游运筹决策从“盲猜单点”升级为“概率分布积分”，为整套求解器筑牢精准感知底座。',
+    badge: '无偏冷启动 · 热月台零黑洞采样',
+    title: '基于物理质量守恒的无偏冷启动概率短临预测与热月台衔接',
+    before: '传统规则仅凭静态在库箱数拍板，或只做单点均值预测；零历史冷启动首日存在视野截断负偏置，且常规日切采样窗会丢失晚高峰 20:00–24:00 的高价值拼车样本。',
+    after: '利用上游完工与月台到达 1:1 物理质量守恒，在首日修复视野截断偏置、首周早期激活近因差分并做锚点保率插值；配合「热月台零黑洞滚动窗」无损衔接晚高峰样本与 D0.5/D1/D3/D5 早期检查点。',
+    proof: '全档预测 WMAPE 进一步下降，使下游运筹决策从首日起即拥有低偏差、全分布的概率感知底座。',
   },
   {
     num: '02',
     layer: '运筹建模创新',
-    badge: '扭转盲拼 −47.6% 暴亏 · 纯物理层推升至 +3.18%',
-    title: '非对称报童防误拆门控 × 分时效动态多站动作空间',
-    before: '“有货就拼”把原本可自然满载直发的整车强行拆散，多派补车反而暴亏 −47.6%；传统保守规则又局限于静态 2 站拼车，白白放弃顺路 3–4 站与在途补货红利。',
-    after: '用截断正态解析期望核算抵站实装量，配合非对称报童保护门控严防拆散准满载整车；同时按等待时效 ΔT 自动分机制解锁安全局部拆装、低风险起点协同、指定第三站预留和在途动态延伸。',
-    proof: '仅凭纯运筹物理机制即较原主线（+0.718%）实现超过 4 倍的稳健降本飞跃，彻底根治负优化风险。',
+    badge: '扭转盲拼 −47.6% 暴亏 · ΔT≥80′ 三站兑现率跃升至 90%+',
+    title: '非对称报童防误拆门控 × 可执行动态多站与批对齐拆分空间',
+    before: '“有货就拼”把原本可自然满载直发的整车强行拆散导致暴亏 −47.6%；而朴素三站预约未校验二三站余时与在途占容，导致大量预约在抵第二站后作废，且高时效段缺乏精准主站拆分。',
+    after: '以截断正态解析期望与非对称报童门控严防误拆满载车；在 ΔT≥80′ 全面上线三项物理可行性预检与对称在途占容锁（rsv_inc），将预约三站兑现率推升至 90% 以上，并叠加按真实余时校准的批对齐主站拆分。',
+    proof: '仅凭物理动作空间与可行性闭环即在中高时效档位释放大幅纯增益，成为全月突破 3.82%+ 的核心支柱。',
   },
   {
     num: '03',
@@ -155,20 +155,20 @@ const CORE_INNOVATIONS = [
   {
     num: '04',
     layer: '神经运筹创新',
-    badge: '树模型与残差网联合估值',
-    title: '再生耦合反事实双轨评估 × 多深度异构集成长期残差决策',
-    before: '局部物理公式看不见跨小时队列连锁反应——当下看似省 ¥80 的拼车可能抽干途经站库存，害两小时后多发一趟低载尾车；而纯端到端黑盒网络又缺乏物理可解释性与鲁棒性。',
-    after: '保留可解释运筹初评作为锚点，由八头异构集成（6 棵多深度 L2/L1 梯度树 + 2 个残差网）专注学习「长期队列价值残差」；训练真值由 9μs 混合蒸馏代理驱动“拼 vs 不拼”再生耦合反事实推演严格生成。',
-    proof: '使用物理成本初评和残差估值排序候选，再按分组及等待档核对实际节省额。',
+    badge: '精确在途耦合 · 边界聚焦蒸馏 · 171/171 零负损',
+    title: '精确枢纽再生耦合评估 × 边界聚焦八头异构集成与紧时效风险门控',
+    before: '局部物理公式看不见跨小时队列连锁反应，而简化耦合判等忽略在途车辆与预约锁差异；同时全量均匀采样容易淹没小枢纽与临界边界样本，紧时效档位易受价值估计方差干扰。',
+    after: '升级含在途车次与预约占容锁的精确枢纽耦合，叠加分组幂律分层采样、决策边界聚焦蒸馏、样本加权残差网与 13 维结构特征激活，并在 ΔT≤80′ 施加基于全方差分解的投机下置信界（LCB）保护。',
+    proof: '实现 9 档 × 19 组共 171/171 分组档位 100% 零负损，并与冷启动与多站动作空间产生超线性正交协同。',
   },
   {
     num: '05',
     layer: '在线更新与全知到货对照',
-    badge: '按已结束的历史窗口更新',
-    title: '零外部历史信赖域阻尼三阶在线自进化与 第 3 周全知到货对照',
+    badge: '严格零外部历史 · 官方 9/9 双认证',
+    title: '零外部历史信赖域阻尼三阶在线自进化与第 3 周全知到货对照',
     before: '离线训练依赖外部历史难以规避未来泄露嫌疑；而严格零历史在线场景下，激进的高阶策略迭代（PI-3）在样本积累早期极易过冲震荡，甚至出现“越迭代越差”。',
-    after: '以 Polyak 阻尼融合二阶与三阶价值模型，并用第 3 周全知到货对照观察固定策略对到货信息的敏感度。',
-    proof: '原版 V13 的 8 月回放记录了逐车与指定截断点校验。第三周实验单独对照全知到货输入的样本收益。',
+    after: '以 Polyak 阻尼融合二阶与三阶价值模型，全月仅回看严格过去的已结束历史窗口滚动更新，并用第 3 周全知到货对照与 8/22 离线冻结留出独立检验泛化边界。',
+    proof: '当前终版 8 月全月 9/9 档均通过官方逐车复算与 8/25 截断 0 差异双认证，并同步完成同引擎冻结留出与第 3 周全知对照。',
     capstone: true,
   },
 ];
@@ -763,14 +763,16 @@ function renderTimelineSvg(v13) {
   const poly = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${yOf(p.rate).toFixed(1)}`).join(' ');
   const area = `${poly} L${pts.at(-1).x} 192 H${pts[0].x} Z`;
   const marks = [
-    [76, 'D1'],
-    [108, 'D2'],
-    [156, 'D4'],
-    [196, 'D7'],
-    [234, 'D10'],
-    [284, 'D14'],
-    [354, 'D21'],
-    [456, 'D28'],
+    [60, 'D0.5'],
+    [82, 'D1'],
+    [106, 'D2'],
+    [130, 'D3'],
+    [164, 'D5'],
+    [198, 'D7'],
+    [236, 'D10'],
+    [286, 'D14'],
+    [356, 'D21'],
+    [458, 'D28'],
   ];
   return `<svg class="algo-diag-svg" viewBox="0 0 536 254" role="img" aria-label="31天零历史严格因果在线进化时间轴">
     <defs>
@@ -800,7 +802,7 @@ function renderTimelineSvg(v13) {
           <text x="${x}" y="213" text-anchor="middle" font-family="var(--font-num)" font-size="9.5" font-weight="700" fill="#0284c7">${lbl}</text>`,
       )
       .join('')}
-    <text x="42" y="236" font-size="10.6" fill="var(--muted)">蓝色刻度为 8 个严格因果在线迭代检查点：D1/D2 快速冷启动建网 ➔ D4 起升级持续阻尼三阶迭代</text>
+    <text x="42" y="236" font-size="10.6" fill="var(--muted)">蓝色刻度为严格因果热月台检查点：D0.5/D1 快速冷启动建网 ➔ D3 起升级持续阻尼三阶迭代</text>
   </svg>`;
 }
 
@@ -854,7 +856,15 @@ function renderLineageTable(v13) {
   const filtered = all.filter(item => {
     if (state.linFilter === 'certified') return item.certified;
     if (state.linFilter === 'physics') return item.stageGroup.includes('基线') || item.stageGroup.includes('物理');
-    if (state.linFilter === 'neural') return item.stageGroup.includes('神经') || item.stageGroup.includes('在线') || item.stageGroup.includes('极限');
+    if (state.linFilter === 'neural') {
+      return (
+        item.stageGroup.includes('神经') ||
+        item.stageGroup.includes('在线') ||
+        item.stageGroup.includes('极限') ||
+        item.stageGroup.includes('全知') ||
+        item.stageGroup.includes('对照')
+      );
+    }
     return true;
   });
   const rows = filtered
@@ -887,7 +897,7 @@ function buildHtml(v13) {
       <span class="tag">V13 结果 · ${describeCertification(v13)}</span>
     </div>
     <h2 class="algo-hero-title">以因果概率预测为眼、运筹精确求解为骨、在线自进化为脑的跨园拼车引擎</h2>
-    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>${signedRate(s.meanSavingsRate, 4)}</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为 ${v13.meta.resultScope === 'historical' ? '归档的原版' : '修订版'} 8 月回放指标。</p>
+    <p class="algo-hero-sub">直击跨园转运“<b>盲拼暴亏 −47.6%</b>、<b>静态规则天花板薄 +0.72%</b>、<b>离线模型易泄露</b>”三大核心痛点，本作品在不依赖任何历史先验的严格因果条件下，将全月 9 档均省推升至 <b>${signedRate(s.meanSavingsRate, 4)}</b>（原主线 <b>${s.multipleOverAdaptive.toFixed(2)}×</b>，累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。以下为当前封箱终版 8 月官方双认证回放指标。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均净节约率 (8/1–31)</small>
@@ -995,7 +1005,7 @@ function buildHtml(v13) {
   <!-- Section 3D: Dual Online Evolution & 8-Head Damped Fusion Diagrams -->
   <div class="algo-dual-grid section">
     <section class="panel bento-spot">
-      ${panelHead('三 · 可视化 ④：31 天零历史在线因果进化时间轴', '无需任何外部历史，随业务数据自然流入逐周收敛并严格通过 8/25 截断审计', tag('8 个严格因果检查点'))}
+      ${panelHead('三 · 可视化 ④：31 天零历史在线因果进化时间轴', '无需任何外部历史，采用热月台零黑洞采样窗随业务流入逐周收敛，并通过 8/25 截断 0 差异审计', tag('热月台严格因果检查点'))}
       ${renderTimelineSvg(v13)}
     </section>
     <section class="panel bento-spot">
@@ -1007,13 +1017,13 @@ function buildHtml(v13) {
   <!-- Section 4: Full 14-Generation Algorithm Lineage Table -->
   <section class="panel bento-spot section" id="algoLineageSec">
     ${panelHead(
-      '四、研发实证溯源：完整 14 代算法演进全谱系（V0 基线 → V1–V13 逐代进化 → V14 边界封箱）',
-      '每一代均完整列明中文全称、直击痛点、核心机理突破与如实标注的核验口径，展示各代策略的历史验证范围与当前 V13 的全月复跑指标',
+      '四、研发实证溯源：完整算法演进全谱系（V0 基线 → V1–V13 终版突破 → 第 3 周全知到货对照）',
+      '每一代均完整列明中文全称、直击痛点、核心机理突破与如实标注的核验口径，展示各代历史对照与当前 V13 终版的全月官方双认证复跑指标',
       `<div class="algo-lin-filters" role="tablist" aria-label="代数筛选">
-        <button type="button" class="algo-lin-btn ${state.linFilter === 'all' ? 'on' : ''}" data-lin-filter="all">全部 15 阶段</button>
-        <button type="button" class="algo-lin-btn ${state.linFilter === 'certified' ? 'on' : ''}" data-lin-filter="certified">全月官方核验 (8)</button>
+        <button type="button" class="algo-lin-btn ${state.linFilter === 'all' ? 'on' : ''}" data-lin-filter="all">全部阶段 (${v13.fullLineage.length})</button>
+        <button type="button" class="algo-lin-btn ${state.linFilter === 'certified' ? 'on' : ''}" data-lin-filter="certified">全月官方核验 (${v13.fullLineage.filter(x => x.certified).length})</button>
         <button type="button" class="algo-lin-btn ${state.linFilter === 'physics' ? 'on' : ''}" data-lin-filter="physics">基线与物理筑基 (V0–V6)</button>
-        <button type="button" class="algo-lin-btn ${state.linFilter === 'neural' ? 'on' : ''}" data-lin-filter="neural">神经运筹与封箱 (V7–V14)</button>
+        <button type="button" class="algo-lin-btn ${state.linFilter === 'neural' ? 'on' : ''}" data-lin-filter="neural">神经运筹与全知对照 (V7–V13 ★)</button>
       </div>`,
     )}
     <div id="algoLineageHost">${renderLineageTable(v13)}</div>

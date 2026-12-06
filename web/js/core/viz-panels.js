@@ -507,11 +507,11 @@ export function renderV13BreakthroughPanel(v13Data, activeDt, evoMode = 'certifi
   return `<div class="vz-v11-banner">
     <div class="vz-v11-card">
       <h4>
-        <span>${isAll ? '完整 14 代研发全链路（V0 → V14）' : '全月双认证历史里程碑'}</span>
+        <span>${isAll ? '完整研发演进全谱系（V0 → V13 ★ 与对照）' : '全月双认证历史里程碑'}</span>
         <div class="vz-evo-head-actions">
           <div class="vz-evo-tabs" role="tablist" aria-label="演进视图切换">
             <button type="button" class="vz-evo-tab ${!isAll ? 'on' : ''}" data-evo-mode="certified">双认证 7 里程碑</button>
-            <button type="button" class="vz-evo-tab ${isAll ? 'on' : ''}" data-evo-mode="all">完整 14 代谱系</button>
+            <button type="button" class="vz-evo-tab ${isAll ? 'on' : ''}" data-evo-mode="all">完整演进谱系</button>
           </div>
         </div>
       </h4>
