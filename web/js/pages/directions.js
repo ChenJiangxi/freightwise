@@ -72,35 +72,35 @@ function content(sim, flow, windows, v13) {
   const origins = corridor.map(r => r.origin).join('、');
   const u = flow.upstream;
   const improved = u.groups.filter(g => g.upstreamWmape !== null && g.upstreamWmape < g.baselineWmape).length;
-  return `<section class="panel bento-spot section" aria-label="改进方向总览结论">
-    ${panelHead('改进方向总览：现行约束内即落 vs 放宽约束扩展', '先在现行时效与车型约束下兑现稳定降本，再按业务条件分步放宽约束', tag('方向总览'))}
-    <p class="explain" style="margin:0"><b>现行约束内即落：</b>采用<b>优化方法（同档拼车）</b>替代经验直发，九档均省 <b>${v13 ? (v13.summary.meanSavingsRate * 100).toFixed(2) : '—'}%</b>（零外部历史，逐车校验全通过）。<b>放宽约束扩展：</b>三档分流（均等不变月省 ¥221.11 万）可作为首批商业试点，小车型询价与二期上游主键打通则作为中长期扩展。</p>
+  return `<section class="panel bento-spot section" aria-label="改进方向总览">
+    ${panelHead('改进方向总览', '先看现行约束下优化方法能省多少，再看放宽时限或车型约束后的扩展空间', tag('方向总览'))}
+    <p class="explain" style="margin:0"><b>固定时限（现行约束）：</b>采用<b>优化方法</b>替代经验直发，九档平均省 <b>${v13 ? (v13.summary.meanSavingsRate * 100).toFixed(2) : '—'}%</b>（零外部历史，逐车校验全通过）。<b>放宽约束扩展：</b>按线路调整等待时限（40/60/100′ 分档，平均等待不变月省 ¥221.11 万）适合首批试点，小车型询价与上游主键打通作为后续扩展。</p>
   </section>
   <div class="direction-cards">
-  ${windowsCard(windows)}
   ${card(
     v13 && v13Cur
       ? {
           badge: tag('现行约束 · 校验通过'),
           icon: 'truck',
-          title: '优化方法（同档拼车）替代静态直发',
+          title: '固定时限 · 优化方法（同档拼车）',
           value: `${(v13.summary.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均节约率</small>`,
-          text: `盲目“有货就拼”在 ${CASE_DT}′ 档增支 +${pct(blind.cost - a.cost, a.cost, 1)}；优化方法在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
-          how: '结合短临到货预测、自然满载车保护、长期价值评估与同分钟无冲突组合，在现行约束下自动识别高收益顺路拼车。',
+          text: `盲目“有货就拼”在 ${CASE_DT}′ 档反而多花 +${pct(blind.cost - a.cost, a.cost, 1)}；优化方法在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
+          how: '结合到货预测、满载直发保护、长期价值评估与无冲突组合，在现行约束下自动识别顺路拼车机会。',
           limits: `9/9 档通过官方逐车与截断校验；离线留出验证省 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}，上线后需持续监控日度货流变化。`,
           actions: `<a class="btn primary" href="#algorithm">查看优化方案</a><button type="button" class="btn" data-direction="simulation">看量化验证</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
         }
       : {
           badge: tag('现行约束已验证'),
           icon: 'truck',
-          title: '优化方法（同档拼车）',
+          title: '固定时限 · 优化方法（同档拼车）',
           value: `${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均净节约率</small>`,
-          text: `盲目拼车在 ${CASE_DT} 分钟档增支 ${pct(blind.cost - a.cost, a.cost, 2)}；优化方法在现行约束下稳定实现正向降本。`,
+          text: `盲目拼车在 ${CASE_DT} 分钟档多花 ${pct(blind.cost - a.cost, a.cost, 2)}；优化方法在现行约束下稳定实现正向降本。`,
           how: '按目的地与货类核对整组成本，保留满载直发保护。',
           limits: '需持续监控日度货流变化。',
           actions: `<button type="button" class="btn primary" data-direction="simulation">看量化验证</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
         },
   )}
+  ${windowsCard(windows)}
   ${card({
     badge: tag('服务时限待确认', 'amber'),
     icon: 'clock',

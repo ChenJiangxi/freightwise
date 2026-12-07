@@ -70,9 +70,9 @@ function structureContent() {
     .join('');
   const gap = ratio => ((ratio - 1) * 100).toFixed(2) + '%';
   const sharedRows = `<tr><td>全网各自货流</td><td>${c.repl.unitCost.toFixed(4)}</td><td>${c.non.unitCost.toFixed(4)}</td><td>${gap(comparison.ratio)}</td></tr><tr><td>共同 ${shared.routes} 条线路，各自箱量权重</td><td>${(shared.actual.repl.cost / shared.actual.repl.boxes).toFixed(4)}</td><td>${(shared.actual.non.cost / shared.actual.non.boxes).toFixed(4)}</td><td>${gap(shared.actualRatio)}</td></tr><tr><td>共同 ${shared.routes} 条线路，同一箱量权重</td><td>${shared.pooledWeightUnitCost.repl.toFixed(4)}</td><td>${shared.pooledWeightUnitCost.non.toFixed(4)}</td><td>${gap(shared.fixedWeightRatio)}</td></tr>`;
-  return `<section class="panel bento-spot section" aria-label="货类结构核心结论">
-    ${panelHead('货类结构核心结论：哪类货物单箱最贵、为什么？', `ΔT = ${BASE_DT} 分钟全网直发基准`, tag('结构结论'))}
-    <p class="explain" style="margin:0">非 RBC 拣货单箱成本（<b>${c.non.unitCost.toFixed(4)} 元/箱</b>）比补货高出 <b>${gap(comparison.ratio)}</b>，即便在共同使用的 ${shared.routes} 条线路上固定箱量权重后仍高出 <b>${gap(shared.fixedWeightRatio)}</b>——主要受非 RBC 稀疏线单车装不满、空余分摊高（全网空余分摊 <b>${moneyNum(d.baseline.unusedCost)} ${moneyUnit()}</b>）驱动，是尾车优化的重点货类。</p>
+  return `<section class="panel bento-spot section" aria-label="货类成本结论">
+    ${panelHead('货类成本结论', `ΔT = ${BASE_DT} 分钟全网直发基准`, tag('结构结论'))}
+    <p class="explain" style="margin:0">非 RBC 拣货单箱成本（<b>${c.non.unitCost.toFixed(4)} 元/箱</b>）比补货高 <b>${gap(comparison.ratio)}</b>；即便在共同使用的 ${shared.routes} 条线路上按同样箱量权重对比，仍高 <b>${gap(shared.fixedWeightRatio)}</b>。主要原因是非 RBC 稀疏线路多、单车装不满（全网空余分摊 <b>${moneyNum(d.baseline.unusedCost)} ${moneyUnit()}</b>），是重点优化货类。</p>
   </section>
   <section class="kpis">
     ${kpi('非 RBC 单箱成本', c.non.unitCost.toFixed(4), '元', `补货 ${c.repl.unitCost.toFixed(4)} 元 / 箱`, 'cost')}
@@ -102,9 +102,9 @@ function capacityContent() {
     .join('');
   const corridor = corridorTo5(d);
   const minBreak = Math.min(...corridor.map(r => r.breakEvenRatio));
-  return `<section class="panel bento-spot section" aria-label="车型与容量核心结论">
-    ${panelHead('车型与容量反事实结论：换大车还是换小车？', '非 RBC 货类条件试验 · 需真实报价与装卸条件确认', tag('容量边界'))}
-    <p class="explain" style="margin:0"><b>扩容 20%（600→720 箱）</b>在 ${BASE_DT}′ 档仅降本 <b>${pct(t.largeSavingsRate, 1, 2)}</b>（省 ${moneyNum(t.largeSavings)} ${moneyUnit()}），因为大量稀疏尾车仍会因到点而未满发车；相反，针对 <b>24/25/15→5</b> 等长期不足三分之一装载的线路改用 <b>300 箱小车</b>，只要小车单价低于原价的 <b>${pct(minBreak, 1, 0)}</b> 即具备经济性。</p>
+  return `<section class="panel bento-spot section" aria-label="车型与容量结论">
+    ${panelHead('车型与容量结论', '非 RBC 货类条件试验（需结合真实报价与装卸条件）', tag('容量边界'))}
+    <p class="explain" style="margin:0">把车容从 600 箱扩大 20% 到 720 箱，在 ${BASE_DT}′ 档仅降本 <b>${pct(t.largeSavingsRate, 1, 2)}</b>（省 ${moneyNum(t.largeSavings)} ${moneyUnit()}），因为稀疏尾车到点依然要发；而对 <b>24/25/15→5</b> 等长期低载线路改用 <b>300 箱小车</b>，只要小车单价低于原价的 <b>${pct(minBreak, 1, 0)}</b> 就能省钱。</p>
   </section>
   <div class="duo even"><section class="panel bento-spot">${panelHead('把车容扩大 20%，会怎样', '非 RBC · 600→720 箱 · 67 号起点保持 600 箱', tag('约束放宽试验', 'amber'))}
       ${smallGrid([['车次', `${fmt(t.baseline.trips)} → ${fmt(t.capacity720.trips)}`], ['货类成本减少', `${moneyNum(t.largeSavings)} ${moneyUnit()}`]])}
@@ -148,9 +148,9 @@ function upstreamContent() {
     .join('');
 
   const conclusionCard = u?.available
-    ? `<section class="exec-lead" aria-label="预测验证核心结论">
-        ${panelHead('预测验证核心结论：上游信号能否改善到货预测？', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`, tag('预测验证结论'))}
-        <p class="explain">在严格时间留出验证中，引入上游完工脉冲后 15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（绝对误差相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>实现收敛，且去除日内共同周期后仍存在真实领先相关性。<b>工程边界：</b>由于上游完工表目前缺少目的园区与货物共同主键，全链路逐单排车接入已规划为二期数据打通后的直接增益项。</p>
+    ? `<section class="exec-lead" aria-label="预测效果结论">
+        ${panelHead('预测效果结论', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`, tag('预测验证'))}
+        <p class="explain">在严格时间留出验证中，加入上游完工量后，15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>误差下降，且去除共同日内周期后仍存在真实领先相关性。说明：上游表目前缺目的园区和货物单号关联字段，二期补齐后即可直接用于逐单排车。</p>
       </section>`
     : '';
 

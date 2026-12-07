@@ -413,11 +413,11 @@ function buildHtml(v13) {
   return `
   <section class="algo-hero">
     <div class="algo-hero-top">
-      <span class="algo-kicker">${icon('cpu', true)}在线智能拼车求解引擎</span>
+      <span class="algo-kicker">${icon('cpu', true)}园区转运优化方法</span>
       <span class="tag">严格零历史 · 9/9 官方校验通过</span>
     </div>
-    <h2 class="algo-hero-title">短临预测、满载保护与全局组合协同的跨园拼车框架</h2>
-    <p class="algo-hero-sub">在严格遵守全部现行业务约束、不使用外部历史的条件下，全月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（累计净省 <b>${moneyPhrase(s.totalSavings)}</b>）。</p>
+    <h2 class="algo-hero-title">结合到货预测、后续价值评估与拼车决策的在线排车方法</h2>
+    <p class="algo-hero-sub">不改变现行时限和车型约束、不使用外部历史，8 月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（累计省 <b>${moneyPhrase(s.totalSavings)}</b>）。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均节约率</small>
@@ -442,23 +442,23 @@ function buildHtml(v13) {
     </div>
   </section>
 
-  <section class="panel bento-spot section" aria-label="痛点与三支柱映射结论">
-    ${panelHead('由浅入深看方案：核心痛点 → 三支柱优化机制 → 禁止红线', '先明确“解决什么问题、什么情况坚决不拼”，再下钻系统架构与单分钟执行', tag('方法总纲'))}
+  <section class="panel bento-spot section" aria-label="方法拆解">
+    ${panelHead('方法拆解：预测、价值评估与拼车决策', '先看清楚三个环节分别解决什么问题，再看求解流程与单分钟示例', tag('方法概览'))}
     <div class="roadmap-steps">
       <div class="roadmap-step">
-        <span class="roadmap-phase">支柱 1 · 因果短临预测</span>
-        <h3>破解“未来货量看不见”</h3>
-        <p>融合本线历史到达节奏与上游完工脉冲，输出剩余等待时间内的到货概率分布（仅使用当前时刻及之前数据，零未来泄露）。</p>
+        <span class="roadmap-phase">01 · 到货预测</span>
+        <h3>预测剩余时间来多少货</h3>
+        <p>结合历史到达规律与上游完工量，估计剩余等待时间内的到货分布，决策时只使用当前及之前的数据。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">支柱 2 · Learning 价值评估</span>
-        <h3>破解“短视拼车害后续发尾车”</h3>
-        <p>在物理即时净省之上叠加多模型集成的长期队列价值修正，评估抽走途经园库存对未来数小时车次的连锁影响。</p>
+        <span class="roadmap-phase">02 · 价值评估</span>
+        <h3>兼顾后续几小时的车次</h3>
+        <p>不只看眼下这一趟省多少钱，同时评估带走途经园区库存后对后续队列的影响，避免眼下省小钱、后面多发尾车。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">支柱 3 · 启发式决策与红线</span>
-        <h3>破解“盲拼反亏与站点冲突”</h3>
-        <p>自然等待可装满的直发车、绕行超时或净省为负的候选<b>一律直发不拼</b>；同分钟多候选共享站点时，求解全局无冲突最优打包。</p>
+        <span class="roadmap-phase">03 · 拼车决策与红线</span>
+        <h3>保护满载车，消除冲突</h3>
+        <p>预计能自然装满的直发车、绕行超时或算下来不省钱的组合<b>一律直发不拼</b>；同一分钟多条路线争抢同一站点时，直接求全局最省的无冲突组合。</p>
       </div>
     </div>
   </section>
@@ -466,8 +466,8 @@ function buildHtml(v13) {
   <!-- 1. Interactive 4-Layer Architecture -->
   <section class="panel bento-spot section" id="algoArchSec">
     ${panelHead(
-      '整体求解架构（点击模块查看说明）',
-      '从双源实时数据接入、短临概率预测、满载门控估值到同分钟无冲突组合的完整闭环',
+      '求解流程（点击模块查看说明）',
+      '从双源实时数据接入、短临概率预测、满载门控估值到同分钟无冲突组合的完整过程',
       tag(`模块 ${ARCH_MODULES[state.activeStage].num}`),
     )}
     <div class="algo-arch-tabs" id="algoArchTabs" role="tablist" aria-label="架构模块">
@@ -482,7 +482,7 @@ function buildHtml(v13) {
   <!-- 2. Interactive 6-Step Single-Minute Decision Walkthrough -->
   <section class="panel bento-spot section" id="algoMicroSim">
     ${panelHead(
-      '单分钟微观决策演示',
+      '单分钟派车过程演示',
       '逐步查看一趟合法拼车从触发、预测、估值到发车的完整过程',
       `<button type="button" class="btn ${state.simPlaying ? 'primary' : ''}" data-algo-play>${state.simPlaying ? '⏸ 暂停' : '▶ 自动演示'}</button>`,
     )}

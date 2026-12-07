@@ -193,41 +193,41 @@ function renderPortal() {
     </header>
 
     <section class="cover-center">
-      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>园区转运优化与数字孪生</div>
+      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>园区转运调度分析与仿真</div>
       <h1 class="cover-h1">
         拼一车，省一程？
-        <span class="shimmer">用数据与运筹重塑园区转运网络</span>
+        <span class="shimmer">基于真实数据的园区转运降本方案</span>
       </h1>
       <p class="cover-sub">
-        围绕 <b>问题诊断 → 优化方案 → 量化验证 → 应用落地</b> 四大核心板块，基于全月 <b>${m.boxesWan} 万箱</b>真实转运记录，提供可仿真、可校验的降本决策支持。
+        基于 8 月 <b>${m.boxesWan} 万箱</b>月台转运明细：固定时限下，优化方法九档平均省 <b>${m.onlineMean}</b>；若按线路调整等待时限，全网平均等待不变，月运费可降 <b>${m.tierRate}（¥${m.tierSaveWan} 万）</b>。
       </p>
       <div class="cover-cta-row">
         <button type="button" class="cover-cta-primary" data-portal="enterApp">
-          ${icon('spark', true)}直接进入工作台 →
+          ${icon('spark', true)}进入工作台 →
         </button>
       </div>
     </section>
 
     <section class="cover-pillars" aria-label="核心指标">
       <article class="cover-pillar">
-        <small>同档在线拼车</small>
+        <small>固定时限 · 优化方法</small>
         <strong class="amber" id="cmChecks">${m.onlineMean}</strong>
         <p id="cmOnline">同档合规九档均省 · 校验 ${m.totalChecks}</p>
       </article>
       <article class="cover-pillar">
-        <small>三档时限分流（单独报告）</small>
+        <small>调整时限 · 按线路分档（单独报告）</small>
         <strong class="emerald" id="cmTierSave">¥${m.tierSaveWan} 万</strong>
         <p id="cmTierRate">三档分流月降本 ${m.tierRate}，平均等待不增</p>
       </article>
       <article class="cover-pillar">
-        <small>全月数据底座</small>
+        <small>全月数据规模</small>
         <strong class="cyan" id="cmBoxes">${m.boxesWan} 万箱</strong>
         <p id="cmNetwork">${m.parks} 园区 · ${m.lanes} 条有向线路</p>
       </article>
       <article class="cover-pillar">
-        <small>上游预测降误</small>
+        <small>上游短临预测</small>
         <strong class="violet" id="cmDrop">↓ ${m.upstreamDrop}%</strong>
-        <p>15 分钟短时到货预测误差降幅</p>
+        <p>15 分钟到货预测误差降幅</p>
       </article>
     </section>
   </div>`;

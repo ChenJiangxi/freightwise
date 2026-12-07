@@ -90,8 +90,8 @@ function paintResults() {
   const conclusionEl = document.querySelector('#winConclusion');
   if (conclusionEl) {
     conclusionEl.innerHTML =
-      panelHead('分档试点核心结论：如何低风险切入降本？', `当前配置：${spec.name} · 与现行统一 ${state.data.meta.baseDt}′ 对比`, tag('放宽时效 · 单独报告')) +
-      `<p class="explain">在不增加全网平均每箱等待的前提下，通过将少数稀疏低载线延至 <b>${Math.max(...spec.levels)}′</b>、高频线提速至 <b>${Math.min(...spec.levels)}′</b>，可实现月运费 <b>${saving >= 0 ? '净省' : '多花'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，前 21 天定档、后 ${dayCount(holdout.test)} 天严格留出仍稳定省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>。由下方洛伦兹曲线可见，极少数稀疏线路贡献了绝大部分省幅，适合优先小范围灰度试点。</p>`;
+      panelHead('按线路调时限结论', `当前方案：${spec.name} · 与全网统一 ${state.data.meta.baseDt}′ 对比`, tag('放宽时效 · 单独报告')) +
+      `<p class="explain">在全网平均每箱等待不变的前提下，把少数稀疏低载线延至 <b>${Math.max(...spec.levels)}′</b>、高频线缩至 <b>${Math.min(...spec.levels)}′</b>，月运费可<b>${saving >= 0 ? '省' : '多花'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，前 21 天定档、后 ${dayCount(holdout.test)} 天样本外仍省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>。由洛伦兹曲线可见，少数稀疏线路贡献了绝大部分省幅，适合先做小范围试点。</p>`;
   }
   document.querySelector('#winKpis').innerHTML = [
     kpi('相对统一 60 分钟的月运费', signedMoneySetting(-saving), moneyUnit(), `${saving >= 0 ? '少花' : '多花'} <b>${pct(Math.abs(saving), base.cost, 2)}</b> · 全部直发`, 'cost'),

@@ -94,7 +94,7 @@ function content(r) {
     ${table(['线路 / 货类', '不足半载车', '不足半载运费', '累计占比', '低装载过半日 / 发车日', '证据'], concentrationRows(r))}</section>
   <div class="duo section"><section class="panel" id="stability">${panelHead('固定线路结构后的四周变化', `${r.stability.start} 至 ${r.stability.end} · ${r.dt} 分钟档`, textButton('计算口径', 'data-diag="standardizeInfo"'))}
       ${table(['发车周', '实际元 / 千箱', '固定结构元 / 千箱'], series.map(w => `<tr><td>${w.fromDate.slice(5)}—${w.toDate.slice(5)}</td><td>${w.actualCostPer1000.toFixed(2)}</td><td>${w.fixedCostPer1000.toFixed(2)}</td></tr>`).join(''), 'compact')}
-      <p class="chartfoot">可比线路×货类 ${r.stability.groups} 组，覆盖首周 ${pct(r.stability.firstWeekCoverage, 1)} 的箱量。<b>结论：</b>货流结构逐周存在漂移，因此优化策略必须支持在线滚动更新与周度重算。</p></section>
+      <p class="chartfoot">可比线路×货类 ${r.stability.groups} 组，覆盖首周 ${pct(r.stability.firstWeekCoverage, 1)} 的箱量。货流结构逐周有变化，策略参数需要按周更新。</p></section>
     <section class="panel">${panelHead('再多等 20 分钟，代价是多少', '完整输入及月底结清 · 与日期筛选独立')}
       ${from && to ? `<div class="tradeoff-main"><b>${from.dt}<em>→</em>${to.dt}<small>分钟上限</small></b><span>同一批货直发少花 <strong>${wan(saving)} 万元</strong></span></div>${smallGrid([['每箱平均多等', (to.waitMean - from.waitMean).toFixed(2) + ' 分钟'], ['95% 箱子的等待门槛', `${from.waitP95} → ${to.waitP95} 分钟`]])}` : ''}
       ${textButton('查看全部九档', 'data-diag="tradeoffTable"')}

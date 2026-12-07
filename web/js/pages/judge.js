@@ -106,8 +106,8 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   <section class="bento-spot judge-banner">
     <div>
       <span class="summary-kicker">${icon('shield', true)}边界与落地路线</span>
-      <h2>明确有效边界与失效红线，给出可落地的三阶段上线方案</h2>
-      <p>优化方法（同档拼车九档均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%）与放宽时效方案（40/60/100′ 分流，月省 ¥${tierSaveWan} 万）严格分口径报告，兼顾现行合规与商业落地。</p>
+      <h2>明确适用条件与成本代价，给出分阶段上线计划</h2>
+      <p>固定时限下，优化方法九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%；若业务允许按线路调整时限（40/60/100′），全网平均等待不变，月运费可降 ${tierRate}%（¥${tierSaveWan} 万，单独报告）。</p>
     </div>
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>
@@ -117,45 +117,45 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   </section>
 
   <!-- 1. Boundaries & Tradeoffs (Shallow: Conclusion First) -->
-  <section class="panel bento-spot section" aria-label="方案有效边界与失效红线">
-    ${panelHead('方案有效边界、失效红线与放宽约束代价', '说清什么时候做最省、什么时候坚决不做，以及放宽约束的真实业务代价', tag('边界与代价'))}
+  <section class="panel bento-spot section" aria-label="适用条件与放宽代价">
+    ${panelHead('适用条件、不拼车红线与放宽代价', '说清什么时候有效、什么时候不拼，以及调整时限后的真实代价', tag('边界与代价'))}
     <div class="roadmap-steps">
       <div class="roadmap-step">
-        <span class="roadmap-phase">有效条件 · 什么时候做</span>
+        <span class="roadmap-phase">什么时候有效</span>
         <h3>中长时限 + 稀疏尾车集中</h3>
-        <p>当等待上限 ΔT ≥ 60′、同向稀疏线尾车多、且绕行加价低于节省的整车运费时，同档拼车与三档分流均能稳定兑现显著降本。</p>
+        <p>当等待上限 ΔT ≥ 60′、同向稀疏线尾车多、且绕行加价低于省下的整车运费时，固定时限拼车与分档调时限都能稳定省钱。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">失效红线 · 什么时候不做</span>
+        <span class="roadmap-phase">什么时候不该拼</span>
         <h3>自然满载干线与负收益绕行</h3>
-        <p>高频干线在等待期内本可自然装满，盲目提前拼车会拆散满载车（反亏 <b>+${(-naive60.savingsRate * 100).toFixed(1)}%</b>）；绕行耗尽余时或净省为负的候选一律保护直发。</p>
+        <p>高频干线在等待期内本可自然装满，提前拼车会拆散满载车（反而多花 <b>+${(-naive60.savingsRate * 100).toFixed(1)}%</b>）；绕行耗尽余时或算下来不省钱的组合一律直发。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">放宽代价 · 业务如何权衡</span>
+        <span class="roadmap-phase">调整时限的收益与代价</span>
         <h3>平均等待不变 vs 尾延迟上升</h3>
-        <p>三档分流（40/60/100′）保持全网均等不变月省 <b>¥${tierSaveWan} 万</b>，但 P95 等待升至 <b>${heuristics.windows.full.heuristic.p95Wait} 分</b>；若全网统一放宽到 80′ 可省 ${moneyPhrase(direct60.cost - direct80.cost)}，代价为平均等待整体上升。</p>
+        <p>按线路分档（40/60/100′）在全网平均等待不变下月省 <b>¥${tierSaveWan} 万</b>，但 P95 等待升至 <b>${heuristics.windows.full.heuristic.p95Wait} 分</b>；全网统一放宽到 80′ 可省 ${moneyPhrase(direct60.cost - direct80.cost)}，代价是每箱平均等待整体增加。</p>
       </div>
     </div>
   </section>
 
   <!-- 2. Rollout Roadmap & Frontline SOP (Medium: Actionable Plan) -->
   <section class="bento-spot panel section">
-    ${panelHead('分期上线路径、运营护栏与调度 SOP 改造', '兼顾短期见效、下游截单安全与现场可操作性', tag('三阶段演进'))}
+    ${panelHead('分阶段上线计划与现场调度调整', '先并行试跑再灰度试点，兼顾降本效果与下游截单安全', tag('三阶段推进'))}
     <div class="roadmap-steps">
       <div class="roadmap-step">
-        <span class="roadmap-phase">Phase 1 · W1–W2</span>
-        <h3>影子并行压测</h3>
-        <p>在现有 WMS/TMS 旁只读挂载调度建议，每日比对推荐发车与人工发车差额，核对高优先级波次与下游截单时点。</p>
+        <span class="roadmap-phase">第一阶段 · W1–W2</span>
+        <h3>只读并行试跑</h3>
+        <p>在现有系统旁只读输出发车建议，每天核对建议车次与人工排车的差异，确认高优先级波次与下游截单时间不受影响。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">Phase 2 · W3–W4</span>
-        <h3>首批灰度试点</h3>
-        <p>优先延长 <b>${topExtend.map(g => `${g.o}→${g.d}`).join('、')}</b> 等稀疏线至 100′，同步提速 <b>${topShorten.map(g => `${g.o}→${g.d}`).join('、')}</b> 等高频线至 40′。</p>
+        <span class="roadmap-phase">第二阶段 · W3–W4</span>
+        <h3>重点线路灰度试点</h3>
+        <p>先将 <b>${topExtend.map(g => `${g.o}→${g.d}`).join('、')}</b> 等稀疏线调至 100′，同步把 <b>${topShorten.map(g => `${g.o}→${g.d}`).join('、')}</b> 等高频线缩短至 40′。</p>
       </div>
       <div class="roadmap-step">
-        <span class="roadmap-phase">Phase 3 · W5+</span>
-        <h3>周度滚动闭环</h3>
-        <p>每 7 天滚动重算线路档位并叠加同档拼车；二期在数仓侧补齐上游目的地主键后接入在线排车。</p>
+        <span class="roadmap-phase">第三阶段 · W5+</span>
+        <h3>按周重算与二期接入</h3>
+        <p>每 7 天根据最新货流重算一次线路档位并叠加拼车；待数仓补齐上游目的地主键后，再将上游信号接入排车。</p>
       </div>
     </div>
 
@@ -163,38 +163,38 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       <div class="guardrail-card">
         <small>月度降本目标</small>
         <strong>¥${tierSaveWan} 万</strong>
-        <p>三档分流 + 同档拼车协同</p>
+        <p>按线路调时限 + 同档拼车</p>
       </div>
       <div class="guardrail-card">
-        <small>平均等待护栏</small>
+        <small>平均等待上限</small>
         <strong>≤ ${baseMeanWait.toFixed(2)} 分</strong>
-        <p>不超过统一 60′ 均值</p>
+        <p>不超过现行 60′ 均值</p>
       </div>
       <div class="guardrail-card">
-        <small>P95 截单兜底</small>
-        <strong>${heuristics.windows.full.heuristic.p95Wait} 分预警</strong>
-        <p>临近截单自动触发直发</p>
+        <small>P95 截单预警</small>
+        <strong>${heuristics.windows.full.heuristic.p95Wait} 分</strong>
+        <p>临近截单自动改直发</p>
       </div>
       <div class="guardrail-card">
-        <small>重算周期</small>
+        <small>参数重算周期</small>
         <strong>每 7 天</strong>
-        <p>应对跨周货流漂移</p>
+        <p>应对货流结构周度变化</p>
       </div>
     </div>
 
     <div style="margin-top:16px">
-      ${table(['运营环节', '现状痛点', '上线后调度方式'], sopRows)}
+      ${table(['运营环节', '现状问题', '上线后调整'], sopRows)}
     </div>
   </section>
 
   <!-- 3. Scoring Attribution & 7 Hard Constraints (Deep: Rigorous Audit) -->
   <section class="bento-spot panel section">
-    ${panelHead('口径归类总表', '现行约束方案与放宽约束方案严格隔离，绝不混算', tag('口径零混算'))}
+    ${panelHead('方案口径说明', '固定时限方案与放宽约束方案严格分开统计，不混算', tag('口径隔离'))}
     ${table(['方案', '8 月实测效果', '归类口径', '核验说明'], attributionRows)}
   </section>
 
   <section class="bento-spot panel section">
-    ${panelHead('7 项核心业务约束核验清单', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
+    ${panelHead('7 项业务约束核验', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
     <div class="constraints-list">
       ${constraints
         .map(

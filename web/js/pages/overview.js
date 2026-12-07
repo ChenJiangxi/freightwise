@@ -117,9 +117,9 @@ export default {
     const top = [...b.lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
     return (
       pageHeader('诊断全网直发成本花在哪里：定位尾车率、不足半载运费与高耗低载园区。', waitSelect('dt', app.dt) + exportButton()) +
-      `<section class="exec-lead" aria-label="核心诊断结论">
-        ${panelHead('核心诊断结论：成本花在哪里？', `ΔT = ${app.dt} 分钟全部直发基准`, tag('诊断结论'))}
-        <p class="explain">全月总运费 <b>${moneyPhrase(t[T.cost])}</b>（共 ${fmt(t[T.trips])} 趟），其中 <b>${pct(t[T.tails], t[T.trips])}</b> 为未满载尾车，<b>不足半载车次运费高达 ${moneyPhrase(t[T.lowCost])}（占全网 ${pct(t[T.lowCost], t[T.cost])}）</b>。浪费高度集中在稀疏线路的早晚及波谷尾车；但高频干线在等待期内本可自然装满，盲目拼车会拆散准满载车反增支，因此必须先保护自然满载、再对真尾车精准拼车或差异化调整等待时限。</p>
+      `<section class="exec-lead" aria-label="诊断结论">
+        ${panelHead('诊断结论', `ΔT = ${app.dt} 分钟全部直发基准`, tag('成本诊断'))}
+        <p class="explain">8 月直发总运费 <b>${moneyPhrase(t[T.cost])}</b>（${fmt(t[T.trips])} 趟），其中 <b>${pct(t[T.tails], t[T.trips])}</b> 为未满载尾车，<b>不足半载车次运费 ${moneyPhrase(t[T.lowCost])}（占全网 ${pct(t[T.lowCost], t[T.cost])}）</b>。浪费集中在稀疏线路的尾车；高频干线本可自然装满，直接拼车反而会拆散满载车多花钱，因此需要先保护满载车，再对真尾车拼车或调整等待时限。</p>
       </section>
       <section class="kpis" aria-label="全网直发指标">
         ${kpi('全网运输成本', moneyNum(t[T.cost]), moneyUnit(), '共发出 <b>' + fmt(t[T.trips]) + '</b> 趟车', 'cost')}

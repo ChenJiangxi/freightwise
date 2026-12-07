@@ -294,11 +294,11 @@ function buildCockpitHtml(bundle) {
 
   const optionsRows = [
     ...(v13 && v13Cur60
-      ? [['优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档均省 ${rate(v13.summary.meanSavingsRate, 2)} · 官方校验通过`, tag('同档优化主解'), 'simulations']]
+      ? [['固定时限 · 优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档平均省 ${rate(v13.summary.meanSavingsRate, 2)} · 校验通过`, tag('现行约束'), 'simulations']]
       : []),
-    [`三档时限分流（${levels.join('/')}′）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows'],
-    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '当前直发规则下统一放宽', tag('统一放宽', 'amber'), 'overview'],
-    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '提前拆散准满载车', tag('反例警示', 'gray'), 'replay'],
+    [`调整时限 · ${levels.join('/')}′ 分档`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows'],
+    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '现行直发规则统一延后 20 分钟', tag('统一放宽', 'amber'), 'overview'],
+    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'replay'],
   ]
     .map(([name, money, share, wait, check, scope, hash]) => `<tr><td><a href="#${hash}">${name}</a></td><td>${money}</td><td>${share}</td><td>${wait}</td><td>${check}</td><td>${scope}</td></tr>`)
     .join('');
@@ -325,15 +325,15 @@ function buildCockpitHtml(bundle) {
         <div class="hero-top-row">
           <span class="summary-kicker">核心结论</span>
         </div>
-        <h2>三档分流降本 7.21%，优化方法（同档拼车）九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%。</h2>
+        <h2>固定时限下九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%；按线路调整时限，月运费可降 ${rate((direct.cost - tiered.cost) / direct.cost)}（¥${wan(direct.cost - tiered.cost)} 万）。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
-            <div class="hkpi-head"><span>优化方法（同档拼车）</span><span class="tag">现行约束</span></div>
+            <div class="hkpi-head"><span>固定时限 · 优化方法</span><span class="tag">现行约束</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(2)}" data-decimals="2" data-prefix="+">+${(audit.primaryMeanRate * 100).toFixed(2)}</span>%<em>九档均省</em></strong>
             <p>${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万 · 60′ 省 ${rate(v13Cur60.savingsRate, 2)}` : `官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过`}</p>
           </div>
           <div class="hkpi primary">
-            <div class="hkpi-head"><span>三档时限分流（${levels.join('/')}′）</span><span class="tag amber">单独报告</span></div>
+            <div class="hkpi-head"><span>调整时限 · ${levels.join('/')}′ 分档</span><span class="tag amber">单独报告</span></div>
             <strong class="hkpi-num">¥<span data-count="${kpiVal(direct.cost - tiered.cost)}" data-decimals="${kpiDec}">${moneyNum(direct.cost - tiered.cost)}</span><em>${kpiUnit}/月</em></strong>
             <p>降本 ${rate((direct.cost - tiered.cost) / direct.cost)}，全网平均等待不变</p>
           </div>
@@ -378,7 +378,7 @@ function buildCockpitHtml(bundle) {
   <section class="section" aria-label="核心数据发现">
     <div class="q7-strip-head">
       <div>
-        <h3>5 条核心数据发现</h3>
+        <h3>5 条数据发现</h3>
       </div>
       <a class="textbtn" href="#overview">全部诊断 ${icon('next', true)}</a>
     </div>
@@ -420,11 +420,11 @@ function buildCockpitHtml(bundle) {
   <div class="summary-viz-grid section">
     <section class="bento-spot panel">
       ${panelHead(
-        '月度运费变化瀑布图',
-        '对比三档降本拆解与盲拼警示路径',
+        '月度运费拆解',
+        '对比逐项降本贡献与盲拼增支',
         `<div class="segment" role="tablist" aria-label="瀑布图切换">
-          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">三档降本</button>
-          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">盲拼警示</button>
+          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">降本拆解</button>
+          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">盲拼反例</button>
         </div>`,
       )}
       <div id="waterfallHost">${renderCostWaterfallChart(wfModel, state.waterfallMode)}</div>
@@ -432,7 +432,7 @@ function buildCockpitHtml(bundle) {
 
     <section class="bento-spot panel">
       ${panelHead(
-        '时效 × 成本帕累托前沿',
+        '时效与成本对比',
         '点击圆点切换 ΔT 档位',
         `<div class="pareto-ctrl-group">
           <button type="button" class="pareto-play-btn ${state.paretoPlaying ? 'playing' : ''}" data-pareto-play>${state.paretoPlaying ? '⏸ 暂停' : '▶ 推演'}</button>
@@ -448,7 +448,7 @@ function buildCockpitHtml(bundle) {
   <section class="bento-spot audit-tab-panel section">
     <div class="audit-tabs-head">
       <div>
-        <h2>方案明细与试点清单</h2>
+        <h2>方案对比与试点清单</h2>
       </div>
       <div class="segment" role="tablist" aria-label="明细切换">
         <button type="button" class="${state.auditTab === 'compare' ? 'on' : ''}" data-audit-tab="compare">方案对比</button>
@@ -493,7 +493,7 @@ function buildCockpitHtml(bundle) {
 
   <!-- Layer 5: Interactive 3-Tier ROI Sandbox + Live Sankey (Deep: Interactive Exploration) -->
   <section class="bento-spot bento-sandbox section">
-    ${panelHead('三档时限交互沙盘', `拖动等待预算滑块，实时查看 ${wan(app.source.boxes)} 万箱的分档流向与降本变化`, link('windows', '完整沙盘'))}
+    ${panelHead('按线路调时限沙盘', `拖动等待预算滑块，实时查看 ${wan(app.source.boxes)} 万箱的流向与费用变化`, link('windows', '完整沙盘'))}
     <div class="sandbox-grid">
       <div class="sb-left-stack">
         <div class="sb-control-box">
@@ -523,7 +523,7 @@ function buildCockpitHtml(bundle) {
 export default {
   id: 'summary',
   render: () =>
-    pageHeader('核心降本结论、交互式时限沙盘与全月数据概览。') +
+    pageHeader('固定时限优化结果、按线路调时限测算与 8 月全月核心发现。') +
     `<div id="summaryBody">${loading('正在加载全月数据…')}</div>`,
   mount: load,
   unmount: () => {
