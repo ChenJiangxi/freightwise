@@ -179,7 +179,7 @@ export function renderChrome(id) {
 
 export function pageHeader(desc, controls = '', meta = sourceMeta()) {
   const page = pageInfo(currentId());
-  return `<header class="page-head"><div><p class="page-eyebrow">${page.group}</p><h1>${page.label}</h1>${desc ? `<p class="page-desc">${desc}</p>` : ''}</div>${controls ? `<div class="actions">${controls}</div>` : ''}</header><div class="page-meta" id="pageMeta">${meta}</div>`;
+  return `<header class="page-head"><div><p class="page-eyebrow">${page.group}</p><h1>${page.label}</h1>${desc ? `<p class="page-desc">${desc}</p>` : ''}</div>${controls ? `<div class="actions">${controls}</div>` : ''}</header><div class="page-meta" id="pageMeta" hidden>${meta}</div>`;
 }
 
 function timeDetails() {

@@ -59,9 +59,6 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   const direct60 = sim.runs.find(r => r.policy === 'baseline' && r.dt === 60);
   const direct80 = sim.runs.find(r => r.policy === 'baseline' && r.dt === 80);
   const online60 = sim.runs.find(r => r.policy === 'adaptive' && r.dt === 60);
-  const v13Cur60 = v13?.runs?.find(r => r.dt === 60) || null;
-  const guarded60 = sim.runs.find(r => r.policy === 'guarded' && r.dt === 60);
-  const buffered60 = sim.runs.find(r => r.policy === 'buffered' && r.dt === 60);
   const naive60 = sim.runs.find(r => r.policy === 'current' && r.dt === 60);
 
   const audit = summarizeAudit({ sim, heuristics, bounds, structure, v13 });
@@ -74,12 +71,8 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   const tiered = forWait(windows, levels, baseMeanWait);
   const tierSaveWan = ((direct60.cost - tiered.cost) / 10000).toFixed(2);
   const tierRate = (((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2);
-  const holdout = heuristics.windows.holdout;
-  const holdoutRate = (holdout.savingsRate * 100).toFixed(2);
   const upstream = structure.upstream;
   const upDrop = ((1 - upstream.aggregate.upstreamWmape / upstream.aggregate.baselineWmape) * 100).toFixed(0);
-  const forecastValueWan = ((buffered60.cost - guarded60.cost) / 10000).toFixed(2);
-  const tailRate60 = ((direct60.tails / direct60.trips) * 100).toFixed(1);
 
   const changes = groupChanges(windows, tiered.assignment);
   const topExtend = changes.filter(g => g.dt > 60).sort((a, b) => a.costChange - b.costChange).slice(0, 3);
@@ -95,17 +88,6 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     ['7 · 箱数守恒', `全月 ${wan(app.source.boxes)} 万箱 100% 分配完毕，${totalPassed}/${totalFiles} 份逐车校验通过。`],
   ];
 
-  const attributionRows = [
-    ...(v13 && v13Cur60
-      ? [['优化方法（同档拼车）', `九档均省 ${signedRate(v13.summary.meanSavingsRate, 2)}（60′ 省 ${moneyPhrase(v13Cur60.savings)}）`, tag('现行约束主解'), '严守全部 7 项硬约束，9/9 逐车与截断通过']]
-      : []),
-    [`三档时限分流（${levels.join('/')}′）`, `月省 ¥${tierSaveWan} 万（${tierRate}%）· 留出省 ${holdoutRate}%`, tag('放宽时效 · 单独报告', 'amber'), `调整部分线路时效（P95 升至 ${heuristics.windows.full.heuristic.p95Wait} 分），不与同档混算`],
-    ['车型与容量反事实', '量化 720 箱扩容与 300 箱小车临界报价', tag('放宽车型 · 单独报告', 'amber'), '用于评估调整车型后的额外降本空间'],
-    ['上游完工量预测', `15 分钟预测误差下降 ${upDrop}%`, tag('二期接入', 'gray'), '待数仓补齐目的园区关联后接入排车'],
-  ]
-    .map(([scheme, result, bucket, note]) => `<tr><td><b>${scheme}</b></td><td>${result}</td><td>${bucket}</td><td>${note}</td></tr>`)
-    .join('');
-
   const sopRows = [
     ['发车时限配置', '158 条线路统一 60 分钟，稀疏线频发尾车', '高频线提速至 40′，稀疏低载线延至 100′'],
     ['跨园拼车风控', `凭直觉盲拼导致月反亏 +${audit.naiveLossPct}%`, '满载直发自动保护，仅净省为正才触发拼车'],
@@ -119,7 +101,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   <!-- Top Banner -->
   <section class="bento-spot judge-banner">
     <div>
-      <span class="summary-kicker">${icon('shield', true)}边界与落地路线</span>
+      <span class="summary-kicker">${icon('shield', true)}落地与展望</span>
       <h2>明确适用条件与成本代价，给出分阶段上线计划</h2>
       <p>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万，单独报告）。</p>
     </div>
@@ -201,10 +183,14 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     </div>
   </section>
 
-  <!-- 3. Scoring Attribution & 7 Hard Constraints (Deep: Rigorous Audit) -->
+  <!-- Future extensions are hypotheses, not validated savings. -->
   <section class="bento-spot panel section">
-    ${panelHead('方案口径说明', '固定时限方案与放宽约束方案严格分开统计，不混算', tag('口径隔离'))}
-    ${table(['方案', '8 月实测效果', '归类口径', '核验说明'], attributionRows)}
+    ${panelHead('后续可探索方向', '从车型、路线和数据三个角度，进一步拓展运输优化的决策范围', tag('未来展望'))}
+    <div class="roadmap-steps">
+      <div class="roadmap-step"><span class="roadmap-phase">方向 01 · 车型</span><h3>联合选择车型与发车方案</h3><p>结合不同车型的容量、运价和可用数量，研究小批量货流使用小车或高峰线路使用大车的条件，并核对装卸、场地与实际报价。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 02 · 路线</span><h3>扩展多站路线与车辆协同</h3><p>现有方法已支持部分多站候选；后续可探索更广的候选路线、车辆与站点资源协同，并权衡绕行、求解速度和到货不确定性。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 03 · 数据</span><h3>接入上游信息与动态时效</h3><p>完善上游完工与目的园区的关联，评估更早的到货信号；结合不同货类的截单要求，研究等待时限与拼车的联合决策。</p></div>
+    </div>
   </section>
 
   <section class="bento-spot panel section">
