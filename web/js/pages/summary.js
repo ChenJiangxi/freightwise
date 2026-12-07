@@ -493,7 +493,7 @@ function buildCockpitHtml(bundle) {
 
   <!-- Layer 5: Interactive 3-Tier ROI Sandbox + Live Sankey (Deep: Interactive Exploration) -->
   <section class="bento-spot bento-sandbox section">
-    ${panelHead('按线路调时限沙盘', `拖动等待预算滑块，实时查看 ${wan(app.source.boxes)} 万箱的流向与费用变化`, link('windows', '完整沙盘'))}
+    ${panelHead('按线路调整等待时限', `调整平均等待上限，查看 ${wan(app.source.boxes)} 万箱对应的时限分配与直发运费变化`, link('windows', '查看线路时限测算'))}
     <div class="sandbox-grid">
       <div class="sb-left-stack">
         <div class="sb-control-box">

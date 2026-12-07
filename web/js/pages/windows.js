@@ -81,9 +81,9 @@ function skeleton(low, high) {
   const base = uniform(state.data, state.data.meta.baseDt);
   const sets = Object.entries(state.data.policies).map(([key, p]) => [key, p.name]);
   const picker = `<label class="sel">${icon('filter', true)}<span class="sr">分档方式</span><select id="winSet" aria-label="分档方式">${options(sets, state.set)}</select></label>`;
-  const slider = `<label class="win-target"><span>平均等待预算</span><input type="range" id="winTarget" min="${Math.ceil(low*10)/10}" max="${Math.floor(high*10)/10}" step="0.1" value="${state.target.toFixed(1)}"><output id="winTargetValue">${minutes(state.target)} 分钟</output>${textButton('回到 60′ 预算', 'data-win="resetTarget"')}</label>`;
+  const slider = `<label class="win-target"><span>全网平均每箱等待上限</span><input type="range" id="winTarget" min="${Math.ceil(low*10)/10}" max="${Math.floor(high*10)/10}" step="0.1" value="${state.target.toFixed(1)}"><output id="winTargetValue">${minutes(state.target)} 分钟</output>${textButton('恢复统一 60 分钟的平均等待', 'data-win="resetTarget"')}</label>`;
   return `<section class="exec-lead" id="winConclusion" aria-label="分档试点核心结论"></section>
-  <div class="win-sticky-bar" role="region" aria-label="分档沙盘实时控制栏">
+  <div class="win-sticky-bar" role="region" aria-label="按线路调整时限的测算控制栏">
     ${picker}
     ${slider}
     <div class="win-sticky-right">
@@ -125,7 +125,7 @@ function paintResults() {
   if (conclusionEl) {
     conclusionEl.innerHTML =
       panelHead('按线路调时限结论', `当前方案：${spec.name} · 与全网统一 ${state.data.meta.baseDt}′ 对比`, tag('放宽时效 · 单独报告')) +
-      `<p class="explain">在全网平均每箱等待不变的前提下，把少数稀疏低载线延至 <b>${Math.max(...spec.levels)}′</b>、高频线缩至 <b>${Math.min(...spec.levels)}′</b>，月运费可<b>${saving >= 0 ? '省' : '多花'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，前 21 天定档、后 ${dayCount(holdout.test)} 天样本外仍省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>。由洛伦兹曲线可见，少数稀疏线路贡献了绝大部分省幅，适合先做小范围试点。</p>`;
+      `<p class="explain">${matched ? '以统一时限方案的平均等待为上限' : `当前选择的平均每箱等待上限为 ${minutes(state.target)} 分钟`}，在 <b>${spec.levels.join(' / ')} 分钟</b>中为不同线路选择等待时限，测算月运费<b>${saving >= 0 ? '减少' : '增加'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，实际平均等待 <b>${minutes(result.meanWait)} 分钟</b>（统一 ${state.data.meta.baseDt} 分钟基准为 ${minutes(base.meanWait)} 分钟）。部分线路的等待上限可能延长；此测算仅含直发，与拼车收益分开统计。前 21 天定档、后 ${dayCount(holdout.test)} 天的冻结留出结果为省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>，不随滑块变化。</p>`;
   }
   const livePill = document.querySelector('#winLivePill');
   if (livePill) {
@@ -143,7 +143,7 @@ function paintResults() {
     panelHead('主要受益与提速线路 TOP8（随上方滑块实时重算）', '左栏按月净省金额降序（稀疏线延长攒车），右栏按释放等待总量降序（高频线缩短提速），彼此独立排序', tag('实时联动')) +
     renderWindowButterflyChart(changes, state.data.meta.baseDt);
   document.querySelector('#winLorenz').innerHTML =
-    panelHead('帕累托降本集中度曲线（洛伦兹曲线）', '揭示“少量稀疏低载箱量驱动绝大部分省钱收益”的灰度试点规律', tag('灰度优先切入')) +
+    panelHead('节省运费集中在哪些线路', '按线路查看节省金额的累计分布，辅助确定优先试点范围', tag('线路贡献')) +
     renderLorenzConcentrationChart(changes, state.data.meta.baseDt);
   document.querySelector('#winLevels').innerHTML = levelsPanel(changes, boxes);
   document.querySelector('#winCheck').innerHTML = checkPanel(matched);
@@ -302,7 +302,7 @@ on('click', '[data-win]', element => {
 export default {
   id: 'windows',
   render: () =>
-    pageHeader('在平均等待预算内，用换档搜索重新分配各条线路的等待时长，验证费用和时效的变化。', tag('调整时效的测算', 'amber')) +
+    pageHeader('比较统一等待时限与按线路设置不同等待时限：调整平均等待上限，查看运费变化及受影响线路。此测算仅含直发，部分线路可能延长等待。', tag('调整时效 · 单独测算', 'amber')) +
     `<div id="windowsBody">${loading('正在读取逐线路的九档直发结果…')}</div>`,
   mount: load,
 };

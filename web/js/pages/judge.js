@@ -211,7 +211,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
 export default {
   id: 'judge',
   render: () =>
-    pageHeader('方案有效边界、核心约束护栏、三阶段试点上线路径与运营 SOP。') +
+    pageHeader('了解方案适用条件、不能拼车的情况，以及从试跑到正式应用的实施步骤。') +
     `<div id="judgeBody">${loading('正在加载边界与落地数据…')}</div>`,
   mount: load,
 };

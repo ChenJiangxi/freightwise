@@ -10,6 +10,14 @@
   overflow: hidden;
 }
 
+.simulation-stage > .page-takeaway {
+  flex-shrink: 0;
+  margin: 8px 26px;
+  padding: 7px 14px;
+}
+.simulation-stage > .page-takeaway .phead h2 { font-size: 15px; }
+.simulation-stage > .page-takeaway .explain { margin-top: 3px; font-size: 12px; }
+
 .simulation-stage:fullscreen {
   width: 100vw;
   height: 100dvh;
