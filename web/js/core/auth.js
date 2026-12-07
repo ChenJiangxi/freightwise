@@ -112,7 +112,7 @@ export async function initPortal(onUnlocked) {
     }
     if (v13.status === 'fulfilled' && v13.value?.summary) {
       const vs = v13.value.summary;
-      portalState.metrics.onlineMean = `+${(vs.meanSavingsRate * 100).toFixed(2)}%`;
+      portalState.metrics.onlineMean = `${(vs.meanSavingsRate * 100).toFixed(2)}%`;
       portalState.metrics.onlineSaveWan = wan(vs.totalSavings);
     }
     if (st.status === 'fulfilled' && st.value.upstream?.aggregate) {
@@ -157,13 +157,13 @@ function updateCoverMetrics() {
     const el = document.querySelector(id);
     if (el) el.textContent = text;
   };
-  set('#cmTierSave', `¥${m.tierSaveWan} 万`);
-  set('#cmTierRate', `三档分流月降本 ${m.tierRate}，平均等待不增`);
   set('#cmBoxes', `${m.boxesWan} 万箱`);
-  set('#cmNetwork', `${m.parks} 园区 · ${m.lanes} 条有向线路`);
-  set('#cmDrop', `↓ ${m.upstreamDrop}%`);
-  set('#cmChecks', m.onlineMean);
-  set('#cmOnline', `同档合规九档均省 · 校验 ${m.totalChecks}`);
+  set('#cmNetwork', `覆盖 ${m.parks} 个园区 · ${m.lanes} 条有向线路`);
+  set('#cmDrop', `误差 ↓ ${m.upstreamDrop}%`);
+  set('#cmChecks', `省 ${m.onlineMean}`);
+  set('#cmOnline', `九档平均节约 · 累计省 ¥${m.onlineSaveWan} 万`);
+  set('#cmTierSave', `省 ${m.tierRate}`);
+  set('#cmTierRate', `平均等待不变 · 月省 ¥${m.tierSaveWan} 万`);
 }
 
 function renderPortal() {
@@ -198,9 +198,6 @@ function renderPortal() {
         拼一车，省一程？
         <span class="shimmer">基于真实数据的园区转运降本方案</span>
       </h1>
-      <p class="cover-sub">
-        基于 8 月 <b>${m.boxesWan} 万箱</b>月台转运明细：<br>固定时限下，九档平均省 <b>${m.onlineMean}（累计省 ¥${m.onlineSaveWan} 万）</b>；<br>调整时限后，按线路分档省 <b>${m.tierRate}（月省 ¥${m.tierSaveWan} 万）</b>。
-      </p>
       <div class="cover-cta-row">
         <button type="button" class="cover-cta-primary" data-portal="enterApp">
           ${icon('spark', true)}进入工作台 →
@@ -210,24 +207,24 @@ function renderPortal() {
 
     <section class="cover-pillars" aria-label="核心指标">
       <article class="cover-pillar">
-        <small>固定时限 · 优化方法</small>
-        <strong class="amber" id="cmChecks">${m.onlineMean}</strong>
-        <p id="cmOnline">同档合规九档均省 · 校验 ${m.totalChecks}</p>
-      </article>
-      <article class="cover-pillar">
-        <small>调整时限 · 按线路分档（单独报告）</small>
-        <strong class="emerald" id="cmTierSave">¥${m.tierSaveWan} 万</strong>
-        <p id="cmTierRate">三档分流月降本 ${m.tierRate}，平均等待不增</p>
-      </article>
-      <article class="cover-pillar">
-        <small>全月数据规模</small>
+        <small>数据规模</small>
         <strong class="cyan" id="cmBoxes">${m.boxesWan} 万箱</strong>
-        <p id="cmNetwork">${m.parks} 园区 · ${m.lanes} 条有向线路</p>
+        <p id="cmNetwork">覆盖 ${m.parks} 个园区 · ${m.lanes} 条有向线路</p>
       </article>
       <article class="cover-pillar">
-        <small>上游短临预测</small>
-        <strong class="violet" id="cmDrop">↓ ${m.upstreamDrop}%</strong>
-        <p>15 分钟到货预测误差降幅</p>
+        <small>预测效果</small>
+        <strong class="violet" id="cmDrop">误差 ↓ ${m.upstreamDrop}%</strong>
+        <p>引入上游完工信号 · 15 分钟到货预测</p>
+      </article>
+      <article class="cover-pillar">
+        <small>固定时限 · 优化方法</small>
+        <strong class="amber" id="cmChecks">省 ${m.onlineMean}</strong>
+        <p id="cmOnline">九档平均节约 · 累计省 ¥${m.onlineSaveWan} 万</p>
+      </article>
+      <article class="cover-pillar">
+        <small>调整时限 · 按线路分档</small>
+        <strong class="emerald" id="cmTierSave">省 ${m.tierRate}</strong>
+        <p id="cmTierRate">平均等待不变 · 月省 ¥${m.tierSaveWan} 万</p>
       </article>
     </section>
   </div>`;
