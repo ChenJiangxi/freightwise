@@ -187,7 +187,7 @@ function renderPortal() {
         </div>
       </div>
       <div class="cover-nav-right">
-        <button type="button" class="cover-cta-ghost" style="padding:7px 12px;font-size:12px" data-portal="toggleDayNight">${isLight ? '深色模式' : '浅色模式'}</button>
+        <button type="button" class="cover-icon-btn" data-portal="toggleDayNight" title="${isLight ? '切换为深色模式' : '切换为浅色模式'}" aria-label="${isLight ? '切换为深色模式' : '切换为浅色模式'}">${icon(isLight ? 'moon' : 'sun')}</button>
         <button type="button" class="cover-nav-btn" data-portal="enterApp">进入工作台 →</button>
       </div>
     </header>
