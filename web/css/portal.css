@@ -700,11 +700,9 @@ body.portal-active #shell {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 11px 16px;
-  margin-bottom: 16px;
-  border-radius: 13px;
-  background: linear-gradient(90deg, rgba(16, 229, 178, 0.12), rgba(0, 216, 255, 0.08));
-  border: 1px solid rgba(16, 229, 178, 0.32);
+  padding: 0 0 14px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .judge-guide-title {

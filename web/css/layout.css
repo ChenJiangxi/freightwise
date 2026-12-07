@@ -15,7 +15,7 @@
   width: 100%;
   max-width: 1580px;
   margin: 0 auto;
-  padding: 22px 30px 44px;
+  padding: 26px 34px 56px;
   flex: 1;
 }
 
@@ -664,11 +664,9 @@
   justify-content: space-between;
   gap: 8px 18px;
   flex-wrap: wrap;
-  margin: 14px 0 20px;
-  padding: 8px 14px;
-  border-radius: var(--radius);
-  background: var(--surface-glass);
-  border: 1px solid var(--line);
+  margin: 10px 0 22px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: 12px;
 }

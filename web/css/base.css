@@ -242,23 +242,44 @@ input:focus-visible,
   animation: fwSpin 0.8s linear infinite;
 }
 
-/* Custom sleek scrollbars */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+/* Preserve native auto-hiding overlay scrollbars on the page root;
+   apply subtle thin scrollbars only to internal scrollable panels. */
+.cp-body,
+.set-body,
+.tablewrap,
+.cmd-list {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 26%, transparent) transparent;
 }
 
-::-webkit-scrollbar-track {
+.cp-body::-webkit-scrollbar,
+.set-body::-webkit-scrollbar,
+.tablewrap::-webkit-scrollbar,
+.cmd-list::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.cp-body::-webkit-scrollbar-track,
+.set-body::-webkit-scrollbar-track,
+.tablewrap::-webkit-scrollbar-track,
+.cmd-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(107, 129, 132, 0.28);
+.cp-body::-webkit-scrollbar-thumb,
+.set-body::-webkit-scrollbar-thumb,
+.tablewrap::-webkit-scrollbar-thumb,
+.cmd-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 26%, transparent);
   border-radius: 999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 158, 0.45);
+.cp-body::-webkit-scrollbar-thumb:hover,
+.set-body::-webkit-scrollbar-thumb:hover,
+.tablewrap::-webkit-scrollbar-thumb:hover,
+.cmd-list::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--teal) 45%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

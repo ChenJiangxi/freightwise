@@ -3,7 +3,12 @@
 .charts {
   display: grid;
   grid-template-columns: minmax(0, 1.53fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 20px;
+}
+
+.section + .charts,
+.panel + .charts {
+  margin-top: 22px;
 }
 
 .chart-axis {

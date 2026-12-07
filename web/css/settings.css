@@ -27,13 +27,19 @@ body.settings-open .settings-backdrop {
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--line);
-  box-shadow: -18px 0 54px rgba(0, 0, 0, 0.34);
-  transform: translateX(102%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: none;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
 }
 
 body.settings-open .settings-drawer {
   transform: translateX(0);
+  box-shadow: -18px 0 54px rgba(0, 0, 0, 0.34);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
 .set-head {

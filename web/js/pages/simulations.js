@@ -94,9 +94,9 @@ function content() {
     .join('');
 
   return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过 · 截断 0 差异`, 'data-sim="validation"')}</div>
-  <section class="panel bento-spot section" aria-label="量化验证核心结论">
+  <section class="exec-lead" aria-label="量化验证核心结论">
     ${panelHead('量化验证核心结论：省多少、可信度如何？', '从全档位净省、硬约束核验、因果零泄露、样本外稳定性四维验证', tag('验证结论'))}
-    <p class="explain" style="margin:0">优化方法在 <b>ΔT = 20–180 分钟全部 9 个档位实现正向降本</b>（九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>，累计净省 <b>${state.v13 ? wan(state.v13.summary.totalSavings) : '—'} 万元</b>）；全部输出通过官方逐车约束检查（<b>${audit.totalPassed}/${audit.totalFiles} 通过</b>）与 <b>截断重跑 0 差异</b>审计；后 10 天样本外留出及四周独立切分均保持稳定正收益。</p>
+    <p class="explain">优化方法在 <b>ΔT = 20–180 分钟全部 9 个档位实现正向降本</b>（九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>，累计净省 <b>${state.v13 ? wan(state.v13.summary.totalSavings) : '—'} 万元</b>）；全部输出通过官方逐车约束检查（<b>${audit.totalPassed}/${audit.totalFiles} 通过</b>）与 <b>截断重跑 0 差异</b>审计；后 10 天样本外留出及四周独立切分均保持稳定正收益。</p>
   </section>
   <section class="kpis">
     ${kpi('当前档净节省', signedMoneySetting(optCur.savings), moneyUnit(), `相对当前业务节约 <b>${signedRate(optCur.savingsRate, 2)}</b> · 满载 ${(optCur.avgLoad * 100).toFixed(1)}%`, 'cost')}

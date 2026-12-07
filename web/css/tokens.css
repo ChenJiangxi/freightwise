@@ -14,8 +14,8 @@
   --ink-strong: #091727;
   --muted: #50667f;
   --faint: #7489a3;
-  --line: #d6e2ef;
-  --line-soft: #e7eff8;
+  --line: rgba(15, 36, 62, 0.09);
+  --line-soft: rgba(15, 36, 62, 0.06);
   --bg: #f4f8fd;
   --bg-aurora:
     radial-gradient(ellipse 82% 52% at 10% -8%, rgba(14, 165, 233, 0.13), transparent 58%),
@@ -78,8 +78,8 @@
   --radius: 10px;
   --radius-lg: 16px;
   --radius-xl: 22px;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.045), 0 8px 24px rgba(15, 36, 62, 0.055);
-  --shadow-hover: 0 6px 18px rgba(2, 132, 199, 0.1), 0 16px 34px rgba(15, 36, 62, 0.08);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -8px rgba(15, 36, 62, 0.06);
+  --shadow-hover: 0 4px 16px rgba(2, 132, 199, 0.08), 0 14px 30px -10px rgba(15, 36, 62, 0.08);
   --shadow-glow: 0 0 0 1px rgba(2, 132, 199, 0.25), 0 12px 30px rgba(2, 132, 199, 0.12);
 
   --font-serif: 'Source Serif 4', 'Noto Serif SC', 'Source Han Serif SC', 'Source Han Serif CN', 'Songti SC', 'STSong', Georgia, serif;
@@ -100,8 +100,8 @@
   --ink-strong: #f8fbff;
   --muted: #8b9eb7;
   --faint: #647894;
-  --line: rgba(148, 179, 214, 0.14);
-  --line-soft: rgba(148, 179, 214, 0.085);
+  --line: rgba(148, 179, 214, 0.11);
+  --line-soft: rgba(148, 179, 214, 0.07);
   --bg: #050811;
   --bg-aurora:
     radial-gradient(ellipse 75% 48% at 14% -6%, rgba(0, 216, 255, 0.14), transparent 58%),
