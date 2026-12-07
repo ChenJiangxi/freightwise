@@ -693,17 +693,14 @@
   }
 }
 .method-hero {
-  padding: clamp(24px, 4vw, 48px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
+  padding: 24px 26px 22px;
 }
 .method-eyebrow { display: flex; justify-content: space-between; gap: 16px; color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
 .method-eyebrow span { color: var(--muted); font-family: var(--font-num); }
-.method-label { margin: 36px 0 8px; color: var(--cyan); font-weight: 700; }
-.method-hero h2 { margin: 0; color: var(--ink-strong); font-family: var(--font-serif); font-size: clamp(26px, 3.3vw, 42px); line-height: 1.25; }
-.method-intro { max-width: 760px; margin: 18px 0 0; color: var(--ink); font-size: 16px; line-height: 1.9; }
-.method-question { display: grid; gap: 9px; margin-top: 32px; padding: 20px 24px; border-left: 3px solid var(--cyan); background: var(--surface-soft); }
+.method-label { margin: 22px 0 8px; color: var(--teal); font-weight: 700; }
+.method-hero h2 { margin: 0; color: var(--ink-strong); font-family: var(--font-serif); font-size: clamp(23px, 2.5vw, 31px); line-height: 1.3; }
+.method-intro { max-width: 920px; margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.72; }
+.method-question { display: grid; gap: 7px; margin-top: 20px; padding: 14px 18px; border-left: 3px solid var(--teal); background: var(--surface-soft); }
 .method-question small, .method-note small { color: var(--muted); font-size: 12px; }
 .method-question strong { color: var(--ink-strong); line-height: 1.7; }
 .method-process { padding: clamp(22px, 3vw, 36px); }
@@ -716,6 +713,9 @@
 .method-stage span { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
 .method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); font-size: 17px; }
 .method-stage p, .method-note p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.85; }
+.method-formula { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink-strong); font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.8; text-align: center; overflow-wrap: anywhere; }
+.method-explanation { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.85; }
+.method-evidence { border-top: 0; padding-top: 4px; }
 .method-note { display: flex; align-items: end; justify-content: space-between; gap: 28px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .method-note > div { max-width: 800px; }
 .method-note h3 { margin: 8px 0; color: var(--ink-strong); font-size: 18px; }

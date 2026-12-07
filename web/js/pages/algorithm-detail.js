@@ -1,4 +1,30 @@
 import { pageHeader } from '../core/shell.js';
+import { loadV13 } from '../core/api.js';
+import { panelHead, tag } from '../core/ui.js';
+
+const technical = {
+  'algorithm-forecast': {
+    title: '预测对象与误差口径', subtitle: '预测结果服务于具体候选方案的等待与到站时点',
+    formula: 'Q̂(t, h) = E[未来 h 分钟到货量 | 时刻 t 可见信息]',
+    explanation: 't 为当前决策时刻，h 为预测时长。模型还提供波动等信息；实际估值会结合不同预测时长和库存状态。这里的公式表达预测目标，不代表完整的模型计算式。',
+    evidenceTitle: '60 分钟档 · 预测查询误差',
+    evidenceNote: '来自 V13 全月运行快照的预测查询 WMAPE；仅针对策略实际发起并记录的预测查询，不代表所有线路或所有时间窗的预测误差。',
+  },
+  'algorithm-value': {
+    title: '从反事实回放到价值修正', subtitle: '同一状态下比较执行与跳过候选动作的后续成本',
+    formula: '动作收益 = 跳过动作的后续成本 − 执行动作的后续成本',
+    explanation: '两条回放轨迹若在截止前汇合，以累计成本差形成样本；未汇合时加入终端成本估计。训练时从收益样本中扣除即时物理估值，学习剩余的价值修正；实现中还对样本和目标进行裁剪、加权。',
+    evidenceTitle: '冻结留出 · 整体策略结果',
+    evidenceNote: '8 月 22 日固定检查点后不再重训，从空队列回放至 8 月 31 日。该结果检验完整策略，不是价值学习模块的单独贡献。',
+  },
+  'algorithm-decision': {
+    title: '评分与组合决策', subtitle: '先核验可行性，再评估收益并消除站点冲突',
+    formula: '候选评分 = 即时物理收益 + α × 学得的价值修正 − 风险调整',
+    explanation: '此式概括价值模型参与评分的情况：α 为价值修正权重；风险调整仅在相应条件下触发。未启用价值模型的候选以物理收益等规则评估。随后在可行候选中选择站点不冲突的组合。',
+    evidenceTitle: '60 分钟档 · 全月实际回放',
+    evidenceNote: '2026 年 8 月全月、同档直发对照；该结果来自完整 V13 策略，不能归因于单一模块。',
+  },
+};
 
 const pages = {
   'algorithm-forecast': {
@@ -47,21 +73,54 @@ const pages = {
 
 function makePage(id) {
   const p = pages[id];
+  const t = technical[id];
   return {
     id,
     render() {
       return `${pageHeader(`${p.label}：在线拼车优化方法拆解。`)}
-        <section class="method-hero">
+        <section class="method-hero algo-hero">
           <div class="method-eyebrow">${p.eyebrow}<span>${p.number} / 03</span></div>
           <p class="method-label">${p.label}</p>
           <h2>${p.title}</h2><p class="method-intro">${p.intro}</p>
           <div class="method-question"><small>要回答的问题</small><strong>${p.question}</strong></div>
         </section>
-        <section class="panel section method-process">
-          <div class="method-heading"><div><small>HOW IT WORKS</small><h2>从信息到行动</h2></div><span>三个关键步骤</span></div>
+        <section class="panel bento-spot section method-process">
+          ${panelHead('从信息到行动', '理解这一环节的输入、处理与输出', tag('三个关键步骤'))}
           <div class="method-stages">${p.stages.map(([n, title, text]) => `<article class="method-stage"><span>${n}</span><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
         </section>
+        <section class="panel bento-spot section method-process">
+          ${panelHead(t.title, t.subtitle, tag('方法说明'))}
+          <div class="method-formula">${t.formula}</div><p class="method-explanation">${t.explanation}</p>
+        </section>
+        <section class="panel bento-spot section method-process">
+          ${panelHead(t.evidenceTitle, t.evidenceNote, tag('实际回放数据'))}
+          <div class="algo-hero-metrics method-evidence" id="methodEvidence"><span class="sub">正在读取 V13 结果快照…</span></div>
+        </section>
         <section class="method-note"><div><small>在整体框架中的位置</small><h3>${p.noteTitle}</h3><p>${p.note}</p></div><a href="#${p.next[0]}">${p.next[1]}</a></section>`;
+    },
+    async mount() {
+      const v = await loadV13().catch(() => null);
+      const host = document.querySelector('#methodEvidence');
+      if (!host || location.hash !== `#${id}`) return;
+      const r = v?.runs?.find(x => x.dt === 60);
+      if (!r) { host.textContent = '结果快照暂不可用'; return; }
+      const pct = x => Number.isFinite(x) ? `${(x * 100).toFixed(2)}%` : '—';
+      const money = x => Number.isFinite(x) ? `¥${(x / 10000).toFixed(2)} 万` : '—';
+      const entries = id === 'algorithm-forecast' ? [
+        ['预测查询 WMAPE', pct(r.wmape), '60 分钟档 · 全月'],
+        ['等待上限', '60 分钟', '指定场景'],
+        ['数据期间', '8 / 1—8 / 31', '2026 年'],
+      ] : id === 'algorithm-value' ? [
+        ['留出九档平均节约率', pct(v.holdoutOffline?.holdoutMeanRate), '冻结检查点 · 完整策略'],
+        ['检查点', '8 月 22 日', '之后不重训'],
+        ['价值模型', '8 个成员', '树模型与神经网络集成'],
+      ] : [
+        ['同档直发运费', money(r.baselineCost), '60 分钟档'],
+        ['优化后运费', money(r.cost), '60 分钟档'],
+        ['节约率', pct(r.savingsRate), `节省 ${money(r.savings)}`],
+        ['拼车车次', Number(r.pools).toLocaleString('zh-CN'), '全月回放'],
+      ];
+      host.innerHTML = entries.map(([label, value, sub]) => `<div class="algo-metric"><small>${label}</small><strong>${value}</strong><span>${sub}</span></div>`).join('');
     },
   };
 }
