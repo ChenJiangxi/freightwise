@@ -538,13 +538,18 @@
   margin-top: 8px;
   color: var(--muted);
   font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  line-height: 1.6;
 }
 
 .chartfoot .ic {
   color: var(--teal);
+  vertical-align: -2.5px;
+  margin-right: 6px;
+}
+
+.chartfoot b {
+  color: var(--ink-strong);
+  font-weight: 660;
 }
 
 .line-legend {

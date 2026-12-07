@@ -1,34 +1,85 @@
-/* 按线路定时限 (#windows) */
+/* 分档试点沙盘 (#windows) */
 
-.win-controls {
+.win-sticky-bar {
+  position: sticky;
+  top: calc(var(--topbar-h) + 8px);
+  z-index: 12;
+  margin: 18px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 14px 0 4px;
+  gap: 10px 16px;
+}
+
+.win-sticky-bar .sel {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
 }
 
 .win-target {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  flex: 1;
-  min-width: 280px;
-  font-size: 13px;
+  gap: 8px 10px;
+  flex: 1 1 280px;
+  min-width: 240px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
 .win-target input {
   flex: 1;
-  min-width: 140px;
+  min-width: 120px;
   accent-color: var(--teal);
+  cursor: pointer;
 }
 
 .win-target output {
-  font-weight: 650;
-  min-width: 82px;
+  font-weight: 700;
+  color: var(--ink-strong);
+  min-width: 72px;
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+
+.win-sticky-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.win-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: 12px;
+  font-weight: 660;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.win-live-pill.is-loss {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--loss);
+}
+
+.win-sticky-bar + .kpis {
+  margin-top: 18px;
 }
 
 .win-chart {
@@ -36,6 +87,7 @@
   width: 100%;
   height: auto;
   max-height: 340px;
+  overflow: visible;
 }
 
 .win-chart text {
@@ -45,7 +97,8 @@
 
 .win-chart .win-dt {
   fill: var(--muted);
-  font-size: 10px;
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
 .win-chart .win-axis {
@@ -56,4 +109,13 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
+}
+
+@media (max-width: 900px) {
+  .win-sticky-bar {
+    position: static;
+  }
+  .win-sticky-right {
+    margin-left: 0;
+  }
 }

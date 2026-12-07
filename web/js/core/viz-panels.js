@@ -60,9 +60,9 @@ export function renderParkQuadrantScatter(lanes, dt) {
   const maxY = 112;
   const maxCost = Math.max(1, ...parks.map(p => p.costWan));
 
-  const W = 960;
-  const H = 430;
-  const pad = { l: 56, r: 30, t: 44, b: 54 };
+  const W = 740;
+  const H = 400;
+  const pad = { l: 52, r: 24, t: 44, b: 52 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
@@ -78,7 +78,7 @@ export function renderParkQuadrantScatter(lanes, dt) {
   const xCandidates = [0, 25, 100, 200, 300, 450, 600, 800].filter(v => v <= maxX * 0.99);
   const xTicks = [];
   for (const v of xCandidates) {
-    if (!xTicks.length || xOf(v) - xOf(xTicks[xTicks.length - 1]) >= 58) xTicks.push(v);
+    if (!xTicks.length || xOf(v) - xOf(xTicks[xTicks.length - 1]) >= 52) xTicks.push(v);
   }
 
   const yTicks = [];
@@ -87,14 +87,14 @@ export function renderParkQuadrantScatter(lanes, dt) {
   const grid =
     yTicks
       .map(v => `<line x1="${pad.l}" y1="${yOf(v).toFixed(1)}" x2="${W - pad.r}" y2="${yOf(v).toFixed(1)}" class="vz-grid"/>
-        <text x="${pad.l - 10}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" class="vz-tick">${v}%</text>`)
+        <text x="${pad.l - 9}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" class="vz-tick">${v}%</text>`)
       .join('') +
     xTicks
       .map(v => `<line x1="${xOf(v).toFixed(1)}" y1="${pad.t}" x2="${xOf(v).toFixed(1)}" y2="${H - pad.b}" class="vz-grid vz-grid-v"/>
-        <text x="${xOf(v).toFixed(1)}" y="${H - pad.b + 20}" text-anchor="middle" class="vz-tick">${v}</text>`)
+        <text x="${xOf(v).toFixed(1)}" y="${H - pad.b + 19}" text-anchor="middle" class="vz-tick">${v}</text>`)
       .join('');
 
-  // Quadrant subtle shading & reserved corner labels (clear of 100% line & lowest bubble)
+  // Quadrant subtle shading & reserved corner labels
   const quads = `
     <rect x="${pad.l}" y="${pad.t}" width="${Math.max(0, mx - pad.l).toFixed(1)}" height="${Math.max(0, my - pad.t).toFixed(1)}" class="vz-quad vz-quad-warn"/>
     <rect x="${mx.toFixed(1)}" y="${my.toFixed(1)}" width="${Math.max(0, W - pad.r - mx).toFixed(1)}" height="${Math.max(0, H - pad.b - my).toFixed(1)}" class="vz-quad vz-quad-good"/>
@@ -115,115 +115,89 @@ export function renderParkQuadrantScatter(lanes, dt) {
     is67: p.park === 67,
   }));
 
-  // Pass 1: Draw all circles sorted largest -> smallest so smaller parks remain clickable on top
   const sortedCircles = [...nodes].sort((a, b) => b.costWan - a.costWan);
   const tipOf = p =>
     esc(
-      `<b>园区 ${p.park}${p.is67 ? '（600箱特例规则）' : ''} · ΔT=${dt}′</b><br>` +
+      `<b>P${p.park} 园区${p.is67 ? '（600箱特例规则）' : ''} · ΔT=${dt}′</b><br>` +
         `发出箱量：<b>${p.boxesWan.toFixed(1)} 万箱</b>（${p.lanes} 组线路×货类）<br>` +
         `直发总运费：<b>${fmtMoney(p.cost)}</b> · 共 ${fmt(p.trips)} 趟<br>` +
         `尾车占比：<b>${p.tailRate.toFixed(1)}%</b> · 不足半载运费占比 <b>${p.lowCostShare.toFixed(1)}%</b><br>` +
-        `<span style="opacity:.78">点击气泡跳转线路诊断明细</span>`,
+        `<span style="opacity:.78">点击跳转 P${p.park} 线路诊断明细</span>`,
     );
 
   const circlesHtml = sortedCircles
     .map(
-      p => `<g class="vz-bubble vz-tone-${p.tone}${p.is67 ? ' is-special' : ''}" role="button" tabindex="0" data-vz-park="${p.park}" data-tip="${tipOf(p)}" aria-label="园区 ${p.park}，箱量 ${p.boxesWan.toFixed(1)} 万箱，尾车率 ${p.tailRate.toFixed(1)}%">
+      p => `<g class="vz-bubble vz-tone-${p.tone}${p.is67 ? ' is-special' : ''}" role="button" tabindex="0" data-vz-park="${p.park}" data-tip="${tipOf(p)}" aria-label="P${p.park} 园区，箱量 ${p.boxesWan.toFixed(1)} 万箱，尾车率 ${p.tailRate.toFixed(1)}%">
         <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${p.r.toFixed(1)}"/>
       </g>`,
     )
     .join('');
 
-  // Pass 2: Collision-free top labels layer (inside bubble when unobstructed; hairline leader callout when clustered)
+  // Group small-volume extreme-tail cluster cleanly into one legible summary callout (no tangled spider-web lines)
+  const smallCluster = nodes.filter(p => p.boxesWan < 70 && p.tailRate >= 90).sort((a, b) => a.boxesWan - b.boxesWan);
+  const smallClusterSet = new Set(smallCluster.map(p => p.park));
+
   const placedBoxes = [
-    // Reserve quadrant title boxes so labels never collide with corner labels
-    { x1: pad.l, y1: pad.t, x2: pad.l + 170, y2: pad.t + 24 },
+    { x1: pad.l, y1: pad.t, x2: pad.l + 172, y2: pad.t + 24 },
     { x1: W - pad.r - 150, y1: pad.t, x2: W - pad.r, y2: pad.t + 24 },
     { x1: pad.l, y1: H - pad.b - 24, x2: pad.l + 140, y2: H - pad.b },
-    { x1: W - pad.r - 170, y1: H - pad.b - 24, x2: W - pad.r, y2: H - pad.b },
+    { x1: W - pad.r - 172, y1: H - pad.b - 24, x2: W - pad.r, y2: H - pad.b },
   ];
-  const overlapsBox = (a, b, m = 4) => !(a.x2 + m < b.x1 || a.x1 - m > b.x2 || a.y2 + m < b.y1 || a.y1 - m > b.y2);
-  const hitsOtherCircle = (lx, ly, hw, hh, selfPark, padC = 3) =>
-    nodes.some(other => {
-      if (other.park === selfPark) return false;
-      const nx = Math.max(lx - hw, Math.min(other.cx, lx + hw));
-      const ny = Math.max(ly - hh, Math.min(other.cy, ly + hh));
-      return Math.hypot(other.cx - nx, other.cy - ny) < other.r + padC;
-    });
-
-  // Prioritize larger parks + Park 67 for centered labels first
-  const priorityOrder = [...nodes].sort((a, b) => (b.is67 ? 1e9 : b.costWan) - (a.is67 ? 1e9 : a.costWan));
-  const labelSpecs = [];
-  const angles = [-Math.PI / 2, Math.PI / 2, -Math.PI / 4, Math.PI / 4, (-3 * Math.PI) / 4, (3 * Math.PI) / 4, 0, Math.PI, -Math.PI / 6, Math.PI / 6, (-5 * Math.PI) / 6, (5 * Math.PI) / 6];
-
-  for (const p of priorityOrder) {
-    const text = String(p.park);
-    const hw = text.length * 4.2 + 4;
-    const hh = 7;
-    const centerBox = { x1: p.cx - hw, y1: p.cy - hh, x2: p.cx + hw, y2: p.cy + hh };
-    const centerCrowded = nodes.some(o => o.park !== p.park && Math.hypot(o.cx - p.cx, o.cy - p.cy) < Math.max(o.r + 7, 16));
-
-    if (p.r >= 10.5 && !centerCrowded && !placedBoxes.some(b => overlapsBox(centerBox, b, 3))) {
-      placedBoxes.push(centerBox);
-      labelSpecs.push({ p, lx: p.cx, ly: p.cy, external: false });
-      continue;
-    }
-
-    // Find nearest clean external position with hairline leader
-    let chosen = null;
-    const dists = [p.r + 16, p.r + 27, p.r + 38, p.r + 50, p.r + 64];
-    for (const d of dists) {
-      for (const ang of angles) {
-        const lx = p.cx + Math.cos(ang) * d;
-        const ly = p.cy + Math.sin(ang) * d;
-        if (lx - hw < pad.l + 4 || lx + hw > W - pad.r - 4 || ly - hh < pad.t + 24 || ly + hh > H - pad.b - 22) continue;
-        const box = { x1: lx - hw, y1: ly - hh, x2: lx + hw, y2: ly + hh };
-        if (placedBoxes.some(b => overlapsBox(box, b, 4))) continue;
-        if (hitsOtherCircle(lx, ly, hw, hh, p.park, 3)) continue;
-        chosen = { lx, ly, box };
-        break;
-      }
-      if (chosen) break;
-    }
-
-    // Fallback: relax circle avoidance slightly while still guaranteeing zero label-on-label overlap
-    if (!chosen) {
-      for (const d of [p.r + 22, p.r + 36, p.r + 50, p.r + 68]) {
-        for (const ang of angles) {
-          const lx = p.cx + Math.cos(ang) * d;
-          const ly = p.cy + Math.sin(ang) * d;
-          if (lx - hw < pad.l + 4 || lx + hw > W - pad.r - 4 || ly - hh < pad.t + 24 || ly + hh > H - pad.b - 22) continue;
-          const box = { x1: lx - hw, y1: ly - hh, x2: lx + hw, y2: ly + hh };
-          if (placedBoxes.some(b => overlapsBox(box, b, 3))) continue;
-          chosen = { lx, ly, box };
-          break;
-        }
-        if (chosen) break;
-      }
-    }
-
-    if (chosen) {
-      placedBoxes.push(chosen.box);
-      labelSpecs.push({ p, lx: chosen.lx, ly: chosen.ly, external: true });
-    }
+  let clusterAnnotation = '';
+  if (smallCluster.length >= 3) {
+    const minCx = Math.min(...smallCluster.map(p => p.cx - p.r));
+    const maxCx = Math.max(...smallCluster.map(p => p.cx + p.r));
+    const maxCy = Math.max(...smallCluster.map(p => p.cy + p.r));
+    const noteX = pad.l + 10;
+    const noteY = Math.min(my - 7, maxCy + 19);
+    const idList = smallCluster.map(p => `P${p.park}`).join('/');
+    clusterAnnotation = `<g class="vz-cluster-note">
+      <line x1="${minCx.toFixed(1)}" y1="${(maxCy + 5).toFixed(1)}" x2="${maxCx.toFixed(1)}" y2="${(maxCy + 5).toFixed(1)}" class="vz-cluster-brace"/>
+      <text x="${noteX.toFixed(1)}" y="${noteY.toFixed(1)}" text-anchor="start" class="vz-cluster-txt">小量高尾 ${smallCluster.length} 园：${idList}</text>
+    </g>`;
+    placedBoxes.push({ x1: noteX, y1: noteY - 14, x2: noteX + 230, y2: noteY + 6 });
   }
 
-  const labelsHtml = labelSpecs
-    .map(({ p, lx, ly, external }) => {
-      if (!external) {
-        return `<text x="${lx.toFixed(1)}" y="${(ly + 3.6).toFixed(1)}" text-anchor="middle" class="vz-bubble-id">${p.park}</text>`;
+  const overlapsBox = (a, b, m = 4) => !(a.x2 + m < b.x1 || a.x1 - m > b.x2 || a.y2 + m < b.y1 || a.y1 - m > b.y2);
+  const priorityOrder = [...nodes]
+    .filter(p => !smallClusterSet.has(p.park))
+    .sort((a, b) => (b.is67 ? 1e9 : b.costWan) - (a.is67 ? 1e9 : a.costWan));
+
+  const labelsHtml = priorityOrder
+    .map(p => {
+      const tagTxt = `P${p.park}`;
+      const hw = tagTxt.length * 3.8 + 4;
+      const hh = 7;
+      const centerBox = { x1: p.cx - hw, y1: p.cy - hh, x2: p.cx + hw, y2: p.cy + hh };
+      if (!placedBoxes.some(b => overlapsBox(centerBox, b, 2))) {
+        placedBoxes.push(centerBox);
+        return `<text x="${p.cx.toFixed(1)}" y="${(p.cy + 3.5).toFixed(1)}" text-anchor="middle" class="vz-bubble-id">${tagTxt}</text>`;
       }
-      const dx = lx - p.cx;
-      const dy = ly - p.cy;
-      const dist = Math.max(1, Math.hypot(dx, dy));
-      const x1 = p.cx + (dx / dist) * (p.r + 1);
-      const y1 = p.cy + (dy / dist) * (p.r + 1);
-      const x2 = lx - (dx / dist) * 8;
-      const y2 = ly - (dy / dist) * 7;
-      return `<g class="vz-callout vz-tone-${p.tone}" data-vz-park="${p.park}" data-tip="${tipOf(p)}">
-        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="vz-leader"/>
-        <text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" class="vz-bubble-id is-callout">${p.park}</text>
-      </g>`;
+      // Subtle clean offset when two mid-volume centers overlap (e.g. P16 & P3)
+      for (const [dx, dy] of [[-p.r - 15, -4], [0, -p.r - 10], [0, p.r + 12], [p.r + 15, 0], [-p.r - 15, 10]]) {
+        const lx = p.cx + dx;
+        const ly = p.cy + dy;
+        const box = { x1: lx - hw, y1: ly - hh, x2: lx + hw, y2: ly + hh };
+        if (lx - hw < pad.l + 4 || lx + hw > W - pad.r - 4 || ly - hh < pad.t + 24 || ly + hh > H - pad.b - 22) continue;
+        if (placedBoxes.some(b => overlapsBox(box, b, 3))) continue;
+        placedBoxes.push(box);
+        return `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" class="vz-bubble-id is-callout" data-vz-park="${p.park}" data-tip="${tipOf(p)}">${tagTxt}</text>`;
+      }
+      return '';
+    })
+    .join('');
+
+  // Right-hand ranked companion list: Top 8 parks by low-load waste (immediate executive scan)
+  const topWaste = [...nodes].sort((a, b) => b.lowCost - a.lowCost).slice(0, 8);
+  const maxLow = Math.max(1, topWaste[0]?.lowCost || 1);
+  const rankHtml = topWaste
+    .map((p, idx) => {
+      const barW = (p.lowCost / maxLow) * 100;
+      return `<button type="button" class="vz-prank-row" data-vz-park="${p.park}" data-tip="${tipOf(p)}">
+        <span class="vz-prank-id"><i class="vz-dot vz-tone-${p.tone}"></i><b>P${p.park} 园</b><small>尾车 ${p.tailRate.toFixed(0)}%</small></span>
+        <span class="vz-prank-track"><i class="vz-tone-${p.tone}" style="width:${Math.max(6, barW).toFixed(1)}%"></i></span>
+        <strong class="vz-prank-val">${fmtMoney(p.lowCost)}</strong>
+      </button>`;
     })
     .join('');
 
@@ -232,16 +206,28 @@ export function renderParkQuadrantScatter(lanes, dt) {
       <span><i class="vz-dot vz-tone-high"></i>不足半载运费占比 ≥40%</span>
       <span><i class="vz-dot vz-tone-mid"></i>22%–40%</span>
       <span><i class="vz-dot vz-tone-low"></i>&lt;22% 较高效</span>
-      <span class="vz-legend-note">气泡面积 ∝ 月直发运费 · 虚线为全网中位数（${medX.toFixed(0)} 万箱 / ${medY.toFixed(1)}%）</span>
+      <span class="vz-legend-note">Pxx = 发货园区编号 · 气泡面积 ∝ 月直发运费 · 虚线为中位数（${medX.toFixed(0)} 万箱 / ${medY.toFixed(1)}%）</span>
     </div>
-    <svg class="vz-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="21个发货园区箱量与尾车率诊断四象限图">
-      ${quads}
-      ${grid}
-      <text x="${pad.l}" y="${pad.t - 14}" class="vz-axis-title">尾车占比（%）</text>
-      <text x="${W - pad.r}" y="${H - 10}" text-anchor="end" class="vz-axis-title">月发货箱量（万箱 · 平方根刻度）</text>
-      ${circlesHtml}
-      <g class="vz-labels-layer">${labelsHtml}</g>
-    </svg>
+    <div class="vz-quad-layout">
+      <div class="vz-quad-main">
+        <svg class="vz-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="21个发货园区箱量与尾车率诊断四象限图">
+          ${quads}
+          ${grid}
+          <text x="${pad.l}" y="${pad.t - 13}" class="vz-axis-title">尾车占比（%）</text>
+          <text x="${W - pad.r}" y="${H - 10}" text-anchor="end" class="vz-axis-title">月发货箱量（万箱 · 平方根刻度）</text>
+          ${circlesHtml}
+          ${clusterAnnotation}
+          <g class="vz-labels-layer">${labelsHtml}</g>
+        </svg>
+      </div>
+      <aside class="vz-prank-card" aria-label="不足半载运费最高园区排行">
+        <div class="vz-prank-head">
+          <b>不足半载运费 TOP8 园区</b>
+          <small>点击直达线路明细</small>
+        </div>
+        <div class="vz-prank-list">${rankHtml}</div>
+      </aside>
+    </div>
   </div>`;
 }
 
@@ -661,62 +647,73 @@ export function renderWindowButterflyChart(changes, baseDt = 60) {
     .slice(0, 8);
   const shorter = changes
     .filter(g => g.dt < baseDt)
-    .sort((a, b) => b.boxes * Math.abs(b.waitChange) - a.boxes * Math.abs(a.waitChange))
+    .map(g => ({ ...g, waitSavedBoxMin: g.boxes * Math.abs(g.waitChange) }))
+    .sort((a, b) => b.waitSavedBoxMin - a.waitSavedBoxMin)
     .slice(0, 8);
 
-  const rowsCount = Math.max(longer.length, shorter.length, 1);
   const maxSave = Math.max(1000, ...longer.map(g => Math.abs(g.costChange)));
-  const maxAdd = Math.max(1000, ...shorter.map(g => Math.abs(g.costChange)));
-  const maxVal = Math.max(maxSave, maxAdd);
+  const maxWaitSaved = Math.max(1, ...shorter.map(g => g.waitSavedBoxMin));
 
   const totalLongSave = changes.filter(g => g.dt > baseDt).reduce((s, g) => s + Math.max(0, -g.costChange), 0);
   const totalShortCost = changes.filter(g => g.dt < baseDt).reduce((s, g) => s + Math.max(0, g.costChange), 0);
+  const totalWaitFreed = changes
+    .filter(g => g.dt < baseDt)
+    .reduce((s, g) => s + g.boxes * Math.abs(g.waitChange), 0);
 
-  const rowsHtml = Array.from({ length: rowsCount }, (_, i) => {
-    const l = longer[i];
-    const r = shorter[i];
-
-    const leftCell = l
-      ? (() => {
-          const w = (Math.abs(l.costChange) / maxVal) * 100;
+  const leftRows = longer.length
+    ? longer
+        .map((l, idx) => {
+          const w = (Math.abs(l.costChange) / maxSave) * 100;
           const tip = esc(
-            `<b>延长至 ${l.dt}′ · ${l.o}→${l.d}（${CARGO_NAMES[l.cargo]}）</b><br>` +
+            `<b>延长至 ${l.dt}′ · P${l.o}→P${l.d}（${CARGO_NAMES[l.cargo]}）</b><br>` +
               `月净省运费：<b>${fmtMoney(l.costChange, true)}</b> · 减少车次 <b>${fmt(l.tripChange)}</b> 趟<br>` +
               `涉及箱量：${fmt(l.boxes)} 箱 · 平均等待 ${l.meanWait.toFixed(1)} 分 (${l.waitChange >= 0 ? '+' : ''}${l.waitChange.toFixed(1)}′)`,
           );
-          return `<div class="vz-bf-side is-left" tabindex="0" role="group" data-tip="${tip}">
-            <span class="vz-bf-route">${l.o}→${l.d}<small>${CARGO_NAMES[l.cargo]} · ${l.dt}′</small></span>
-            <div class="vz-bf-track is-left"><i style="width:${Math.max(4, w).toFixed(1)}%"></i></div>
-            <b class="gain">${fmtMoney(l.costChange, true)}</b>
+          return `<div class="vz-bf-item" tabindex="0" role="group" data-tip="${tip}">
+            <span class="vz-bf-idx">${idx + 1}</span>
+            <span class="vz-bf-route"><b>${l.o}→${l.d}</b><small>${CARGO_NAMES[l.cargo]} · ${l.dt}′</small></span>
+            <div class="vz-bf-bar"><i class="is-save" style="width:${Math.max(6, w).toFixed(1)}%"></i></div>
+            <span class="vz-bf-val"><b class="gain">${fmtMoney(l.costChange, true)}</b><small>${fmt(l.tripChange)} 趟</small></span>
           </div>`;
-        })()
-      : '<div class="vz-bf-side is-left is-empty">—</div>';
+        })
+        .join('')
+    : '<p class="empty">当前等待预算下无延长省钱线路。</p>';
 
-    const rightCell = r
-      ? (() => {
-          const w = (Math.abs(r.costChange) / maxVal) * 100;
+  const rightRows = shorter.length
+    ? shorter
+        .map((r, idx) => {
+          const w = (r.waitSavedBoxMin / maxWaitSaved) * 100;
+          const freedWan = r.waitSavedBoxMin / 10000;
           const tip = esc(
-            `<b>缩短至 ${r.dt}′ · ${r.o}→${r.d}（${CARGO_NAMES[r.cargo]}）</b><br>` +
-              `运费变动：<b>${fmtMoney(r.costChange, true)}</b> · 车次变动 ${r.tripChange > 0 ? '+' : ''}${fmt(r.tripChange)} 趟<br>` +
-              `提速箱量：<b>${wan(r.boxes)} 万箱</b> · 每箱少等 <b>${Math.abs(r.waitChange).toFixed(1)} 分钟</b>`,
+            `<b>缩短至 ${r.dt}′ · P${r.o}→P${r.d}（${CARGO_NAMES[r.cargo]}）</b><br>` +
+              `释放等待预算：<b>${freedWan.toFixed(1)} 万箱·分钟</b>（${wan(r.boxes)} 万箱 × 省 ${Math.abs(r.waitChange).toFixed(1)}′/箱）<br>` +
+              `运费变动：<b>${fmtMoney(r.costChange, true)}</b> · 车次变动 ${r.tripChange > 0 ? '+' : ''}${fmt(r.tripChange)} 趟`,
           );
-          return `<div class="vz-bf-side is-right" tabindex="0" role="group" data-tip="${tip}">
-            <b class="${r.costChange > 0 ? 'loss' : 'gain'}">${fmtMoney(r.costChange, true)}</b>
-            <div class="vz-bf-track is-right"><i style="width:${Math.max(4, w).toFixed(1)}%"></i></div>
-            <span class="vz-bf-route">${r.o}→${r.d}<small>${CARGO_NAMES[r.cargo]} · 省${Math.abs(r.waitChange).toFixed(1)}′/箱</small></span>
+          return `<div class="vz-bf-item" tabindex="0" role="group" data-tip="${tip}">
+            <span class="vz-bf-idx">${idx + 1}</span>
+            <span class="vz-bf-route"><b>${r.o}→${r.d}</b><small>${CARGO_NAMES[r.cargo]} · 省 ${Math.abs(r.waitChange).toFixed(1)}′/箱</small></span>
+            <div class="vz-bf-bar"><i class="is-speed" style="width:${Math.max(6, w).toFixed(1)}%"></i></div>
+            <span class="vz-bf-val"><b class="cyan-val">${freedWan.toFixed(0)} 万箱·分</b><small class="${r.costChange > 0 ? 'loss' : 'gain'}">运费 ${fmtMoney(r.costChange, true)}</small></span>
           </div>`;
-        })()
-      : '<div class="vz-bf-side is-right is-empty">—</div>';
+        })
+        .join('')
+    : '<p class="empty">当前等待预算下无缩短提速线路。</p>';
 
-    return `<div class="vz-bf-row">${leftCell}<span class="vz-bf-rank">#${i + 1}</span>${rightCell}</div>`;
-  }).join('');
-
-  return `<div class="vz-bf-wrap">
-    <div class="vz-bf-banner">
-      <div class="vz-bf-head is-left"><span>稀疏线路延长攒车 · 净省 TOP8</span><strong class="gain">全部延长线合计省 ${fmtMoney(totalLongSave)}</strong></div>
-      <div class="vz-bf-head is-right"><span>高频干线缩短提速 · 腾出等待预算 TOP8</span><strong class="loss">全部缩短线增支 ${fmtMoney(totalShortCost)}</strong></div>
+  return `<div class="vz-bf-cols">
+    <div class="vz-bf-col">
+      <div class="vz-bf-colhead">
+        <span>稀疏线延长攒车 · 净省 TOP8</span>
+        <strong class="gain">全部延长线省 ${fmtMoney(totalLongSave)}</strong>
+      </div>
+      <div class="vz-bf-list">${leftRows}</div>
     </div>
-    <div class="vz-bf-body">${rowsHtml}</div>
+    <div class="vz-bf-col">
+      <div class="vz-bf-colhead">
+        <span>高频线缩短提速 · 腾出预算 TOP8</span>
+        <strong class="cyan-val">释放 ${(totalWaitFreed / 10000).toFixed(0)} 万箱·分 <small class="loss">（增支 ${fmtMoney(totalShortCost)}）</small></strong>
+      </div>
+      <div class="vz-bf-list">${rightRows}</div>
+    </div>
   </div>`;
 }
 
