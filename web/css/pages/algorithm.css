@@ -729,6 +729,17 @@
 .framework-node ul { flex: 1; margin: 16px 0; padding-left: 18px; }
 .framework-node strong { color: var(--teal); font-size: 12px; }
 .method-stage { position: relative; }
+.method-stage { border-top: 3px solid var(--teal); }
+.method-stage:nth-child(2) { border-top-color: var(--violet); }
+.method-stage:nth-child(3) { border-top-color: var(--cyan); }
+.method-stage span { color: var(--teal); }
+.method-detail-grid .framework-node { cursor: default; }
+.method-detail-grid .framework-node:hover { transform: none; }
+.method-detail-grid .framework-node p { color: var(--ink); line-height: 1.85; }
+.method-example { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
+.method-example-label { color: var(--teal); font-size: 12px; font-weight: 800; }
+.method-example p { margin: 10px 0 14px; color: var(--ink); font-size: 13px; line-height: 1.85; }
+.method-example .method-formula { background: var(--surface); font-size: 15px; }
 .method-stage:not(:last-child)::after { content: '→'; position: absolute; z-index: 1; top: 50%; right: -13px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); color: var(--teal); font-weight: 800; line-height: 20px; text-align: center; }
 .method-flow-output { border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); color: var(--teal); font-weight: 700; }
 .method-formula { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink-strong); font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.8; text-align: center; overflow-wrap: anywhere; }

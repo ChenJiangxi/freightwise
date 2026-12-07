@@ -74,17 +74,54 @@ const pages = {
   },
 };
 
+// 内容对应 V13 的实际实现；示例只说明计算关系，不表示真实车次。
+const details = {
+  'algorithm-forecast': {
+    heading: '预测模型如何构造', subtitle: '按线路和预测时长组织输入，结合冷启动与在线拟合',
+    cards: [
+      ['01 / 特征', '从已知信息提取信号', '按起点、目的地与货类汇总近期月台到货；结合上游短时完工脉冲、近期变化与历史同时间节奏，构造在线特征。'],
+      ['02 / 多时长', '对齐等待和车辆到站', '模型设置 10、25、45、80、140 分钟锚点；预测时根据目标时长在锚点间插值，并进行时间尺度调整。'],
+      ['03 / 更新', '从冷启动逐步适配', '缺少历史时使用冷启动规则；积累已完成的历史样本后，以正则化回归拟合预测，结合线路历史残差刻画波动。'],
+    ],
+    exampleTitle: '预测怎样进入装载判断',
+    example: '例如某途经园现有 100 箱、车辆约 25 分钟后到达，预测期间新增 80 箱；若该车剩余容量为 150 箱，则可用于估值的装载量会受到 150 箱容量上限约束。实际装载以到站时可用库存为准。',
+    exampleFormula: '示意：可装载量 ≤ min（车辆剩余容量，现有库存 + 新增到货）',
+  },
+  'algorithm-value': {
+    heading: '反事实价值如何学出来', subtitle: '对照同一起点下的执行与跳过，学习即时估值以外的影响',
+    cards: [
+      ['01 / 配对回放', '保持相同初始状态', '对采集到的候选动作分别执行与跳过，从同一队列、在途与预约状态继续回放，比较两条轨迹的费用。'],
+      ['02 / 构造标签', '成本差减去即时估值', '若轨迹达到状态汇合，用累计成本差；否则在截点补充终端成本估计。再扣除即时物理收益，得到模型拟合的残差目标。'],
+      ['03 / 集成迭代', '训练、蒸馏并更新', '由 6 个梯度提升树模型和 2 个残差神经网络构成集成；策略迭代使用蒸馏代理辅助回放，并在检查点更新。'],
+    ],
+    exampleTitle: '价值修正的含义',
+    example: '假设配对回放中，跳过该动作的总成本为 1,300 元、执行后为 1,180 元，动作收益为 120 元；若即时物理收益为 80 元，剩余 40 元可视为待学习的后续影响。实际训练还包括标签裁剪与样本加权。',
+    exampleFormula: '示意：价值修正目标 = （1,300 − 1,180）− 80 = 40 元',
+  },
+  'algorithm-decision': {
+    heading: '从候选路线到发车组合', subtitle: '把可行性、即时经济性和后续影响放在同一个决策过程中',
+    cards: [
+      ['01 / 可行性', '库存、时限与车型', '按目的地和货类组织队列，检查路线行程、货物截止时间和车辆容量；在途与预约容量也参与可行性判断。'],
+      ['02 / 经济性', '估算物理收益与风险', '结合当前库存、预测到货和绕行成本估算候选收益；对可能自然装满的队列进行保护，并视条件加入价值修正和风险门控。'],
+      ['03 / 组合执行', '避免站点争用', '同一时刻多条路线可能共享起点或途经点，采用最大权重的不相交组合，选出可同时执行的候选并更新系统状态。'],
+    ],
+    exampleTitle: '为什么要做无冲突组合',
+    example: '假设候选 A、B 共享一个站点，得分分别为 100 和 80；候选 C 与 A 冲突但与 B 不冲突，得分为 70。可同时选 B 和 C，组合得分 150，高于单选 A 的 100。数字仅用于说明。',
+    exampleFormula: '示意：max { A = 100，B + C = 150 } = 150',
+  },
+};
+
 function makePage(id) {
   const p = pages[id];
   const t = technical[id];
+  const d = details[id];
   return {
     id,
     render() {
       return `${pageHeader(`${p.label}：在线拼车优化方法拆解。`)}
         <section class="method-hero algo-hero">
-          <div class="method-eyebrow">${p.eyebrow}<span>${p.number} / 03</span></div>
-          <p class="method-label">${p.label}</p>
-          <h2>${p.title}</h2><p class="method-intro">${p.intro}</p>
+          <div class="algo-hero-top"><span class="algo-kicker">${p.label}</span><span class="tag">方法模块 ${p.number} / 03</span></div>
+          <h2 class="algo-hero-title">${p.title}</h2><p class="algo-hero-sub">${p.intro}</p>
           <div class="method-question"><small>要回答的问题</small><strong>${p.question}</strong></div>
         </section>
         <section class="panel bento-spot section method-process">
@@ -98,6 +135,11 @@ function makePage(id) {
         <section class="panel bento-spot section method-process">
           ${panelHead(t.title, t.subtitle, tag('方法说明'))}
           <div class="method-formula">${t.formula}</div><p class="method-explanation">${t.explanation}</p>
+        </section>
+        <section class="panel bento-spot section method-process">
+          ${panelHead(d.heading, d.subtitle, tag('核心机制'))}
+          <div class="framework-grid method-detail-grid">${d.cards.map(([num, title, text]) => `<article class="framework-node"><span class="framework-num">${num}</span><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
+          <div class="method-example"><div class="method-example-label">${d.exampleTitle} · 示意</div><p>${d.example}</p><div class="method-formula">${d.exampleFormula}</div></div>
         </section>
         <section class="panel bento-spot section method-process">
           ${panelHead(t.evidenceTitle, t.evidenceNote, tag('实际回放数据'))}
