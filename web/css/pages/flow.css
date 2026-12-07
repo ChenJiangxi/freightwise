@@ -44,15 +44,23 @@
 .flow-factors {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0;
+  gap: 0;
+  margin: 18px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .flow-factors > div {
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 2px 18px 2px 0;
+}
+
+.flow-factors > div + div {
+  padding-left: 18px;
+  border-left: 1px solid var(--line-soft);
 }
 
 .flow-factors span {
@@ -68,8 +76,8 @@
 }
 
 .flow-factors .flow-factor-total {
-  background: var(--tag-bg);
-  border-color: color-mix(in srgb, var(--teal) 30%, transparent);
+  background: transparent;
+  border-left-color: var(--teal);
 }
 
 .flow-factors .flow-factor-total strong {
@@ -150,15 +158,23 @@
 .upstream-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px;
-  margin: 15px 0;
+  gap: 0;
+  margin: 18px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .upstream-kpis > div {
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 2px 22px 2px 0;
+}
+
+.upstream-kpis > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--line-soft);
 }
 
 .upstream-kpis small {

@@ -5,23 +5,16 @@
 
 .algo-hero {
   position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  padding: 24px 26px 22px;
-  background:
-    radial-gradient(640px 260px at 94% 4%, color-mix(in srgb, var(--teal) 15%, transparent), transparent 64%),
-    radial-gradient(500px 220px at 6% 96%, color-mix(in srgb, var(--violet) 12%, transparent), transparent 64%),
-    var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  overflow: visible;
+  border-radius: 0;
+  padding: 4px 0 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .algo-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--teal), var(--cyan), var(--violet));
+  display: none;
 }
 
 .algo-hero-top {

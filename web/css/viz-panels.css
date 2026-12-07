@@ -202,27 +202,32 @@
 .vz-comp-legend {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0;
+  margin-top: 12px;
 }
 
 .vz-seg-chip {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--line-soft);
-  background: var(--surface-soft);
+  gap: 3px;
+  padding: 6px 14px 6px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.vz-seg-chip + .vz-seg-chip {
+  padding-left: 16px;
+  border-left: 1px solid var(--line-soft);
 }
 
 .vz-seg-chip:hover {
-  border-color: var(--cyan);
-  background: var(--surface-hover);
+  background: var(--surface-soft);
 }
 
 .vz-seg-chip span {

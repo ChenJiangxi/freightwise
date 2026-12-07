@@ -14,19 +14,18 @@
   --ink-strong: #091727;
   --muted: #50667f;
   --faint: #7489a3;
-  --line: rgba(15, 36, 62, 0.09);
+  --line: rgba(15, 36, 62, 0.095);
   --line-soft: rgba(15, 36, 62, 0.06);
-  --bg: #f4f8fd;
+  --bg: #ffffff;
   --bg-aurora:
-    radial-gradient(ellipse 82% 52% at 10% -8%, rgba(14, 165, 233, 0.13), transparent 58%),
-    radial-gradient(ellipse 68% 48% at 92% 4%, rgba(16, 185, 129, 0.11), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 50% 106%, rgba(99, 102, 241, 0.07), transparent 60%),
-    #f4f8fd;
+    radial-gradient(ellipse 72% 42% at 88% -8%, rgba(14, 165, 233, 0.075), transparent 58%),
+    radial-gradient(ellipse 62% 38% at 14% -6%, rgba(16, 185, 129, 0.06), transparent 55%),
+    #ffffff;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
-  --surface-glass: rgba(255, 255, 255, 0.9);
+  --surface-glass: rgba(255, 255, 255, 0.92);
   --surface-soft: #f5f9fe;
-  --surface-hover: #ebf4fd;
+  --surface-hover: #edf5fd;
 
   --teal: #05967e;
   --teal-bright: #10b99e;
@@ -42,8 +41,8 @@
   --loss: #dc2626;
   --focus: #0284c7;
 
-  /* Bright Luminous Frosted Sidebar */
-  --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f1f7fe 100%);
+  /* Crisp Soft-Tinted Navigation Rail */
+  --sidebar-bg: linear-gradient(180deg, #f7fafe 0%, #f1f6fc 100%);
   --sidebar-strong: #0a1b2e;
   --sidebar-sub: #5c7490;
   --sidebar-title: #7c93ad;
@@ -102,12 +101,11 @@
   --faint: #647894;
   --line: rgba(148, 179, 214, 0.11);
   --line-soft: rgba(148, 179, 214, 0.07);
-  --bg: #050811;
+  --bg: #070c16;
   --bg-aurora:
-    radial-gradient(ellipse 75% 48% at 14% -6%, rgba(0, 216, 255, 0.14), transparent 58%),
-    radial-gradient(ellipse 65% 42% at 88% 4%, rgba(16, 229, 178, 0.11), transparent 54%),
-    radial-gradient(ellipse 50% 35% at 50% 105%, rgba(139, 92, 246, 0.1), transparent 58%),
-    #050811;
+    radial-gradient(ellipse 72% 44% at 16% -8%, rgba(0, 216, 255, 0.11), transparent 56%),
+    radial-gradient(ellipse 62% 40% at 88% 2%, rgba(16, 229, 178, 0.09), transparent 52%),
+    #070c16;
   --surface: #0b1220;
   --surface-elevated: #0f182a;
   --surface-glass: rgba(11, 18, 32, 0.82);

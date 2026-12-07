@@ -309,15 +309,6 @@ function buildCockpitHtml(bundle) {
   const deepPreset = Math.min(maxWaitVal, Number(direct80.meanWait.toFixed(2)));
 
   return `
-  <div class="judge-guide-bar">
-    <div class="judge-guide-title">${icon('bolt', true)}方案脉络导览</div>
-    <div class="judge-guide-links">
-      <a href="#overview">问题诊断</a>
-      <a href="#algorithm">优化方案</a>
-      <a href="#simulations">量化验证</a>
-      <a href="#judge">应用落地 →</a>
-    </div>
-  </div>
   <!-- Layer 1: Clean Executive Hero + Live 21-Park Network Radar -->
   <section class="bento-hero-grid">
     <div class="bento-spot bento-hero-main">
