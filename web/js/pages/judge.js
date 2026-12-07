@@ -107,7 +107,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     <div>
       <span class="summary-kicker">${icon('shield', true)}边界与落地路线</span>
       <h2>明确适用条件与成本代价，给出分阶段上线计划</h2>
-      <p>固定时限下，优化方法九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%；若业务允许按线路调整时限（40/60/100′），全网平均等待不变，月运费可降 ${tierRate}%（¥${tierSaveWan} 万，单独报告）。</p>
+      <p>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万，单独报告）。</p>
     </div>
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>

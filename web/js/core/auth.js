@@ -199,7 +199,7 @@ function renderPortal() {
         <span class="shimmer">基于真实数据的园区转运降本方案</span>
       </h1>
       <p class="cover-sub">
-        基于 8 月 <b>${m.boxesWan} 万箱</b>月台转运明细：固定时限下，优化方法九档平均省 <b>${m.onlineMean}</b>；若按线路调整等待时限，全网平均等待不变，月运费可降 <b>${m.tierRate}（¥${m.tierSaveWan} 万）</b>。
+        基于 8 月 <b>${m.boxesWan} 万箱</b>月台转运明细：<br>固定时限下，九档平均省 <b>${m.onlineMean}（累计省 ¥${m.onlineSaveWan} 万）</b>；<br>调整时限后，按线路分档省 <b>${m.tierRate}（月省 ¥${m.tierSaveWan} 万）</b>。
       </p>
       <div class="cover-cta-row">
         <button type="button" class="cover-cta-primary" data-portal="enterApp">

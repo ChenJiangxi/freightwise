@@ -325,7 +325,7 @@ function buildCockpitHtml(bundle) {
         <div class="hero-top-row">
           <span class="summary-kicker">核心结论</span>
         </div>
-        <h2>固定时限下九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%；按线路调整时限，月运费可降 ${rate((direct.cost - tiered.cost) / direct.cost)}（¥${wan(direct.cost - tiered.cost)} 万）。</h2>
+        <h2>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万` : `60′ 省 ¥${wan(online.savings)} 万`}）；<br>调整时限后，按线路分档省 ${rate((direct.cost - tiered.cost) / direct.cost)}（月省 ¥${wan(direct.cost - tiered.cost)} 万）。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
             <div class="hkpi-head"><span>固定时限 · 优化方法</span><span class="tag">现行约束</span></div>
