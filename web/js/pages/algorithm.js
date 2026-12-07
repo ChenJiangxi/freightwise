@@ -11,70 +11,11 @@ import { failure, icon, loading, panelHead, tag } from '../core/ui.js';
 
 const state = {
   v13: null,
-  activeStage: 0,
   simStep: 0,
   simPlaying: false,
   simTimer: 0,
   req: 0,
 };
-
-const ARCH_MODULES = [
-  {
-    num: '01',
-    tabLabel: '数据底座',
-    short: '双源实时数据与因果隔离',
-    layer: '输入层',
-    summary: '按「目的园 × 货类」硬隔离月台队列，杜绝跨类混装；单向推进时间指针，任何决策仅读取当前时刻及之前的历史数据。',
-    points: [
-      '实时接入月台在库明细、上游完工脉冲与路网运价容限',
-      '严格固化 67 号园 600 箱容量特例与整箱不可拆约束',
-    ],
-  },
-  {
-    num: '02',
-    tabLabel: '到货预测',
-    short: '短临到货概率预测',
-    layer: '感知层',
-    summary: '结合本线历史节奏与上游传送带完工脉冲，预测剩余等待时间内的到货分布，而不是单点均值。',
-    points: [
-      '同时估计期望到货量、波动范围与零到货概率',
-      '零外部历史冷启动，随业务流入在线滚动校准',
-    ],
-  },
-  {
-    num: '03',
-    tabLabel: '物理估值',
-    short: '护满载门控与多站候选',
-    layer: '运筹层',
-    summary: '先识别“可能自然装满”的直发车并自动保护，避免盲目拼车拆散整车；再按时效档位生成合法两站或顺路三站候选。',
-    points: [
-      '精准估算抵站实装量与扣除绕行后的即时净省',
-      '逐箱核验时效截止时间，确保不超时、不超载',
-    ],
-  },
-  {
-    num: '04',
-    tabLabel: '组合决策',
-    short: '长期价值修正与无冲突打包',
-    layer: '决策层',
-    summary: '综合即时运费节省与后续队列影响给候选打分，再对同一分钟共享站点的候选做全局无冲突最优组合。',
-    points: [
-      '兼顾当下省费与两小时后的尾车风险，避免顾此失彼',
-      '同分钟全局求解无冲突派车组合，优于贪心逐条排序',
-    ],
-  },
-  {
-    num: '05',
-    tabLabel: '滚动更新',
-    short: '零历史在线滚动自进化',
-    layer: '闭环层',
-    summary: '不依赖任何外部历史数据，按固定周期回看已发生窗口滚动更新预测系数与价值权重，并平滑融合防止策略震荡。',
-    points: [
-      '所有更新严格限定在当前检查点之前，杜绝未来信息泄露',
-      '平滑更新机制保持九档收益稳定，全月分组零负损',
-    ],
-  },
-];
 
 const MICRO_STEPS = [
   {
@@ -163,113 +104,6 @@ function stopSimPlay() {
     clearInterval(state.simTimer);
     state.simTimer = 0;
   }
-}
-
-function renderArchBlueprintSvg(activeIdx) {
-  const isAct = idx => activeIdx === idx;
-  const nodeCls = idx => `algo-node ${isAct(idx) ? 'is-active' : ''}`;
-  const strokes = ['var(--cyan)', 'var(--cyan)', 'var(--teal)', 'var(--violet)', 'var(--orange)'];
-  const strokeOf = idx => (isAct(idx) ? 'var(--gain)' : strokes[idx] || 'var(--line)');
-  const swOf = idx => (isAct(idx) ? 2.4 : 1.4);
-
-  return `<svg class="algo-arch-svg" viewBox="0 0 1120 410" role="group" aria-label="在线拼车求解架构图">
-    <defs>
-      <marker id="mkFlow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--cyan)"/>
-      </marker>
-      <marker id="mkLoop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--orange)"/>
-      </marker>
-      <marker id="mkGain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--gain)"/>
-      </marker>
-    </defs>
-
-    <!-- Tier 1: Data Input -->
-    <g class="${nodeCls(0)}" data-algo-stage="0" role="button" tabindex="0" aria-label="01 双源实时数据与因果隔离">
-      <rect class="algo-node-bg" x="20" y="16" width="760" height="76" rx="12" fill="var(--surface)" stroke="${strokeOf(0)}" stroke-width="${swOf(0)}"/>
-      <text x="40" y="44" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">01 · 双源实时数据与货类硬隔离</text>
-      <text x="760" y="44" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--cyan)">19 组「目的园 × 货类」独立队列</text>
-      <text x="40" y="72" font-size="11.5" fill="var(--muted)">月台实时到货（4,866 万箱） · 上游完工脉冲 · 158 条路网运价与 67 号园容限</text>
-    </g>
-
-    <!-- Causal Boundary -->
-    <g>
-      <rect x="804" y="16" width="296" height="76" rx="12" fill="var(--surface-soft)" stroke="var(--orange)" stroke-dasharray="5 3"/>
-      <text x="952" y="46" text-anchor="middle" font-family="var(--font-serif)" font-size="14" font-weight="700" fill="var(--orange)">单向时间因果防火墙</text>
-      <text x="952" y="71" text-anchor="middle" font-size="11.5" fill="var(--muted)">任意时刻仅可见已发生历史 · 零泄露</text>
-    </g>
-
-    <line x1="150" y1="92" x2="150" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
-    <line x1="400" y1="92" x2="400" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
-    <line x1="650" y1="92" x2="650" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
-
-    <!-- Tier 2 Left: 3 Online Stages -->
-    <g class="${nodeCls(1)}" data-algo-stage="1" role="button" tabindex="0" aria-label="02 短临到货概率预测">
-      <rect class="algo-node-bg" x="20" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(1)}" stroke-width="${swOf(1)}"/>
-      <text x="38" y="156" font-size="11" font-weight="700" fill="var(--cyan)">02 · 感知层</text>
-      <text x="38" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">短临到货预测</text>
-      <text x="38" y="210" font-size="11.5" fill="var(--ink)">• 融合历史节奏与上游脉冲</text>
-      <text x="38" y="232" font-size="11.5" fill="var(--ink)">• 输出到货期望与波动区间</text>
-      <text x="38" y="262" font-size="11" font-weight="600" fill="var(--cyan)">➔ 支撑精准满载判断</text>
-    </g>
-
-    <line x1="254" y1="206" x2="280" y2="206" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#mkFlow)"/>
-
-    <g class="${nodeCls(2)}" data-algo-stage="2" role="button" tabindex="0" aria-label="03 物理估值与多站候选">
-      <rect class="algo-node-bg" x="284" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(2)}" stroke-width="${swOf(2)}"/>
-      <text x="302" y="156" font-size="11" font-weight="700" fill="var(--teal)">03 · 运筹层</text>
-      <text x="302" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">物理估值与门控</text>
-      <text x="302" y="210" font-size="11.5" fill="var(--ink)">• 保护自然满载直发车</text>
-      <text x="302" y="232" font-size="11.5" fill="var(--ink)">• 生成合法两站 / 多站候选</text>
-      <text x="302" y="262" font-size="11" font-weight="600" fill="var(--teal)">➔ 剔除亏损盲拼方案</text>
-    </g>
-
-    <line x1="518" y1="206" x2="544" y2="206" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#mkFlow)"/>
-
-    <g class="${nodeCls(3)}" data-algo-stage="3" role="button" tabindex="0" aria-label="04 长期价值修正与无冲突打包">
-      <rect class="algo-node-bg" x="548" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(3)}" stroke-width="${swOf(3)}"/>
-      <text x="566" y="156" font-size="11" font-weight="700" fill="var(--violet)">04 · 决策层</text>
-      <text x="566" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">价值修正与打包</text>
-      <text x="566" y="210" font-size="11.5" fill="var(--ink)">• 修正跨小时队列连锁影响</text>
-      <text x="566" y="232" font-size="11.5" fill="var(--ink)">• 同分钟全局无冲突组合</text>
-      <text x="566" y="262" font-size="11" font-weight="600" fill="var(--violet)">➔ 输出最优派车指令</text>
-    </g>
-
-    <!-- Tier 2 Right: Rolling Self-Evolution -->
-    <g class="${nodeCls(4)}" data-algo-stage="4" role="button" tabindex="0" aria-label="05 零历史在线滚动更新">
-      <rect class="algo-node-bg" x="804" y="128" width="296" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(4)}" stroke-width="${swOf(4)}"/>
-      <text x="822" y="156" font-size="11" font-weight="700" fill="var(--orange)">05 · 闭环层</text>
-      <text x="822" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">在线滚动自学习</text>
-      <text x="822" y="210" font-size="11.5" fill="var(--ink)">• 零外部历史，定期回看已发生流</text>
-      <text x="822" y="232" font-size="11.5" fill="var(--ink)">• 平滑融合更新，防止策略震荡</text>
-      <text x="822" y="262" font-size="11" font-weight="600" fill="var(--orange)">⬅ 周期回传校准参数与权重</text>
-    </g>
-
-    <!-- Feedback Line -->
-    <path d="M 804 308 H 146 Q 136 308 136 298 V 288" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkLoop)"/>
-    <line x1="664" y1="308" x2="664" y2="288" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkLoop)"/>
-
-    <!-- Tier 3: Execution Bar -->
-    <line x1="664" y1="284" x2="664" y2="334" stroke="var(--gain)" stroke-width="1.8" marker-end="url(#mkGain)"/>
-    <rect x="20" y="338" width="1080" height="56" rx="12" fill="var(--surface-soft)" stroke="var(--gain)" stroke-opacity="0.45"/>
-    <text x="42" y="371" font-size="12.5" font-weight="700" fill="var(--gain)">执行交付闭环</text>
-    <text x="168" y="371" font-size="12" fill="var(--ink)">① 扣减起点库存 → ② 写入在途容量锁 → ③ 抵站动态实装 → ④ 官方逐车校验 9/9 通过 · 截断 0 差异</text>
-  </svg>`;
-}
-
-function renderStageInspector(idx) {
-  const s = ARCH_MODULES[idx] || ARCH_MODULES[0];
-  return `<div class="algo-stage-inspector">
-    <div class="algo-insp-head">
-      <h3>${s.num} · ${esc(s.short)}</h3>
-      <span class="tag">${esc(s.layer)}</span>
-    </div>
-    <p style="font-size:13.5px;color:var(--ink);line-height:1.65;margin-bottom:10px">${esc(s.summary)}</p>
-    <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);line-height:1.65">
-      ${s.points.map(x => `<li>${esc(x)}</li>`).join('')}
-    </ul>
-  </div>`;
 }
 
 function renderMicroSimSvg(stepIdx) {
@@ -463,20 +297,16 @@ function buildHtml(v13) {
     </div>
   </section>
 
-  <!-- 1. Interactive 4-Layer Architecture -->
   <section class="panel bento-spot section" id="algoArchSec">
-    ${panelHead(
-      '求解流程（点击模块查看说明）',
-      '从双源实时数据接入、短临概率预测、满载门控估值到同分钟无冲突组合的完整过程',
-      tag(`模块 ${ARCH_MODULES[state.activeStage].num}`),
-    )}
-    <div class="algo-arch-tabs" id="algoArchTabs" role="tablist" aria-label="架构模块">
-      ${ARCH_MODULES.map(
-        (m, i) => `<button type="button" class="algo-arch-tab ${i === state.activeStage ? 'on' : ''}" data-algo-stage="${i}"><b>${m.num}</b>${esc(m.tabLabel)}</button>`,
-      ).join('')}
+    ${panelHead('求解流程：三模块协同', '以当前可见信息为边界，预测未来到货、学习动作价值，并生成可执行派车方案', tag('在线滚动优化'))}
+    <div class="framework-input"><b>实时状态与已发生数据</b><span>月台库存 · 上游完工 · 在途车辆 · 路网与约束</span></div>
+    <div class="framework-connector" aria-hidden="true">↓</div>
+    <div class="framework-grid">
+      <a class="framework-node" href="#algorithm-forecast"><span class="framework-num">01 / 预测</span><h3>短临到货预测</h3><p>估计等待与抵站时段的货量及不确定性。</p><ul><li>近期到货节奏与上游信息</li><li>多时长预测与在线校准</li></ul><strong>查看预测流程 →</strong></a>
+      <a class="framework-node" href="#algorithm-value"><span class="framework-num">02 / 学习</span><h3>反事实价值学习</h3><p>比较候选动作的后续影响，学习价值修正。</p><ul><li>决策状态与反事实回放</li><li>集成学习与策略迭代</li></ul><strong>查看学习流程 →</strong></a>
+      <a class="framework-node" href="#algorithm-decision"><span class="framework-num">03 / 决策</span><h3>在线拼车决策</h3><p>综合预测和价值评估，选择可执行方案。</p><ul><li>约束筛选与候选评分</li><li>无冲突组合与发车执行</li></ul><strong>查看决策流程 →</strong></a>
     </div>
-    <div id="algoArchSvgHost">${renderArchBlueprintSvg(state.activeStage)}</div>
-    <div id="algoStageInspHost">${renderStageInspector(state.activeStage)}</div>
+    <div class="framework-output"><b>滚动执行与反馈</b><span>发车、更新库存与在途状态；预测及价值模型按检查点利用已发生数据更新</span></div>
   </section>
 
   <!-- 2. Interactive 6-Step Single-Minute Decision Walkthrough -->
@@ -521,18 +351,6 @@ function paint() {
   body.innerHTML = buildHtml(state.v13);
   bindChartTooltips(body);
   bindSpotlightCards(body);
-}
-
-function updateArchOnly() {
-  const svgHost = document.querySelector('#algoArchSvgHost');
-  const inspHost = document.querySelector('#algoStageInspHost');
-  const tagEl = document.querySelector('#algoArchSec .phead .tag');
-  if (svgHost) svgHost.innerHTML = renderArchBlueprintSvg(state.activeStage);
-  if (inspHost) inspHost.innerHTML = renderStageInspector(state.activeStage);
-  if (tagEl) tagEl.textContent = `模块 ${ARCH_MODULES[state.activeStage].num}`;
-  document.querySelectorAll('#algoArchTabs [data-algo-stage]').forEach(btn => {
-    btn.classList.toggle('on', Number(btn.dataset.algoStage) === state.activeStage);
-  });
 }
 
 function updateMicroOnly() {
@@ -589,12 +407,6 @@ async function load() {
 on('click', '[data-algo-retry]', () => {
   if (currentId() !== 'algorithm') return;
   load();
-});
-
-on('click', '[data-algo-stage]', el => {
-  if (currentId() !== 'algorithm') return;
-  state.activeStage = Number(el.dataset.algoStage) || 0;
-  updateArchOnly();
 });
 
 on('click', '[data-algo-step]', el => {
