@@ -179,14 +179,14 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           tip: `<b>反例：有货就拼</b><br>月增支 <b>${fmtMoneyVal(model.naiveCost - model.baseCost, true)}（+${model.naiveRatePct}%）</b>`,
         },
         {
-          label: '10%门槛',
-          sub: '关闭预测',
+          label: '拼车省超10%',
+          sub: '对照策略·不预测',
           from: naiveWan,
           to: bufferedWan,
           topVal: fmtMoneyVal(model.bufferedCost - model.naiveCost, true),
           kind: 'tradeoff',
           bridgeTo: bufferedWan,
-          tip: `<b>加 10% 门槛（关闭预测）</b><br>相对盲拼少亏 ${fmtMoneyVal(model.naiveCost - model.bufferedCost)}，总成本 ${fmtMoneyVal(model.bufferedCost)}`,
+          tip: `<b>拼车成本筛选：关闭预测的对照策略</b><br>仅当预计拼车分摊费用比直发分摊费用低超过 10% 时才考虑拼车。<br>相对盲拼少花 ${fmtMoneyVal(model.naiveCost - model.bufferedCost)}，月运费 ${fmtMoneyVal(model.bufferedCost)}。`,
         },
         {
           label: '开启预测',
@@ -253,7 +253,7 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           topVal: fmtMoneyVal(model.save100Cost, true),
           kind: 'gain',
           bridgeTo: baseWan - save100Wan,
-          tip: `<b>100 分钟攒满档（主力省钱引擎）</b><br>覆盖 ${model.g100Count} 组低载稀疏线，减少 <b>${fmt(Math.abs(model.t100Delta))} 趟</b>尾车<br>单项释放运费 <b>${fmtMoneyVal(model.save100Cost, true)}</b>`,
+          tip: `<b>部分线路等待上限从 60 调整至 100 分钟</b><br>${model.g100Count} 组线路和货类的直发车次变化 ${fmt(model.t100Delta)} 趟，运费变化 <b>${fmtMoneyVal(model.save100Cost, true)}</b>。`,
         },
         {
           label: '部分线路缩至40′',
@@ -263,17 +263,17 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           topVal: fmtMoneyVal(model.add40Cost, true),
           kind: 'tradeoff',
           bridgeTo: tieredWan,
-          tip: `<b>40 分钟极速档（换回等待预算）</b><br>覆盖 ${model.g40Count} 组高频干线，缩短等待以对冲全网平均等待<br>增加发车 ${fmt(model.t40Delta)} 趟，投入 <b>${fmtMoneyVal(model.add40Cost, true)}</b>`,
+          tip: `<b>部分线路等待上限从 60 调整至 40 分钟</b><br>${model.g40Count} 组线路和货类缩短等待，直发车次变化 ${fmt(model.t40Delta)} 趟，运费变化 <b>${fmtMoneyVal(model.add40Cost, true)}</b>。`,
         },
         {
-          label: '调整后直发运费',
-          sub: '平均等待不超过基准',
+          label: '分线路时限直发',
+          sub: '全部直发，不含拼车',
           from: yMin,
           to: tieredWan,
           topVal: fmtMoneyVal(model.tieredCost),
           badge: `净省 ${fmtMoneyVal(model.baseCost - model.tieredCost)} (−${model.tierRatePct}%)`,
           kind: 'final',
-          tip: `<b>40/60/100 换档搜索商业主建议（单独报告）</b><br>月总运费：${fmtMoneyVal(model.tieredCost)}，净省 <b>${fmtMoneyVal(model.baseCost - model.tieredCost)}（${model.tierRatePct}%）</b><br>平均等待 ${model.tieredMeanWait.toFixed(2)} 分（不超基准）；后 10 天留出实省 ${model.holdoutRatePct}%`,
+          tip: `<b>按线路设置 40 / 60 / 100 分钟等待上限</b><br>各线路仍然直发，此结果不包含拼车。<br>8 月运费 ${fmtMoneyVal(model.tieredCost)}，较统一 60 分钟直发节省 <b>${fmtMoneyVal(model.baseCost - model.tieredCost)}（${model.tierRatePct}%）</b>。<br>平均等待 ${model.tieredMeanWait.toFixed(2)} 分钟；另有后 10 天冻结留出检验，节省 ${model.holdoutRatePct}%。`,
         },
       ];
 

@@ -24,7 +24,7 @@ const BASE = 60;
 const state = {
   request: 0,
   bundle: null,
-  waterfallMode: 'savings',
+  waterfallMode: 'risk',
   activeDt: getSettings().defaultDt || 60,
   paretoPlaying: false,
   paretoTimer: 0,
@@ -418,10 +418,10 @@ function buildCockpitHtml(bundle) {
     <section class="bento-spot panel">
       ${panelHead(
         '运费如何变化',
-        '以统一 60 分钟直发为基准，对比调整等待时限与不同拼车策略的运费',
+        '以统一 60 分钟直发为基准：分别比较拼车策略与调整等待时限的运费',
         `<div class="segment" role="tablist" aria-label="瀑布图切换">
-          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">调整等待时限</button>
           <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">拼车策略对比</button>
+          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">调整等待时限</button>
         </div>`,
       )}
       <div id="waterfallHost">${renderCostWaterfallChart(wfModel, state.waterfallMode)}</div>
