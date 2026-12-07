@@ -711,9 +711,10 @@
 .method-heading > span { color: var(--muted); font-size: 12px; }
 .method-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .method-stage { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
-.method-stage span { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
-.method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); }
-.method-stage p, .method-note p { margin: 0; color: var(--ink); }
+.method-stage span { color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); font-size: 15.5px; line-height: 1.5; }
+.method-stage p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.method-note p { margin: 0; color: var(--ink); }
 .framework-input, .framework-output, .method-flow-input, .method-flow-output { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink); font-size: 13px; line-height: 1.7; }
 .framework-input b, .framework-output b, .method-flow-input b { color: var(--teal); }
 .framework-output { margin-top: 18px; border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); }
@@ -730,11 +731,10 @@
 .framework-node ul { flex: 1; margin: 16px 0; padding-left: 18px; }
 .framework-node strong { color: var(--teal); font-size: 12px; }
 .method-stage { position: relative; }
-.method-stage { border-top: 3px solid var(--teal); }
-.method-stage:nth-child(3n + 2) { border-top-color: var(--violet); }
-.method-stage:nth-child(3n) { border-top-color: var(--cyan); }
+.method-stage { border-top: 3px solid color-mix(in srgb, var(--teal) 45%, var(--line)); }
 .method-stage span { color: var(--teal); }
 .method-detail-grid .framework-node { cursor: default; }
+.method-detail-grid .framework-node:nth-child(n) { border-top-color: color-mix(in srgb, var(--teal) 45%, var(--line)); }
 .method-detail-grid .framework-node:hover { transform: none; }
 .method-detail-grid .framework-node p { color: var(--ink); }
 .method-example { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
@@ -746,9 +746,9 @@
 .method-flow-algorithm-forecast .method-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .method-flow-algorithm-forecast .method-stage { min-height: 150px; background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 8%, var(--surface)), var(--surface)); }
 .method-flow-algorithm-value .method-stages { display: block; position: relative; padding-left: 25px; }
-.method-flow-algorithm-value .method-stages::before { content: ''; position: absolute; top: 20px; bottom: 20px; left: 7px; width: 2px; background: color-mix(in srgb, var(--violet) 45%, var(--line)); }
-.method-flow-algorithm-value .method-stage { display: grid; grid-template-columns: 78px 155px minmax(0, 1fr); align-items: baseline; gap: 12px 14px; margin-bottom: 10px; padding: 16px 20px; border-top: 1px solid var(--line); border-left: 3px solid var(--violet); }
-.method-flow-algorithm-value .method-stage::before { content: ''; position: absolute; left: -24px; top: 23px; width: 10px; height: 10px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 0 4px var(--surface); }
+.method-flow-algorithm-value .method-stages::before { content: ''; position: absolute; top: 20px; bottom: 20px; left: 7px; width: 2px; background: color-mix(in srgb, var(--teal) 32%, var(--line)); }
+.method-flow-algorithm-value .method-stage { display: grid; grid-template-columns: 78px 155px minmax(0, 1fr); align-items: baseline; gap: 12px 14px; margin-bottom: 10px; padding: 16px 20px; border-top: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--teal) 45%, var(--line)); }
+.method-flow-algorithm-value .method-stage::before { content: ''; position: absolute; left: -24px; top: 23px; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--teal) 55%, var(--surface)); box-shadow: 0 0 0 4px var(--surface); }
 .method-flow-algorithm-value .method-stage h3 { margin: 0; }
 .method-flow-algorithm-decision .method-stage { min-height: 165px; }
 .method-flow-algorithm-decision .method-stage span { display: inline-block; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--teal) 11%, transparent); }

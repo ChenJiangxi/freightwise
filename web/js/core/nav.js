@@ -34,7 +34,7 @@ export const NAV = [
     title: '应用落地',
     pages: [
       { id: 'judge', label: '边界与落地路线', icon: 'shield' },
-      { id: 'windows', label: '按线路调整等待时限', icon: 'sliders' },
+      { id: 'windows', label: '线路等待时限', icon: 'sliders' },
     ],
   },
 ];
