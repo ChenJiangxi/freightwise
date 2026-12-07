@@ -185,11 +185,13 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
 
   <!-- Future extensions are hypotheses, not validated savings. -->
   <section class="bento-spot panel section">
-    ${panelHead('后续可探索方向', '从车型、路线和数据三个角度，进一步拓展运输优化的决策范围', tag('未来展望'))}
+    ${panelHead('后续可探索方向', '从车型、路线、数据、时效和现场变化等角度，进一步拓展运输优化', tag('未来展望'))}
     <div class="roadmap-steps">
       <div class="roadmap-step"><span class="roadmap-phase">方向 01 · 车型</span><h3>联合选择车型与发车方案</h3><p>结合不同车型的容量、运价和可用数量，研究小批量货流使用小车或高峰线路使用大车的条件，并核对装卸、场地与实际报价。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 02 · 路线</span><h3>扩展多站路线与车辆协同</h3><p>现有方法已支持部分多站候选；后续可探索更广的候选路线、车辆与站点资源协同，并权衡绕行、求解速度和到货不确定性。</p></div>
-      <div class="roadmap-step"><span class="roadmap-phase">方向 03 · 数据</span><h3>接入上游信息与动态时效</h3><p>完善上游完工与目的园区的关联，评估更早的到货信号；结合不同货类的截单要求，研究等待时限与拼车的联合决策。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 03 · 数据</span><h3>接入更及时的上游信息</h3><p>完善上游完工与目的园区的关联，结合波次和生产进度，评估更早的到货信号如何改善预测与发车安排。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 04 · 时效</span><h3>统筹运输成本与服务时效</h3><p>结合不同货类的截单要求与延迟代价，探索差异化等待时限，并研究等待时限与拼车方案的联合决策。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 05 · 执行</span><h3>应对现场动态变化</h3><p>考虑车辆晚到、货量波动或装卸受阻等情况，研究计划的滚动调整和异常后的备用派车方案。</p></div>
     </div>
   </section>
 
