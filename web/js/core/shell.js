@@ -75,6 +75,11 @@ export function toggleTheme() {
 let sidebarBuilt = false;
 let barBuilt = false;
 
+function closeAccountMenu() {
+  document.querySelector('#accountPopover')?.classList.remove('open');
+  document.querySelector('[data-action="toggleAccountMenu"]')?.setAttribute('aria-expanded', 'false');
+}
+
 function updateThemeButton() {
   const isDark = getTheme() === 'obsidian';
   const btn = document.querySelector('#barThemeToggle');
@@ -91,7 +96,6 @@ export function refreshAuditPill() {
 
 export function renderChrome(id) {
   const current = pageInfo(id);
-  const s = app.source;
 
   const sidebar = document.querySelector('#sidebar');
   if (!sidebarBuilt || !sidebar.querySelector('.nav')) {
@@ -110,10 +114,26 @@ export function renderChrome(id) {
           .join('')}</div>`,
       ).join('')}</nav>
       <div class="sidefoot">
-        <button type="button" class="sourcebox" data-action="dataMethod">
-          <b>${icon('db', true)}${monthLabel()}全量数据</b>
-          <small>${fmt(s.parks)} 园区 · ${fmt(s.lanes)} 线路</small>
-        </button>
+        <div class="side-account-wrap">
+          <div class="account-popover" id="accountPopover" role="menu" aria-label="账户与工作台选项">
+            <div class="user-pop-head">
+              <b>Freightwise 团队</b>
+              <small>访客 · 决策工作台</small>
+            </div>
+            <button type="button" class="user-pop-item" data-account-menu="settings" role="menuitem">${icon('sliders', true)}<span>系统设置</span></button>
+            <button type="button" class="user-pop-item" data-account-menu="dataMethod" role="menuitem">${icon('db', true)}<span>数据与口径</span></button>
+            <div class="user-pop-sep"></div>
+            <button type="button" class="user-pop-item" data-account-menu="cover" role="menuitem">${icon('flag', true)}<span>返回产品封面</span></button>
+          </div>
+          <button type="button" class="account-card" data-action="toggleAccountMenu" aria-haspopup="true" aria-expanded="false" title="账户与系统设置">
+            <span class="account-avatar" aria-hidden="true">FW</span>
+            <span class="account-meta">
+              <b>Freightwise 团队</b>
+              <small>访客 · 决策工作台</small>
+            </span>
+            <span class="account-caret" aria-hidden="true">${icon('next', true)}</span>
+          </button>
+        </div>
       </div>`;
   }
   const activeNavId = current.parent || id;
@@ -144,13 +164,7 @@ export function renderChrome(id) {
         <button type="button" class="bar-icon-btn" id="barThemeToggle" data-action="toggleTheme" title="${isDark ? '切换为浅色模式' : '切换为深色模式'}" aria-label="${isDark ? '切换为浅色模式' : '切换为深色模式'}">
           ${icon(isDark ? 'sun' : 'moon')}
         </button>
-        <button type="button" class="bar-icon-btn" data-action="gotoCoverPortal" title="返回产品封面" aria-label="返回产品封面">
-          ${icon('flag')}
-        </button>
-        <button type="button" class="bar-icon-btn" data-action="toggleSettings" title="系统设置" aria-label="系统设置">
-          ${icon('sliders')}
-        </button>
-        <button type="button" class="bar-ai-btn" data-action="toggleCopilot" title="打开智能检索助手">
+        <button type="button" class="bar-ai-btn" data-action="toggleCopilot" title="打开智能助手">
           ${icon('spark', true)}<span>AI 助手</span>
         </button>
       </div>`;
@@ -161,11 +175,6 @@ export function renderChrome(id) {
     if (cp) cp.textContent = current.label;
     updateThemeButton();
   }
-}
-
-function monthLabel() {
-  const month = Number((app.source.start || '').slice(5, 7));
-  return month ? `${month} 月` : '';
 }
 
 export function pageHeader(desc, controls = '', meta = sourceMeta()) {
@@ -192,6 +201,14 @@ function dataMethod() {
 registerActions({
   menu: () => document.body.classList.toggle('navopen'),
   toggleTheme,
+  toggleAccountMenu: () => {
+    const pop = document.querySelector('#accountPopover');
+    const btn = document.querySelector('[data-action="toggleAccountMenu"]');
+    if (!pop) return;
+    const opening = !pop.classList.contains('open');
+    pop.classList.toggle('open', opening);
+    btn?.setAttribute('aria-expanded', String(opening));
+  },
   gotoCoverPortal: () => showPortal('cover'),
   timeDetails,
   dataMethod,
@@ -201,5 +218,26 @@ on('click', '[data-set-theme]', el => {
   setTheme(el.dataset.setTheme);
 });
 
-on('click', '#sidebar a, #sidebar button', () => document.body.classList.remove('navopen'));
+on('click', '[data-account-menu]', el => {
+  const act = el.dataset.accountMenu;
+  closeAccountMenu();
+  document.body.classList.remove('navopen');
+  if (act === 'settings') {
+    window.dispatchEvent(new CustomEvent('fw-open-settings'));
+  } else if (act === 'dataMethod') {
+    dataMethod();
+  } else if (act === 'cover') {
+    showPortal('cover');
+  }
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.side-account-wrap')) closeAccountMenu();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeAccountMenu();
+});
+
+on('click', '#sidebar a', () => document.body.classList.remove('navopen'));
 on('click', '#shade', () => document.body.classList.remove('navopen'));
