@@ -416,7 +416,7 @@ function buildHtml(v13) {
       <span class="algo-kicker">${icon('cpu', true)}园区转运优化方法</span>
       <span class="tag">严格零历史 · 9/9 官方校验通过</span>
     </div>
-    <h2 class="algo-hero-title">结合到货预测、后续价值评估与拼车决策的在线排车方法</h2>
+    <h2 class="algo-hero-title">短临预测与反事实价值学习协同驱动的在线拼车优化方法</h2>
     <p class="algo-hero-sub">不改变现行时限和车型约束、不使用外部历史，8 月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>${moneyPhrase(s.totalSavings / (v13.runs?.length || 9))}</b>）。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
@@ -483,7 +483,7 @@ function buildHtml(v13) {
   <section class="panel bento-spot section" id="algoMicroSim">
     ${panelHead(
       '单分钟派车过程演示',
-      '逐步查看一趟合法拼车从触发、预测、估值到发车的完整过程',
+      '示意案例：逐步查看一趟拼车从触发、预测、估值到发车的过程，数值仅用于说明',
       `<button type="button" class="btn ${state.simPlaying ? 'primary' : ''}" data-algo-play>${state.simPlaying ? '⏸ 暂停' : '▶ 自动演示'}</button>`,
     )}
     <div class="algo-step-bar" id="algoStepBar">
@@ -642,7 +642,7 @@ on('click', '[data-algo-play]', () => {
 export default {
   id: 'algorithm',
   render() {
-    return `${pageHeader('核心优化方案：因果短临预测 ＋ Learning 长期价值评估 ＋ 启发式运筹决策。')}<div id="algoBody">${loading('正在加载优化方案架构…')}</div>`;
+    return `${pageHeader('整体框架：短临到货预测、反事实价值学习与在线拼车决策。')}<div id="algoBody">${loading('正在加载优化方案架构…')}</div>`;
   },
   mount() {
     stopSimPlay();

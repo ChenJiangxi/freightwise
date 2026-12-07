@@ -15,7 +15,12 @@ export const NAV = [
   },
   {
     title: '优化方案',
-    pages: [{ id: 'algorithm', label: '预测与决策方案', icon: 'cpu' }],
+    pages: [
+      { id: 'algorithm', label: '整体框架', icon: 'cpu' },
+      { id: 'algorithm-forecast', label: '短临到货预测', icon: 'trend' },
+      { id: 'algorithm-value', label: '反事实价值学习', icon: 'spark' },
+      { id: 'algorithm-decision', label: '在线拼车决策', icon: 'merge' },
+    ],
   },
   {
     title: '量化验证',

@@ -692,3 +692,33 @@
     border-top: 1px solid var(--line-soft);
   }
 }
+.method-hero {
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.method-eyebrow { display: flex; justify-content: space-between; gap: 16px; color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.method-eyebrow span { color: var(--muted); font-family: var(--font-num); }
+.method-label { margin: 36px 0 8px; color: var(--cyan); font-weight: 700; }
+.method-hero h2 { margin: 0; color: var(--ink-strong); font-family: var(--font-serif); font-size: clamp(26px, 3.3vw, 42px); line-height: 1.25; }
+.method-intro { max-width: 760px; margin: 18px 0 0; color: var(--ink); font-size: 16px; line-height: 1.9; }
+.method-question { display: grid; gap: 9px; margin-top: 32px; padding: 20px 24px; border-left: 3px solid var(--cyan); background: var(--surface-soft); }
+.method-question small, .method-note small { color: var(--muted); font-size: 12px; }
+.method-question strong { color: var(--ink-strong); line-height: 1.7; }
+.method-process { padding: clamp(22px, 3vw, 36px); }
+.method-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 24px; }
+.method-heading small { color: var(--cyan); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.method-heading h2 { margin: 7px 0 0; color: var(--ink-strong); font-size: 22px; }
+.method-heading > span { color: var(--muted); font-size: 12px; }
+.method-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.method-stage { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.method-stage span { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+.method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); font-size: 17px; }
+.method-stage p, .method-note p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.85; }
+.method-note { display: flex; align-items: end; justify-content: space-between; gap: 28px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.method-note > div { max-width: 800px; }
+.method-note h3 { margin: 8px 0; color: var(--ink-strong); font-size: 18px; }
+.method-note a { flex-shrink: 0; color: var(--cyan); font-weight: 700; text-decoration: none; }
+.method-note a:hover { text-decoration: underline; }
+@media (max-width: 760px) { .method-stages { grid-template-columns: 1fr; } .method-note { align-items: start; flex-direction: column; } }
