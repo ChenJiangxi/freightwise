@@ -159,11 +159,11 @@ function updateCoverMetrics() {
   };
   set('#cmBoxes', `${m.boxesWan} 万箱`);
   set('#cmNetwork', `覆盖 ${m.parks} 个园区 · ${m.lanes} 条有向线路`);
-  set('#cmDrop', `误差 ↓ ${m.upstreamDrop}%`);
-  set('#cmChecks', `省 ${m.onlineMean}`);
-  set('#cmOnline', `九档平均节约 · 累计省 ¥${m.onlineSaveWan} 万`);
-  set('#cmTierSave', `省 ${m.tierRate}`);
-  set('#cmTierRate', `平均等待不变 · 月省 ¥${m.tierSaveWan} 万`);
+  set('#cmDrop', `↓ ${m.upstreamDrop}%`);
+  set('#cmChecks', `↓ ${m.onlineMean}`);
+  set('#cmOnline', `九档平均降本 · 累计降 ¥${m.onlineSaveWan} 万`);
+  set('#cmTierSave', `↓ ${m.tierRate}`);
+  set('#cmTierRate', `平均等待不变 · 月降 ¥${m.tierSaveWan} 万`);
 }
 
 function renderPortal() {
@@ -213,18 +213,18 @@ function renderPortal() {
       </article>
       <article class="cover-pillar">
         <small>预测效果</small>
-        <strong class="violet" id="cmDrop">误差 ↓ ${m.upstreamDrop}%</strong>
-        <p>引入上游完工信号 · 15 分钟到货预测</p>
+        <strong class="violet" id="cmDrop">↓ ${m.upstreamDrop}%</strong>
+        <p>15 分钟到货预测误差降幅</p>
       </article>
       <article class="cover-pillar">
         <small>固定时限 · 优化方法</small>
-        <strong class="amber" id="cmChecks">省 ${m.onlineMean}</strong>
-        <p id="cmOnline">九档平均节约 · 累计省 ¥${m.onlineSaveWan} 万</p>
+        <strong class="amber" id="cmChecks">↓ ${m.onlineMean}</strong>
+        <p id="cmOnline">九档平均降本 · 累计降 ¥${m.onlineSaveWan} 万</p>
       </article>
       <article class="cover-pillar">
         <small>调整时限 · 按线路分档</small>
-        <strong class="emerald" id="cmTierSave">省 ${m.tierRate}</strong>
-        <p id="cmTierRate">平均等待不变 · 月省 ¥${m.tierSaveWan} 万</p>
+        <strong class="emerald" id="cmTierSave">↓ ${m.tierRate}</strong>
+        <p id="cmTierRate">平均等待不变 · 月降 ¥${m.tierSaveWan} 万</p>
       </article>
     </section>
   </div>`;
