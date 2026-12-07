@@ -8,7 +8,7 @@ import { beijingTime, esc, fmt, moneyNum, moneyUnit, pct, signedRate, wan } from
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, loading, pager, route, smallGrid, table, tag, textButton } from '../core/ui.js';
+import { failure, icon, loading, panelHead, smallGrid, table, tag, textButton } from '../core/ui.js';
 import { CASE_DT } from './case-data.js';
 import { corridorTo5 } from './flow.js';
 import { openSimulations } from './simulations.js';
@@ -72,29 +72,33 @@ function content(sim, flow, windows, v13) {
   const origins = corridor.map(r => r.origin).join('、');
   const u = flow.upstream;
   const improved = u.groups.filter(g => g.upstreamWmape !== null && g.upstreamWmape < g.baselineWmape).length;
-  return `<div class="direction-cards">
+  return `<section class="panel bento-spot section" aria-label="改进方向总览结论">
+    ${panelHead('改进方向总览：现行约束内即落 vs 放宽约束扩展', '先在现行时效与车型约束下兑现稳定降本，再按业务条件分步放宽约束', tag('方向总览'))}
+    <p class="explain" style="margin:0"><b>现行约束内即落：</b>采用<b>优化方法（同档拼车）</b>替代经验直发，九档均省 <b>${v13 ? (v13.summary.meanSavingsRate * 100).toFixed(2) : '—'}%</b>（零外部历史，逐车校验全通过）。<b>放宽约束扩展：</b>三档分流（均等不变月省 ¥221.11 万）可作为首批商业试点，小车型询价与二期上游主键打通则作为中长期扩展。</p>
+  </section>
+  <div class="direction-cards">
   ${windowsCard(windows)}
   ${card(
     v13 && v13Cur
       ? {
-          badge: tag('同档合规 · 校验通过'),
+          badge: tag('现行约束 · 校验通过'),
           icon: 'truck',
-          title: '以在线智能拼车替代静态规则',
+          title: '优化方法（同档拼车）替代静态直发',
           value: `${(v13.summary.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均节约率</small>`,
-          text: `盲目“有货就拼”在 ${CASE_DT}′ 档增支 +${pct(blind.cost - a.cost, a.cost, 1)}；在线智能拼车在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
-          how: '结合短临到货预测、自然满载车保护与同分钟无冲突组合，在现行约束下自动识别高收益顺路拼车。',
+          text: `盲目“有货就拼”在 ${CASE_DT}′ 档增支 +${pct(blind.cost - a.cost, a.cost, 1)}；优化方法在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
+          how: '结合短临到货预测、自然满载车保护、长期价值评估与同分钟无冲突组合，在现行约束下自动识别高收益顺路拼车。',
           limits: `9/9 档通过官方逐车与截断校验；离线留出验证省 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}，上线后需持续监控日度货流变化。`,
-          actions: `<a class="btn primary" href="#algorithm">查看算法原理</a><button type="button" class="btn" data-direction="simulation">看仿真对照</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
+          actions: `<a class="btn primary" href="#algorithm">查看优化方案</a><button type="button" class="btn" data-direction="simulation">看量化验证</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
         }
       : {
-          badge: tag('同档仿真已验证'),
+          badge: tag('现行约束已验证'),
           icon: 'truck',
-          title: '让跨园集货按历史成本选择规则',
-          value: `${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}<small>% 九档平均净节约率</small>`,
-          text: `只看当前库存的拼车，在 ${CASE_DT} 分钟档增加 ${pct(blind.cost - a.cost, a.cost, 2)} 的运费。滚动校准该档节省 ${wan(online.savings)} 万元。`,
-          how: '按目的地与货类核对整组成本，保留直发兜底，并追查仍然亏损的组合。',
-          limits: '当前验证覆盖一站集货和已到货预留，新月份仍需检验。',
-          actions: `<button type="button" class="btn primary" data-direction="simulation">看策略仿真</button>${textButton('查事后配对机会', 'data-direction="pairs"')}${textButton('看提前拼车反例', 'data-direction="case"')}`,
+          title: '优化方法（同档拼车）',
+          value: `${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均净节约率</small>`,
+          text: `盲目拼车在 ${CASE_DT} 分钟档增支 ${pct(blind.cost - a.cost, a.cost, 2)}；优化方法在现行约束下稳定实现正向降本。`,
+          how: '按目的地与货类核对整组成本，保留满载直发保护。',
+          limits: '需持续监控日度货流变化。',
+          actions: `<button type="button" class="btn primary" data-direction="simulation">看量化验证</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
         },
   )}
   ${card({
@@ -147,41 +151,8 @@ on('click', '[data-direction]', element => {
     simulation: () => openSimulations(CASE_DT, state.v13 ? 'neural_or_v13' : 'adaptive'),
     waiting: waitingTable,
     case: () => go('replay'),
-    pairs: openPairs,
   };
   actions[element.dataset.direction]?.();
-});
-
-// ---------- Offline pairing opportunities (modal) ----------
-
-const PAIRS_PER_PAGE = 8;
-let pairsPage = 0;
-
-function pairsModal() {
-  const o = app.analysis.offline;
-  const pages = Math.ceil(o.lanes.length / PAIRS_PER_PAGE);
-  const rows = o.lanes
-    .slice(pairsPage * PAIRS_PER_PAGE, (pairsPage + 1) * PAIRS_PER_PAGE)
-    .map(([a, b, d, c, n, v]) => `<tr><td>${route(a, b, d)}</td><td>${CARGO_NAMES[c]}</td><td>${n}</td><td>${fmt(v)}</td></tr>`)
-    .join('');
-  showModal(
-    '同一目的地的跨园配对机会',
-    tag(`${CASE_DT} 分钟 · 事后离线配对`, 'amber') +
-      smallGrid([['互不重复的配对', fmt(o.pairs) + ' 对'], ['对应运费差额', wan(o.savings) + ' 万元']]) +
-      `<p class="explain">保留两辆原直发尾车的装箱清单，筛掉混装、超载、赶不上截止时间或绕行更贵的组合。按价差由高到低选取，每趟原车最多使用一次。</p>${table(['集货路线', '货类', '配对数', '价差 / 元'], rows)}` +
-      pager(`第 ${pairsPage + 1} / ${pages} 页`, 'data-pairs-page="-1"', 'data-pairs-page="1"', pairsPage === 0, pairsPage + 1 >= pages) +
-      '<p class="hint">使用了完整月份的已知车次。这是一组可行机会，不能计作在线排车节约率，也不代表最优配对。</p>',
-  );
-}
-
-function openPairs() {
-  pairsPage = 0;
-  pairsModal();
-}
-
-on('click', '[data-pairs-page]', element => {
-  pairsPage += Number(element.dataset.pairsPage);
-  pairsModal();
 });
 
 export default {

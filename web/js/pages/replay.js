@@ -47,7 +47,11 @@ export default {
         `仅对照 ${START}→${DEST}、${VIA}→${DEST} 两条线路，查看提前拼车怎样改变后续车次。`,
         `<a class="btn" href="#simulations">← 返回量化验证</a>` + tag(`${CASE_DT} 分钟档`) + tag('两条线路局部仿真', 'gray') + button('查看车次路径', 'data-case-map'),
       ) +
-      `<div class="casegrid"><section class="panel">${panelHead('一次跨园集货', `${month} 月 ${day} 日 · 非 RBC 拣货 · 模拟车次`, tag('通过车次校验'))}
+      `<section class="panel bento-spot section" aria-label="反例核心结论">
+        ${panelHead('反例核心结论：为什么“单趟看起来省、整月反而多花钱”？', `${START}→${DEST} 与 ${VIA}→${DEST} 局部实证`, tag('禁止盲拼红线'))}
+        <p class="explain" style="margin:0">单趟拼车运费（${f.pooledFare} 元）虽低于两趟直发之和（${f.separateFare} 元），但提前带走当前月台库存会<b>打断两地后续自然装满的整车</b>，叠加绕行加价后整月反增支 <b>+${pct(Math.abs(change), direct[1], 2)}（+¥${fmt(Math.abs(change))}）</b>。这直接证明：拼车前必须先做未来到货预测与满载保护门控。</p>
+      </section>
+      <div class="casegrid"><section class="panel">${panelHead('一次跨园集货', `${month} 月 ${day} 日 · 非 RBC 拣货 · 模拟车次`, tag('通过车次校验'))}
         <div class="journey"><div class="stop"><b>${START}</b><small>首发园区</small></div><div class="rail">${f.firstLegMinutes} 分钟</div><div class="stop"><b>${VIA}</b><small>途经园区</small></div><div class="rail">${f.secondLegMinutes} 分钟</div><div class="stop"><b>${DEST}</b><small>目的园区</small></div></div>
         <div class="steplist">${stepList}</div></section>
       <section class="panel">${panelHead('两条线路的整月账单', `${START}→${DEST}、${VIA}→${DEST} · 当月全部货物`)}

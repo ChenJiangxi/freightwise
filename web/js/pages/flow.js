@@ -70,7 +70,11 @@ function structureContent() {
     .join('');
   const gap = ratio => ((ratio - 1) * 100).toFixed(2) + '%';
   const sharedRows = `<tr><td>全网各自货流</td><td>${c.repl.unitCost.toFixed(4)}</td><td>${c.non.unitCost.toFixed(4)}</td><td>${gap(comparison.ratio)}</td></tr><tr><td>共同 ${shared.routes} 条线路，各自箱量权重</td><td>${(shared.actual.repl.cost / shared.actual.repl.boxes).toFixed(4)}</td><td>${(shared.actual.non.cost / shared.actual.non.boxes).toFixed(4)}</td><td>${gap(shared.actualRatio)}</td></tr><tr><td>共同 ${shared.routes} 条线路，同一箱量权重</td><td>${shared.pooledWeightUnitCost.repl.toFixed(4)}</td><td>${shared.pooledWeightUnitCost.non.toFixed(4)}</td><td>${gap(shared.fixedWeightRatio)}</td></tr>`;
-  return `<section class="kpis">
+  return `<section class="panel bento-spot section" aria-label="货类结构核心结论">
+    ${panelHead('货类结构核心结论：哪类货物单箱最贵、为什么？', `ΔT = ${BASE_DT} 分钟全网直发基准`, tag('结构结论'))}
+    <p class="explain" style="margin:0">非 RBC 拣货单箱成本（<b>${c.non.unitCost.toFixed(4)} 元/箱</b>）比补货高出 <b>${gap(comparison.ratio)}</b>，即便在共同使用的 ${shared.routes} 条线路上固定箱量权重后仍高出 <b>${gap(shared.fixedWeightRatio)}</b>——主要受非 RBC 稀疏线单车装不满、空余分摊高（全网空余分摊 <b>${moneyNum(d.baseline.unusedCost)} ${moneyUnit()}</b>）驱动，是尾车优化的重点货类。</p>
+  </section>
+  <section class="kpis">
     ${kpi('非 RBC 单箱成本', c.non.unitCost.toFixed(4), '元', `补货 ${c.repl.unitCost.toFixed(4)} 元 / 箱`, 'cost')}
     ${kpi('统一线路权重后差距', ((shared.fixedWeightRatio - 1) * 100).toFixed(2), '%', `两类共同使用的 ${shared.routes} 条线路`, 'lanes', 'blue')}
     ${kpi('空余容量对应费用', moneyNum(d.baseline.unusedCost), moneyUnit(), '按各车空余比例分摊的诊断指标', 'box', 'orange')}
@@ -96,7 +100,13 @@ function capacityContent() {
   const rows = corridorTo5(d)
     .map(r => `<tr><td>${route(r.origin, r.dest)}</td><td>${fmt(r.baselineTrips)}</td><td>${pct(r.meanLoad, 1, 2)}</td><td>${fmt(r.smallTrips)}</td><td>¥${fmt(r.directFare)}</td><td>¥${r.breakEvenFare.toFixed(2)}</td></tr>`)
     .join('');
-  return `<div class="duo even"><section class="panel bento-spot">${panelHead('把车容扩大 20%，会怎样', '非 RBC · 600→720 箱 · 67 号起点保持 600 箱', tag('约束放宽试验', 'amber'))}
+  const corridor = corridorTo5(d);
+  const minBreak = Math.min(...corridor.map(r => r.breakEvenRatio));
+  return `<section class="panel bento-spot section" aria-label="车型与容量核心结论">
+    ${panelHead('车型与容量反事实结论：换大车还是换小车？', '非 RBC 货类条件试验 · 需真实报价与装卸条件确认', tag('容量边界'))}
+    <p class="explain" style="margin:0"><b>扩容 20%（600→720 箱）</b>在 ${BASE_DT}′ 档仅降本 <b>${pct(t.largeSavingsRate, 1, 2)}</b>（省 ${moneyNum(t.largeSavings)} ${moneyUnit()}），因为大量稀疏尾车仍会因到点而未满发车；相反，针对 <b>24/25/15→5</b> 等长期不足三分之一装载的线路改用 <b>300 箱小车</b>，只要小车单价低于原价的 <b>${pct(minBreak, 1, 0)}</b> 即具备经济性。</p>
+  </section>
+  <div class="duo even"><section class="panel bento-spot">${panelHead('把车容扩大 20%，会怎样', '非 RBC · 600→720 箱 · 67 号起点保持 600 箱', tag('约束放宽试验', 'amber'))}
       ${smallGrid([['车次', `${fmt(t.baseline.trips)} → ${fmt(t.capacity720.trips)}`], ['货类成本减少', `${moneyNum(t.largeSavings)} ${moneyUnit()}`]])}
       ${renderCapacity720Bars(d.capacityTrials, BASE_DT)}
       <p class="explain">保持原始到货、每箱时效和单趟运价，${BASE_DT} 分钟档成本下降 ${pct(t.largeSavingsRate, 1, 3)}。大量尾车仍会在到点时发出。</p>

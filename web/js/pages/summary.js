@@ -316,10 +316,10 @@ function buildCockpitHtml(bundle) {
         <div class="hero-top-row">
           <span class="summary-kicker">核心结论</span>
         </div>
-        <h2>三档分流降本 7.21%，同档智能拼车九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%。</h2>
+        <h2>三档分流降本 7.21%，优化方法（同档拼车）九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
-            <div class="hkpi-head"><span>同档智能拼车</span><span class="tag">现行约束</span></div>
+            <div class="hkpi-head"><span>优化方法（同档拼车）</span><span class="tag">现行约束</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(2)}" data-decimals="2" data-prefix="+">+${(audit.primaryMeanRate * 100).toFixed(2)}</span>%<em>九档均省</em></strong>
             <p>${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万 · 60′ 省 ${rate(v13Cur60.savingsRate, 2)}` : `官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过`}</p>
           </div>
@@ -365,63 +365,7 @@ function buildCockpitHtml(bundle) {
     </div>
   </section>
 
-  <!-- Layer 2: Interactive 3-Tier ROI Sandbox + Live Sankey -->
-  <section class="bento-spot bento-sandbox section">
-    ${panelHead('三档时限交互沙盘', `拖动等待预算滑块，实时查看 ${wan(app.source.boxes)} 万箱的分档流向与降本变化`, link('windows', '完整沙盘'))}
-    <div class="sandbox-grid">
-      <div class="sb-left-stack">
-        <div class="sb-control-box">
-          <div class="sb-slider-head">
-            <span>平均每箱等待预算</span>
-            <output id="sbWaitOut">${sbWait.toFixed(2)} 分钟</output>
-          </div>
-          <input type="range" class="sb-range" id="sbWaitSlider" min="${minWaitVal.toFixed(1)}" max="${maxWaitVal.toFixed(1)}" step="0.1" value="${sbWait.toFixed(1)}" />
-          <div class="sb-presets">
-            <button type="button" class="sb-preset ${Math.abs(sbWait - fastPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${fastPreset.toFixed(1)}">提速 ${fastPreset.toFixed(1)}′</button>
-            <button type="button" class="sb-preset ${Math.abs(sbWait - baseMeanWait) < 0.15 ? 'on' : ''}" data-sb-preset="${baseMeanWait.toFixed(2)}">均等 ${baseMeanWait.toFixed(2)}′</button>
-            <button type="button" class="sb-preset ${Math.abs(sbWait - deepPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${deepPreset.toFixed(2)}">深省 ${deepPreset.toFixed(2)}′</button>
-          </div>
-          <div class="sb-live-readout">
-            <div><small>月度净省</small><strong id="sbSaveVal" class="${sbSaving >= 0 ? 'gain' : 'loss'}">${sbSaving < 0 ? '−' : ''}${formatMoneySetting(Math.abs(sbSaving))}</strong></div>
-            <div><small>年化推算（×12）</small><strong id="sbAnnualVal">≈ ${formatMoneySetting(Math.max(0, sbSaving) * 12)}</strong></div>
-            <div><small>节约率</small><strong id="sbRateVal">${((sbSaving / direct.cost) * 100).toFixed(2)}%</strong></div>
-          </div>
-        </div>
-        <div>${renderForecastRadial(upstream.aggregate.baselineWmape, upstream.aggregate.upstreamWmape, improved, upstream.groups.length, wan(blind.cost - fixed.cost), v13Cur60?.wmape)}</div>
-      </div>
-      <div id="sbSankeyHost">${renderLiveSankeyChart(sbTierSummary, sbRes.boxes)}</div>
-    </div>
-  </section>
-
-  <!-- Layer 3: Dual Flagship Visual Charts -->
-  <div class="summary-viz-grid section">
-    <section class="bento-spot panel">
-      ${panelHead(
-        '月度运费变化瀑布图',
-        '对比三档降本拆解与盲拼警示路径',
-        `<div class="segment" role="tablist" aria-label="瀑布图切换">
-          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">三档降本</button>
-          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">盲拼警示</button>
-        </div>`,
-      )}
-      <div id="waterfallHost">${renderCostWaterfallChart(wfModel, state.waterfallMode)}</div>
-    </section>
-
-    <section class="bento-spot panel">
-      ${panelHead(
-        '时效 × 成本帕累托前沿',
-        '点击圆点切换 ΔT 档位',
-        `<div class="pareto-ctrl-group">
-          <button type="button" class="pareto-play-btn ${state.paretoPlaying ? 'playing' : ''}" data-pareto-play>${state.paretoPlaying ? '⏸ 暂停' : '▶ 推演'}</button>
-          ${tag(`ΔT = ${state.activeDt}′`)}
-        </div>`,
-      )}
-      <div id="paretoHost">${renderParetoTheaterChart(baselineRuns, tiered, naive, online, state.activeDt, v13Cur60)}</div>
-      <div id="dtInspectorHost">${renderDtInspector(bundle, state.activeDt)}</div>
-    </section>
-  </div>
-
-  <!-- Layer 4: 5 Crisp Data Findings -->
+  <!-- Layer 2: 5 Crisp Data Findings (Shallow: Key Takeaways First) -->
   <section class="section" aria-label="核心数据发现">
     <div class="q7-strip-head">
       <div>
@@ -463,7 +407,35 @@ function buildCockpitHtml(bundle) {
     </div>
   </section>
 
-  <!-- Layer 5: Clean Tabbed Evidence Tables -->
+  <!-- Layer 3: Dual Flagship Visual Charts (Medium: Visual Proof) -->
+  <div class="summary-viz-grid section">
+    <section class="bento-spot panel">
+      ${panelHead(
+        '月度运费变化瀑布图',
+        '对比三档降本拆解与盲拼警示路径',
+        `<div class="segment" role="tablist" aria-label="瀑布图切换">
+          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">三档降本</button>
+          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">盲拼警示</button>
+        </div>`,
+      )}
+      <div id="waterfallHost">${renderCostWaterfallChart(wfModel, state.waterfallMode)}</div>
+    </section>
+
+    <section class="bento-spot panel">
+      ${panelHead(
+        '时效 × 成本帕累托前沿',
+        '点击圆点切换 ΔT 档位',
+        `<div class="pareto-ctrl-group">
+          <button type="button" class="pareto-play-btn ${state.paretoPlaying ? 'playing' : ''}" data-pareto-play>${state.paretoPlaying ? '⏸ 暂停' : '▶ 推演'}</button>
+          ${tag(`ΔT = ${state.activeDt}′`)}
+        </div>`,
+      )}
+      <div id="paretoHost">${renderParetoTheaterChart(baselineRuns, tiered, naive, online, state.activeDt, v13Cur60)}</div>
+      <div id="dtInspectorHost">${renderDtInspector(bundle, state.activeDt)}</div>
+    </section>
+  </div>
+
+  <!-- Layer 4: Clean Tabbed Evidence Tables (Deep: Quantitative Evidence) -->
   <section class="bento-spot audit-tab-panel section">
     <div class="audit-tabs-head">
       <div>
@@ -507,6 +479,34 @@ function buildCockpitHtml(bundle) {
           </ul>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Layer 5: Interactive 3-Tier ROI Sandbox + Live Sankey (Deep: Interactive Exploration) -->
+  <section class="bento-spot bento-sandbox section">
+    ${panelHead('三档时限交互沙盘', `拖动等待预算滑块，实时查看 ${wan(app.source.boxes)} 万箱的分档流向与降本变化`, link('windows', '完整沙盘'))}
+    <div class="sandbox-grid">
+      <div class="sb-left-stack">
+        <div class="sb-control-box">
+          <div class="sb-slider-head">
+            <span>平均每箱等待预算</span>
+            <output id="sbWaitOut">${sbWait.toFixed(2)} 分钟</output>
+          </div>
+          <input type="range" class="sb-range" id="sbWaitSlider" min="${minWaitVal.toFixed(1)}" max="${maxWaitVal.toFixed(1)}" step="0.1" value="${sbWait.toFixed(1)}" />
+          <div class="sb-presets">
+            <button type="button" class="sb-preset ${Math.abs(sbWait - fastPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${fastPreset.toFixed(1)}">提速 ${fastPreset.toFixed(1)}′</button>
+            <button type="button" class="sb-preset ${Math.abs(sbWait - baseMeanWait) < 0.15 ? 'on' : ''}" data-sb-preset="${baseMeanWait.toFixed(2)}">均等 ${baseMeanWait.toFixed(2)}′</button>
+            <button type="button" class="sb-preset ${Math.abs(sbWait - deepPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${deepPreset.toFixed(2)}">深省 ${deepPreset.toFixed(2)}′</button>
+          </div>
+          <div class="sb-live-readout">
+            <div><small>月度净省</small><strong id="sbSaveVal" class="${sbSaving >= 0 ? 'gain' : 'loss'}">${sbSaving < 0 ? '−' : ''}${formatMoneySetting(Math.abs(sbSaving))}</strong></div>
+            <div><small>年化推算（×12）</small><strong id="sbAnnualVal">≈ ${formatMoneySetting(Math.max(0, sbSaving) * 12)}</strong></div>
+            <div><small>节约率</small><strong id="sbRateVal">${((sbSaving / direct.cost) * 100).toFixed(2)}%</strong></div>
+          </div>
+        </div>
+        <div>${renderForecastRadial(upstream.aggregate.baselineWmape, upstream.aggregate.upstreamWmape, improved, upstream.groups.length, wan(blind.cost - fixed.cost), v13Cur60?.wmape)}</div>
+      </div>
+      <div id="sbSankeyHost">${renderLiveSankeyChart(sbTierSummary, sbRes.boxes)}</div>
     </div>
   </section>`;
 }
