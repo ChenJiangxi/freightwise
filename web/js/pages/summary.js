@@ -294,14 +294,11 @@ function buildCockpitHtml(bundle) {
 
   const optionsRows = [
     ...(v13 && v13Cur60
-      ? [['智能拼车策略（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档均省 ${rate(v13.summary.meanSavingsRate, 2)} · 官方校验通过`, tag('同档主解'), 'simulations']]
+      ? [['优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档均省 ${rate(v13.summary.meanSavingsRate, 2)} · 官方校验通过`, tag('同档优化主解'), 'simulations']]
       : []),
     [`三档时限分流（${levels.join('/')}′）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows'],
-    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '官方直发基准核对', tag('统一放宽', 'amber'), 'overview'],
-    ['滚动规则基线（60′ 档）', signedMoney(-online.savings), rate(online.savingsRate, 2), online.meanWait.toFixed(2), `九档均省 ${rate(meanOnline, 2)}`, tag('基线对照', 'gray'), 'simulations'],
-    ['前瞻对照试验（60′ 档）', signedMoney(-rollout.savings), rate(rollout.savingsRate, 2), rollout.meanWait.toFixed(2), `九档均省 ${rate(newMean, 2)}`, tag('对照试验', 'gray'), 'simulations'],
-    ['事后静态配对（参照）', signedMoney(-hindsight.savings), rate(hindsight.savingsRate, 2), hindsight.meanWait.toFixed(2), '已知全月到货参照', tag('不可上线', 'gray'), 'simulations'],
-    ['有货就拼（盲拼反例）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '提前拆散准满载车', tag('不建议', 'gray'), 'replay'],
+    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '当前直发规则下统一放宽', tag('统一放宽', 'amber'), 'overview'],
+    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '提前拆散准满载车', tag('反例警示', 'gray'), 'replay'],
   ]
     .map(([name, money, share, wait, check, scope, hash]) => `<tr><td><a href="#${hash}">${name}</a></td><td>${money}</td><td>${share}</td><td>${wait}</td><td>${check}</td><td>${scope}</td></tr>`)
     .join('');
@@ -315,10 +312,10 @@ function buildCockpitHtml(bundle) {
   <div class="judge-guide-bar">
     <div class="judge-guide-title">${icon('bolt', true)}方案脉络导览</div>
     <div class="judge-guide-links">
-      <a href="#overview">一、问题诊断</a>
-      <a href="#algorithm">二、优化方案</a>
-      <a href="#simulations">三、量化验证</a>
-      <a href="#judge">四、应用落地 →</a>
+      <a href="#overview">问题诊断</a>
+      <a href="#algorithm">优化方案</a>
+      <a href="#simulations">量化验证</a>
+      <a href="#judge">应用落地 →</a>
     </div>
   </div>
   <!-- Layer 1: Clean Executive Hero + Live 21-Park Network Radar -->
@@ -493,13 +490,10 @@ function buildCockpitHtml(bundle) {
     </div>
 
     <div class="audit-tab-pane ${state.auditTab === 'nine' ? 'active' : ''}" data-pane="nine">
-      ${table(['ΔT', '直发 / 万', ...(v13 ? ['智能拼车 / 万', '节约率'] : []), '滚动基线', '事后配对', '理论上限', '校验'], app.deltas.map(dt => {
+      ${table(['ΔT', '业务基准 / 万', '优化方法 / 万', '净节省 / 万', '节约率', '校验'], app.deltas.map(dt => {
         const b = run('baseline', dt);
-        const a = run('adaptive', dt);
-        const o = run('offline', dt);
-        const vr = v13?.runs?.find(x => x.dt === dt);
-        const bd = bounds.runs.find(x => x.dt === dt);
-        return `<tr><td><b>${dt}′</b></td><td>${wan(b.cost)}</td>${v13 && vr ? `<td><b>${wan(vr.cost)}</b></td><td class="gain"><b>+${(vr.savingsRate * 100).toFixed(2)}%</b></td>` : ''}<td class="gain">${rate(a.savingsRate, 2)}</td><td>${rate(o.savingsRate, 2)}</td><td>≤ ${(bd.savingsUpperRate * 100).toFixed(1)}%</td><td>${tag('通过')}</td></tr>`;
+        const vr = v13?.runs?.find(x => x.dt === dt) || run('adaptive', dt);
+        return `<tr><td><b>${dt}′</b></td><td>${wan(b.cost)}</td><td><b>${wan(vr.cost)}</b></td><td class="gain"><b>+${wan(vr.savings)}</b></td><td class="gain"><b>+${(vr.savingsRate * 100).toFixed(2)}%</b></td><td>${tag('通过')}</td></tr>`;
       }).join(''))}
     </div>
 

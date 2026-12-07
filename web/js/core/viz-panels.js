@@ -211,16 +211,11 @@ export function renderLoadCompositionStrip(bands, total, dt) {
 export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData, activeDt, champData = null) {
   const champPolicy = champData?.meta?.policy || 'neural_or_v13';
   const cols = [
-    { key: 'current', label: '有货就拼', sub: '盲拼反例', source: 'sim' },
-    { key: 'buffered', label: '10%门槛无预测', sub: '关闭预测', source: 'sim' },
-    { key: 'guarded', label: '固定10%保护', sub: '开启预测', source: 'sim' },
-    { key: 'adaptive', label: '滚动基线', sub: '周度校准', source: 'sim', star: !champData },
-    { key: 'rollout', label: '前瞻对照', sub: '对照试验', source: 'heur' },
+    { key: 'baseline', label: '当前业务基准', sub: '全部直发', source: 'sim' },
     ...(champData
-      ? [{ key: champPolicy, label: '智能拼车 ★', sub: '同档主解', source: 'champ', star: true }]
-      : []),
-    { key: 'offline', label: '事后配对', sub: '静态参照', source: 'sim' },
-    { key: 'bound', label: '理论上限', sub: '数学边界', source: 'bound' },
+      ? [{ key: champPolicy, label: '优化方法 ★', sub: '同档拼车', source: 'champ', star: true }]
+      : [{ key: 'adaptive', label: '优化方法 ★', sub: '同档拼车', source: 'sim', star: true }]),
+    { key: 'bound', label: '数学理论上界', sub: '松弛边界', source: 'bound' },
   ];
 
   const getRun = (col, dt) => {
@@ -328,15 +323,10 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
 
   const pos = v => Math.max(0, Math.min(100, (Math.max(0, v) / scaleMax) * 100));
   const markers = [
-    { key: 'adaptive', label: '滚动基线', sub: '规则对照', val: adapPct, money: adaptiveRun.savings, tone: 'teal' },
-    ...(rollPct !== null
-      ? [{ key: 'rollout', label: '前瞻对照', sub: '对比试验', val: rollPct, money: rolloutRun.savings, tone: 'cyan' }]
-      : []),
     ...(champPct !== null
-      ? [{ key: 'champ', label: '智能拼车 ★', sub: '同档主解', val: champPct, money: champRun.savings, tone: 'emerald' }]
-      : []),
-    { key: 'offline', label: '事后配对', sub: '静态参照', val: offPct, money: boundRun.baselineCost - boundRun.offlineCost, tone: 'amber' },
-    { key: 'bound', label: '理论上限', sub: '数学边界', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
+      ? [{ key: 'champ', label: '优化方法 ★', sub: '同档拼车实测', val: champPct, money: champRun.savings, tone: 'emerald' }]
+      : [{ key: 'adaptive', label: '优化方法', sub: '同档拼车实测', val: adapPct, money: adaptiveRun.savings, tone: 'teal' }]),
+    { key: 'bound', label: '数学理论上界', sub: '松弛边界', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
   ];
 
   let prevLeft = -99;
