@@ -76,33 +76,6 @@ const ARCH_MODULES = [
   },
 ];
 
-const CORE_PILLARS = [
-  {
-    num: '01',
-    title: '短临概率预测',
-    tagText: '看清即将到来的货',
-    desc: '融合月台历史与上游完工流，输出到货分布而非单点均值，减少冷启动偏差。',
-  },
-  {
-    num: '02',
-    title: '满载直发保护',
-    tagText: '避开盲拼 −47.6% 陷阱',
-    desc: '自然等待可装满的直发车自动放行不拆散，仅对真正尾车评估顺路拼车。',
-  },
-  {
-    num: '03',
-    title: '同分钟全局打包',
-    tagText: '消除站点争抢冲突',
-    desc: '当多条候选线路共享同一站点时，直接求全局收益最高的无冲突组合。',
-  },
-  {
-    num: '04',
-    title: '零历史滚动闭环',
-    tagText: '官方校验与截断 0 差异',
-    desc: '只用已发生历史在线滚动更新模型，兼顾长期队列影响与严格因果合规。',
-  },
-];
-
 const MICRO_STEPS = [
   {
     step: '01',
@@ -493,7 +466,7 @@ function buildHtml(v13) {
   <!-- 1. Interactive 4-Layer Architecture -->
   <section class="panel bento-spot section" id="algoArchSec">
     ${panelHead(
-      '一、整体求解架构（点击模块查看说明）',
+      '整体求解架构（点击模块查看说明）',
       '从双源实时数据接入、短临概率预测、满载门控估值到同分钟无冲突组合的完整闭环',
       tag(`模块 ${ARCH_MODULES[state.activeStage].num}`),
     )}
@@ -506,26 +479,10 @@ function buildHtml(v13) {
     <div id="algoStageInspHost">${renderStageInspector(state.activeStage)}</div>
   </section>
 
-  <!-- 2. 4 Concise Core Pillars -->
-  <section class="panel bento-spot section" id="algoInnoSec">
-    ${panelHead('二、四项核心设计机制', '聚焦业务痛点与合规边界的关键求解思路')}
-    <div class="algo-inno-grid">
-      ${CORE_PILLARS.map(
-        item => `<article class="algo-inno-card">
-          <div class="algo-inno-top">
-            <span class="algo-inno-num"><i>${item.num}</i>${esc(item.title)}</span>
-            <span class="tag">${esc(item.tagText)}</span>
-          </div>
-          <p style="margin:4px 0 0;font-size:13px;line-height:1.65;color:var(--muted)">${esc(item.desc)}</p>
-        </article>`,
-      ).join('')}
-    </div>
-  </section>
-
-  <!-- 3. Interactive 6-Step Single-Minute Decision Walkthrough -->
+  <!-- 2. Interactive 6-Step Single-Minute Decision Walkthrough -->
   <section class="panel bento-spot section" id="algoMicroSim">
     ${panelHead(
-      '三、单分钟决策过程演示',
+      '单分钟微观决策演示',
       '逐步查看一趟合法拼车从触发、预测、估值到发车的完整过程',
       `<button type="button" class="btn ${state.simPlaying ? 'primary' : ''}" data-algo-play>${state.simPlaying ? '⏸ 暂停' : '▶ 自动演示'}</button>`,
     )}

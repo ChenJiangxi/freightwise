@@ -124,6 +124,9 @@ function quoteResult() {
 
 function upstreamContent() {
   const d = state.data;
+  const u = d.upstream;
+  const a = u?.aggregate;
+  const improved = u?.available ? u.groups.filter(g => g.upstreamWmape !== null && g.upstreamWmape < g.baselineWmape).length : 0;
   // Dynamically highlight the 3 lowest-load hours instead of hardcoding specific clock hours
   const lowCut = [...d.hourly].sort((a, b) => a.meanLoad - b.meanLoad)[2]?.meanLoad ?? 0;
   const bars = d.hourly
@@ -133,9 +136,16 @@ function upstreamContent() {
       return `<button type="button" data-flow-hour="${h.hour}" data-tip="${tip}"><span>${pct(h.meanLoad, 1, 0)}</span><i style="height:${h.meanLoad * 100}px;background:${isTrough ? 'var(--orange)' : 'var(--teal)'}"></i><small>${String(h.hour).padStart(2, '0')}</small></button>`;
     })
     .join('');
-  return `<section class="panel">${panelHead('按发车小时看装载与到货', '点击柱子查看该小时的装载、尾车及上下游箱量。原始到货按发生小时统计。')}<div class="flow-hour-bars">${bars}</div><p class="chartfoot">基准发车包含月底尾货结清。单看发车小时的装载率，尚不能确定上游波动成因。</p></section>
-  ${forecastSection()}
-  <p class="foot-note">参考《${esc(d.meta.referenceTitle)}》${esc(d.meta.referencePages)}的方法。以上统计由原始明细复算；随机场景及随机优化模型属于后续研究方向。</p>`;
+
+  const conclusionCard = u?.available
+    ? `<section class="panel bento-spot section" aria-label="预测验证核心结论">
+        ${panelHead('预测验证核心结论：上游信号能否改善到货预测？', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`, tag('预测验证结论'))}
+        <p class="explain" style="margin:0">在严格时间留出验证中，引入上游完工脉冲后 15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（绝对误差相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>实现收敛，且去除日内共同周期后仍存在真实领先相关性。<b>工程边界：</b>由于上游完工表目前缺少目的园区与货物共同主键，全链路逐单排车接入已规划为二期数据打通后的直接增益项。</p>
+      </section>`
+    : '';
+
+  return `${conclusionCard}${forecastSection()}
+  <section class="panel section">${panelHead('按发车小时看装载与上下游节奏', '点击柱子查看该小时的装载、尾车及上下游箱量，辅助理解分时波动背景')}<div class="flow-hour-bars">${bars}</div><p class="chartfoot">基准发车包含月底尾货结清；低谷时段通常对应尾车高发窗口。</p></section>`;
 }
 
 function forecastSection() {
