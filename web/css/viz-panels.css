@@ -118,42 +118,70 @@
 }
 
 .vz-bubble circle {
-  stroke-width: 1.8;
+  stroke-width: 1.65;
   transition: stroke-width 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
 }
 
 .vz-bubble.vz-tone-high circle {
-  fill: rgba(220, 38, 38, 0.28);
+  fill: rgba(220, 38, 38, 0.22);
   stroke: #dc2626;
 }
 
 .vz-bubble.vz-tone-mid circle {
-  fill: rgba(217, 119, 6, 0.28);
+  fill: rgba(217, 119, 6, 0.24);
   stroke: #d97706;
 }
 
 .vz-bubble.vz-tone-low circle {
-  fill: color-mix(in srgb, var(--teal) 30%, transparent);
+  fill: color-mix(in srgb, var(--teal) 26%, transparent);
   stroke: var(--teal);
 }
 
 .vz-bubble.is-special circle {
-  stroke-dasharray: 4 2;
-  stroke-width: 2.3;
+  stroke-dasharray: 4 2.5;
+  stroke-width: 2.2;
 }
 
 .vz-bubble:hover circle,
 .vz-bubble:focus-visible circle {
-  stroke-width: 2.8;
+  stroke-width: 2.6;
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--cyan) 50%, transparent));
 }
 
 .vz-bubble-id {
   fill: var(--ink-strong);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 720;
   font-family: var(--font-num);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
   pointer-events: none;
+}
+
+.vz-bubble-id.is-callout {
+  font-size: 10.5px;
+  font-weight: 700;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.vz-callout {
+  cursor: pointer;
+}
+
+.vz-leader {
+  stroke: var(--faint);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.vz-callout:hover .vz-leader {
+  stroke: var(--ink-strong);
+  opacity: 1;
 }
 
 /* 2. Full-Fleet Load Composition Strip */

@@ -138,9 +138,9 @@ function upstreamContent() {
     .join('');
 
   const conclusionCard = u?.available
-    ? `<section class="panel bento-spot section" aria-label="预测验证核心结论">
+    ? `<section class="exec-lead" aria-label="预测验证核心结论">
         ${panelHead('预测验证核心结论：上游信号能否改善到货预测？', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`, tag('预测验证结论'))}
-        <p class="explain" style="margin:0">在严格时间留出验证中，引入上游完工脉冲后 15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（绝对误差相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>实现收敛，且去除日内共同周期后仍存在真实领先相关性。<b>工程边界：</b>由于上游完工表目前缺少目的园区与货物共同主键，全链路逐单排车接入已规划为二期数据打通后的直接增益项。</p>
+        <p class="explain">在严格时间留出验证中，引入上游完工脉冲后 15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（绝对误差相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>实现收敛，且去除日内共同周期后仍存在真实领先相关性。<b>工程边界：</b>由于上游完工表目前缺少目的园区与货物共同主键，全链路逐单排车接入已规划为二期数据打通后的直接增益项。</p>
       </section>`
     : '';
 

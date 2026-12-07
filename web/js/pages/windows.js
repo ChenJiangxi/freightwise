@@ -55,7 +55,7 @@ function skeleton(low, high) {
   const sets = Object.entries(state.data.policies).map(([key, p]) => [key, p.name]);
   const picker = `<label class="sel">${icon('filter', true)}<span class="sr">分档方式</span><select id="winSet" aria-label="分档方式">${options(sets, state.set)}</select></label>`;
   const slider = `<label class="win-target">平均等待预算 <input type="range" id="winTarget" min="${Math.ceil(low*10)/10}" max="${Math.floor(high*10)/10}" step="0.1" value="${state.target.toFixed(1)}"><output id="winTargetValue">${minutes(state.target)} 分钟</output>${textButton('回到统一 60 分钟的预算', 'data-win="resetTarget"')}</label>`;
-  return `<section class="panel bento-spot section" id="winConclusion" aria-label="分档试点核心结论"></section>
+  return `<section class="exec-lead" id="winConclusion" aria-label="分档试点核心结论"></section>
   <section class="kpis" id="winKpis"></section>
   <section class="panel section">${panelHead('同一平均等待预算，按线路分配能少花多少', `横轴为平均等待预算，纵轴为月运费；绿色阶梯为已找到的可行分档。当前为“${policySpec().name}”`, tag('全部直发 · 不含拼车', 'gray'))}
     <div class="win-controls">${picker}${slider}</div>
@@ -91,7 +91,7 @@ function paintResults() {
   if (conclusionEl) {
     conclusionEl.innerHTML =
       panelHead('分档试点核心结论：如何低风险切入降本？', `当前配置：${spec.name} · 与现行统一 ${state.data.meta.baseDt}′ 对比`, tag('放宽时效 · 单独报告')) +
-      `<p class="explain" style="margin:0">在不增加全网平均每箱等待的前提下，通过将少数稀疏低载线延至 <b>${Math.max(...spec.levels)}′</b>、高频线提速至 <b>${Math.min(...spec.levels)}′</b>，可实现月运费 <b>${saving >= 0 ? '净省' : '多花'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，前 21 天定档、后 ${dayCount(holdout.test)} 天严格留出仍稳定省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>。由下方洛伦兹曲线可见，极少数稀疏线路贡献了绝大部分省幅，适合优先小范围灰度试点。</p>`;
+      `<p class="explain">在不增加全网平均每箱等待的前提下，通过将少数稀疏低载线延至 <b>${Math.max(...spec.levels)}′</b>、高频线提速至 <b>${Math.min(...spec.levels)}′</b>，可实现月运费 <b>${saving >= 0 ? '净省' : '多花'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，前 21 天定档、后 ${dayCount(holdout.test)} 天严格留出仍稳定省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>。由下方洛伦兹曲线可见，极少数稀疏线路贡献了绝大部分省幅，适合优先小范围灰度试点。</p>`;
   }
   document.querySelector('#winKpis').innerHTML = [
     kpi('相对统一 60 分钟的月运费', signedMoneySetting(-saving), moneyUnit(), `${saving >= 0 ? '少花' : '多花'} <b>${pct(Math.abs(saving), base.cost, 2)}</b> · 全部直发`, 'cost'),

@@ -54,90 +54,175 @@ export function renderParkQuadrantScatter(lanes, dt) {
   const medX = sortedX[Math.floor(sortedX.length / 2)];
   const medY = sortedY[Math.floor(sortedY.length / 2)];
 
-  const maxX = Math.max(50, ...parks.map(p => p.boxesWan)) * 1.12;
-  const minY = Math.max(0, Math.floor(Math.min(...parks.map(p => p.tailRate)) / 10) * 10 - 5);
-  const maxY = Math.min(110, Math.ceil(Math.max(...parks.map(p => p.tailRate)) / 10) * 10 + 10);
+  const maxX = Math.max(60, ...parks.map(p => p.boxesWan)) * 1.09;
+  const minTail = Math.min(...parks.map(p => p.tailRate));
+  const minY = Math.max(0, Math.floor((minTail - 14) / 10) * 10);
+  const maxY = 112;
   const maxCost = Math.max(1, ...parks.map(p => p.costWan));
 
-  const W = 720;
-  const H = 326;
-  const pad = { l: 56, r: 26, t: 36, b: 48 };
+  const W = 960;
+  const H = 430;
+  const pad = { l: 56, r: 30, t: 44, b: 54 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
-  const xOf = v => pad.l + (v / maxX) * plotW;
+  const sqrtMax = Math.sqrt(maxX);
+  const xOf = v => pad.l + (Math.sqrt(Math.max(0, v)) / sqrtMax) * plotW;
   const yOf = v => pad.t + ((maxY - v) / Math.max(1, maxY - minY)) * plotH;
-  const rOf = costWan => 6.5 + Math.sqrt(costWan / maxCost) * 16.5;
+  const rOf = costWan => 5.5 + Math.sqrt(costWan / maxCost) * 13.5;
 
   const mx = xOf(medX);
   const my = yOf(medY);
 
-  // Axis ticks (cap display tick at 100%)
-  const xStep = maxX > 600 ? 150 : maxX > 300 ? 100 : 50;
+  // Square-root X ticks with minimum visual spacing
+  const xCandidates = [0, 25, 100, 200, 300, 450, 600, 800].filter(v => v <= maxX * 0.99);
   const xTicks = [];
-  for (let v = 0; v <= maxX; v += xStep) xTicks.push(v);
+  for (const v of xCandidates) {
+    if (!xTicks.length || xOf(v) - xOf(xTicks[xTicks.length - 1]) >= 58) xTicks.push(v);
+  }
 
   const yTicks = [];
-  for (let v = Math.ceil(minY / 10) * 10; v <= Math.min(100, maxY); v += 10) yTicks.push(v);
+  for (let v = Math.ceil(minY / 10) * 10; v <= 100; v += 10) yTicks.push(v);
 
   const grid =
     yTicks
       .map(v => `<line x1="${pad.l}" y1="${yOf(v).toFixed(1)}" x2="${W - pad.r}" y2="${yOf(v).toFixed(1)}" class="vz-grid"/>
-        <text x="${pad.l - 9}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" class="vz-tick">${v}%</text>`)
+        <text x="${pad.l - 10}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" class="vz-tick">${v}%</text>`)
       .join('') +
     xTicks
       .map(v => `<line x1="${xOf(v).toFixed(1)}" y1="${pad.t}" x2="${xOf(v).toFixed(1)}" y2="${H - pad.b}" class="vz-grid vz-grid-v"/>
-        <text x="${xOf(v).toFixed(1)}" y="${H - pad.b + 18}" text-anchor="middle" class="vz-tick">${v}</text>`)
+        <text x="${xOf(v).toFixed(1)}" y="${H - pad.b + 20}" text-anchor="middle" class="vz-tick">${v}</text>`)
       .join('');
 
-  // Quadrant subtle shading (top-left = high tail low volume = prime tiering target)
+  // Quadrant subtle shading & reserved corner labels (clear of 100% line & lowest bubble)
   const quads = `
     <rect x="${pad.l}" y="${pad.t}" width="${Math.max(0, mx - pad.l).toFixed(1)}" height="${Math.max(0, my - pad.t).toFixed(1)}" class="vz-quad vz-quad-warn"/>
     <rect x="${mx.toFixed(1)}" y="${my.toFixed(1)}" width="${Math.max(0, W - pad.r - mx).toFixed(1)}" height="${Math.max(0, H - pad.b - my).toFixed(1)}" class="vz-quad vz-quad-good"/>
     <line x1="${mx.toFixed(1)}" y1="${pad.t}" x2="${mx.toFixed(1)}" y2="${H - pad.b}" class="vz-median"/>
     <line x1="${pad.l}" y1="${my.toFixed(1)}" x2="${W - pad.r}" y2="${my.toFixed(1)}" class="vz-median"/>
-    <text x="${pad.l + 8}" y="${pad.t + 16}" class="vz-qlabel vz-qlabel-warn">低量高尾 · 100′延长提效区</text>
-    <text x="${W - pad.r - 8}" y="${pad.t + 16}" text-anchor="end" class="vz-qlabel">高量高尾 · 重点监控区</text>
-    <text x="${W - pad.r - 8}" y="${H - pad.b - 10}" text-anchor="end" class="vz-qlabel vz-qlabel-good">高量低尾 · 40′提速干线区</text>
-    <text x="${pad.l + 8}" y="${H - pad.b - 10}" class="vz-qlabel">低量低尾 · 平稳园区</text>`;
+    <text x="${pad.l + 10}" y="${pad.t + 16}" class="vz-qlabel vz-qlabel-warn">低量高尾 · 100′ 延长提效区</text>
+    <text x="${W - pad.r - 10}" y="${pad.t + 16}" text-anchor="end" class="vz-qlabel">高量高尾 · 重点监控区</text>
+    <text x="${W - pad.r - 10}" y="${H - pad.b - 10}" text-anchor="end" class="vz-qlabel vz-qlabel-good">高量低尾 · 40′ 提速干线区</text>
+    <text x="${pad.l + 10}" y="${H - pad.b - 10}" class="vz-qlabel">低量低尾 · 平稳园区</text>`;
 
-  // Sort larger bubbles behind smaller bubbles so every park is clickable; place labels with strict pixel collision guard
-  const sortedParks = [...parks].sort((a, b) => b.costWan - a.costWan);
-  const placedLabels = [];
-  const labelAllowed = new Set();
-  const priorityOrder = [...parks].sort((a, b) => (b.park === 67 ? 1e9 : b.costWan) - (a.park === 67 ? 1e9 : a.costWan));
+  // Precompute geometry for all 21 parks
+  const nodes = parks.map(p => ({
+    ...p,
+    cx: xOf(p.boxesWan),
+    cy: yOf(p.tailRate),
+    r: rOf(p.costWan),
+    tone: p.lowCostShare >= 40 ? 'high' : p.lowCostShare >= 22 ? 'mid' : 'low',
+    is67: p.park === 67,
+  }));
+
+  // Pass 1: Draw all circles sorted largest -> smallest so smaller parks remain clickable on top
+  const sortedCircles = [...nodes].sort((a, b) => b.costWan - a.costWan);
+  const tipOf = p =>
+    esc(
+      `<b>园区 ${p.park}${p.is67 ? '（600箱特例规则）' : ''} · ΔT=${dt}′</b><br>` +
+        `发出箱量：<b>${p.boxesWan.toFixed(1)} 万箱</b>（${p.lanes} 组线路×货类）<br>` +
+        `直发总运费：<b>${fmtMoney(p.cost)}</b> · 共 ${fmt(p.trips)} 趟<br>` +
+        `尾车占比：<b>${p.tailRate.toFixed(1)}%</b> · 不足半载运费占比 <b>${p.lowCostShare.toFixed(1)}%</b><br>` +
+        `<span style="opacity:.78">点击气泡跳转线路诊断明细</span>`,
+    );
+
+  const circlesHtml = sortedCircles
+    .map(
+      p => `<g class="vz-bubble vz-tone-${p.tone}${p.is67 ? ' is-special' : ''}" role="button" tabindex="0" data-vz-park="${p.park}" data-tip="${tipOf(p)}" aria-label="园区 ${p.park}，箱量 ${p.boxesWan.toFixed(1)} 万箱，尾车率 ${p.tailRate.toFixed(1)}%">
+        <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${p.r.toFixed(1)}"/>
+      </g>`,
+    )
+    .join('');
+
+  // Pass 2: Collision-free top labels layer (inside bubble when unobstructed; hairline leader callout when clustered)
+  const placedBoxes = [
+    // Reserve quadrant title boxes so labels never collide with corner labels
+    { x1: pad.l, y1: pad.t, x2: pad.l + 170, y2: pad.t + 24 },
+    { x1: W - pad.r - 150, y1: pad.t, x2: W - pad.r, y2: pad.t + 24 },
+    { x1: pad.l, y1: H - pad.b - 24, x2: pad.l + 140, y2: H - pad.b },
+    { x1: W - pad.r - 170, y1: H - pad.b - 24, x2: W - pad.r, y2: H - pad.b },
+  ];
+  const overlapsBox = (a, b, m = 4) => !(a.x2 + m < b.x1 || a.x1 - m > b.x2 || a.y2 + m < b.y1 || a.y1 - m > b.y2);
+  const hitsOtherCircle = (lx, ly, hw, hh, selfPark, padC = 3) =>
+    nodes.some(other => {
+      if (other.park === selfPark) return false;
+      const nx = Math.max(lx - hw, Math.min(other.cx, lx + hw));
+      const ny = Math.max(ly - hh, Math.min(other.cy, ly + hh));
+      return Math.hypot(other.cx - nx, other.cy - ny) < other.r + padC;
+    });
+
+  // Prioritize larger parks + Park 67 for centered labels first
+  const priorityOrder = [...nodes].sort((a, b) => (b.is67 ? 1e9 : b.costWan) - (a.is67 ? 1e9 : a.costWan));
+  const labelSpecs = [];
+  const angles = [-Math.PI / 2, Math.PI / 2, -Math.PI / 4, Math.PI / 4, (-3 * Math.PI) / 4, (3 * Math.PI) / 4, 0, Math.PI, -Math.PI / 6, Math.PI / 6, (-5 * Math.PI) / 6, (5 * Math.PI) / 6];
+
   for (const p of priorityOrder) {
-    const cx = xOf(p.boxesWan);
-    const cy = yOf(p.tailRate);
-    const r = rOf(p.costWan);
-    if (r < 11 && p.park !== 67) continue;
-    const tooClose = placedLabels.some(pl => Math.hypot(pl.cx - cx, pl.cy - cy) < Math.max(28, pl.r + r + 4));
-    if (!tooClose) {
-      placedLabels.push({ cx, cy, r });
-      labelAllowed.add(p.park);
+    const text = String(p.park);
+    const hw = text.length * 4.2 + 4;
+    const hh = 7;
+    const centerBox = { x1: p.cx - hw, y1: p.cy - hh, x2: p.cx + hw, y2: p.cy + hh };
+    const centerCrowded = nodes.some(o => o.park !== p.park && Math.hypot(o.cx - p.cx, o.cy - p.cy) < Math.max(o.r + 7, 16));
+
+    if (p.r >= 10.5 && !centerCrowded && !placedBoxes.some(b => overlapsBox(centerBox, b, 3))) {
+      placedBoxes.push(centerBox);
+      labelSpecs.push({ p, lx: p.cx, ly: p.cy, external: false });
+      continue;
+    }
+
+    // Find nearest clean external position with hairline leader
+    let chosen = null;
+    const dists = [p.r + 16, p.r + 27, p.r + 38, p.r + 50, p.r + 64];
+    for (const d of dists) {
+      for (const ang of angles) {
+        const lx = p.cx + Math.cos(ang) * d;
+        const ly = p.cy + Math.sin(ang) * d;
+        if (lx - hw < pad.l + 4 || lx + hw > W - pad.r - 4 || ly - hh < pad.t + 24 || ly + hh > H - pad.b - 22) continue;
+        const box = { x1: lx - hw, y1: ly - hh, x2: lx + hw, y2: ly + hh };
+        if (placedBoxes.some(b => overlapsBox(box, b, 4))) continue;
+        if (hitsOtherCircle(lx, ly, hw, hh, p.park, 3)) continue;
+        chosen = { lx, ly, box };
+        break;
+      }
+      if (chosen) break;
+    }
+
+    // Fallback: relax circle avoidance slightly while still guaranteeing zero label-on-label overlap
+    if (!chosen) {
+      for (const d of [p.r + 22, p.r + 36, p.r + 50, p.r + 68]) {
+        for (const ang of angles) {
+          const lx = p.cx + Math.cos(ang) * d;
+          const ly = p.cy + Math.sin(ang) * d;
+          if (lx - hw < pad.l + 4 || lx + hw > W - pad.r - 4 || ly - hh < pad.t + 24 || ly + hh > H - pad.b - 22) continue;
+          const box = { x1: lx - hw, y1: ly - hh, x2: lx + hw, y2: ly + hh };
+          if (placedBoxes.some(b => overlapsBox(box, b, 3))) continue;
+          chosen = { lx, ly, box };
+          break;
+        }
+        if (chosen) break;
+      }
+    }
+
+    if (chosen) {
+      placedBoxes.push(chosen.box);
+      labelSpecs.push({ p, lx: chosen.lx, ly: chosen.ly, external: true });
     }
   }
 
-  const bubbles = sortedParks
-    .map(p => {
-      const cx = xOf(p.boxesWan);
-      const cy = yOf(p.tailRate);
-      const r = rOf(p.costWan);
-      const tone = p.lowCostShare >= 40 ? 'high' : p.lowCostShare >= 22 ? 'mid' : 'low';
-      const is67 = p.park === 67;
-      const tip = esc(
-        `<b>园区 ${p.park}${is67 ? '（600箱特例规则）' : ''} · ΔT=${dt}′</b><br>` +
-          `发出箱量：<b>${p.boxesWan.toFixed(1)} 万箱</b>（${p.lanes} 组线路×货类）<br>` +
-          `直发总运费：<b>${fmtMoney(p.cost)}</b> · 共 ${fmt(p.trips)} 趟<br>` +
-          `尾车占比：<b>${p.tailRate.toFixed(1)}%</b> · 不足半载运费占比 <b>${p.lowCostShare.toFixed(1)}%</b><br>` +
-          `<span style="opacity:.78">点击气泡跳转线路诊断明细</span>`,
-      );
-      const label = labelAllowed.has(p.park)
-        ? `<text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" class="vz-bubble-id">${p.park}</text>`
-        : '';
-      return `<g class="vz-bubble vz-tone-${tone}${is67 ? ' is-special' : ''}" role="button" tabindex="0" data-vz-park="${p.park}" data-tip="${tip}" aria-label="园区 ${p.park}，箱量 ${p.boxesWan.toFixed(1)} 万箱，尾车率 ${p.tailRate.toFixed(1)}%">
-        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/>
-        ${label}
+  const labelsHtml = labelSpecs
+    .map(({ p, lx, ly, external }) => {
+      if (!external) {
+        return `<text x="${lx.toFixed(1)}" y="${(ly + 3.6).toFixed(1)}" text-anchor="middle" class="vz-bubble-id">${p.park}</text>`;
+      }
+      const dx = lx - p.cx;
+      const dy = ly - p.cy;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const x1 = p.cx + (dx / dist) * (p.r + 1);
+      const y1 = p.cy + (dy / dist) * (p.r + 1);
+      const x2 = lx - (dx / dist) * 8;
+      const y2 = ly - (dy / dist) * 7;
+      return `<g class="vz-callout vz-tone-${p.tone}" data-vz-park="${p.park}" data-tip="${tipOf(p)}">
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="vz-leader"/>
+        <text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" class="vz-bubble-id is-callout">${p.park}</text>
       </g>`;
     })
     .join('');
@@ -152,9 +237,10 @@ export function renderParkQuadrantScatter(lanes, dt) {
     <svg class="vz-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="21个发货园区箱量与尾车率诊断四象限图">
       ${quads}
       ${grid}
-      <text x="${pad.l}" y="${pad.t - 10}" class="vz-axis-title">尾车占比（%）</text>
-      <text x="${W - pad.r}" y="${H - 8}" text-anchor="end" class="vz-axis-title">月发货箱量（万箱）</text>
-      ${bubbles}
+      <text x="${pad.l}" y="${pad.t - 14}" class="vz-axis-title">尾车占比（%）</text>
+      <text x="${W - pad.r}" y="${H - 10}" text-anchor="end" class="vz-axis-title">月发货箱量（万箱 · 平方根刻度）</text>
+      ${circlesHtml}
+      <g class="vz-labels-layer">${labelsHtml}</g>
     </svg>
   </div>`;
 }
