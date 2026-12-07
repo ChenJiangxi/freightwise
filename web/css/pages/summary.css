@@ -1,41 +1,54 @@
 /* 一页结论 (#summary) — Luxury Obsidian Bento Strategic Control Cockpit */
 
-/* Open Editorial Hero & Stages (only true visual canvases like Radar stay framed) */
+/* ---------- Spotlight Hover Glow Mixin ---------- */
 
 .bento-spot {
   position: relative;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transition: border-color 0.2s ease;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.22s ease;
 }
 
 .bento-spot::after {
-  display: none;
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 216, 255, 0.12), transparent 62%);
+}
+
+.bento-spot:hover::after {
+  opacity: 1;
 }
 
 .bento-spot:hover {
-  border-color: var(--line);
-  box-shadow: none;
+  border-color: rgba(0, 216, 255, 0.34);
+  box-shadow: var(--shadow-hover);
 }
 
-/* ---------- Layer 1: Open Executive Typography + Framed Live 21-Park Radar ---------- */
+/* ---------- Layer 1: Dual-Stage Bento Hero (Executive Stage + Live 21-Park Radar) ---------- */
 
 .bento-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(320px, 1fr);
-  gap: 34px;
+  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 1fr);
+  gap: 20px;
   align-items: stretch;
 }
 
 .bento-hero-main {
-  padding: 6px 0 4px;
+  padding: 24px 26px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: transparent;
+  background:
+    radial-gradient(ellipse 65% 80% at 92% -20%, rgba(0, 216, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse 55% 75% at 4% 115%, rgba(16, 229, 178, 0.14), transparent 60%),
+    var(--surface);
 }
 
 .hero-top-row {
@@ -425,12 +438,9 @@
 /* Right: Live 21-Park Interactive Freight Radar (Bright Daylight & Dark Obsidian adaptive) */
 .bento-radar-card {
   position: relative;
-  overflow: hidden;
-  min-height: 350px;
-  border-radius: var(--radius-xl);
+  min-height: 330px;
   background: #040915;
-  border: 1px solid rgba(0, 216, 255, 0.24);
-  box-shadow: var(--shadow);
+  border-color: rgba(0, 216, 255, 0.24);
   display: flex;
   flex-direction: column;
 }
@@ -567,16 +577,19 @@
 /* ---------- Layer 2: Executive Interactive ROI What-If Sandbox ---------- */
 
 .bento-sandbox {
-  padding: 28px 0 0;
-  background: transparent;
+  padding: 20px 24px;
+  background:
+    radial-gradient(ellipse 50% 80% at 0% 50%, rgba(16, 229, 178, 0.08), transparent 60%),
+    radial-gradient(ellipse 45% 80% at 100% 50%, rgba(139, 92, 246, 0.08), transparent 60%),
+    var(--surface);
 }
 
 .sandbox-grid {
   display: grid;
   grid-template-columns: minmax(320px, 0.96fr) minmax(0, 1.38fr);
-  gap: 32px;
+  gap: 18px;
   align-items: stretch;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 
 .sb-left-stack {
@@ -726,13 +739,6 @@
   .sandbox-grid,
   .summary-viz-grid {
     grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .summary-viz-grid > :nth-child(2) {
-    padding-left: 0;
-    border-left: 0;
-    padding-top: 24px;
-    border-top: 1px solid var(--line-soft);
   }
   .dt-inspector-bar.five-col {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -740,11 +746,10 @@
 }
 
 .sb-control-box {
-  padding: 4px 0 18px;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 16px 18px;
+  border-radius: 13px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
 }
 
 .sb-slider-head {
@@ -895,10 +900,10 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 6px 0 0;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
+  padding: 14px 15px;
+  border-radius: 13px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
 }
 
 .fr-svg {
@@ -964,12 +969,7 @@
 .summary-viz-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 34px;
-}
-
-.summary-viz-grid > :nth-child(2) {
-  padding-left: 34px;
-  border-left: 1px solid var(--line-soft);
+  gap: 20px;
 }
 
 .viz-bars {
@@ -1225,7 +1225,7 @@
 /* ---------- Layer 5: Clean Tabbed Evidence & Audit Studio ---------- */
 
 .audit-tab-panel {
-  padding: 28px 0 0;
+  padding: 20px 22px 18px;
 }
 
 .audit-tabs-head {

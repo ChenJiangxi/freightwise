@@ -3,10 +3,9 @@
 .diagnostic-filters {
   display: flex;
   align-items: center;
-  gap: 10px 14px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 0 0 18px;
-  border-bottom: 1px solid var(--line);
+  padding: 13px 15px;
 }
 
 .diagnostic-filters > label {
@@ -189,11 +188,10 @@
 
 .heat-summary {
   font-size: 13px;
-  color: var(--ink);
-  background: transparent;
-  border-left: 2.5px solid var(--teal);
-  padding: 3px 0 3px 12px;
-  border-radius: 0;
+  color: var(--tag-ink);
+  background: var(--tag-bg);
+  padding: 9px 11px;
+  border-radius: 8px;
   margin-top: 14px;
 }
 

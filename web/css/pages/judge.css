@@ -1,12 +1,15 @@
 /* 评委验收与落地 (#judge) — F2 Competition Rubric, 7 Hard Constraints Audit, Rollout SOP & AI Co-Pilot Log */
 
 .judge-banner {
-  padding: 4px 0 6px;
+  padding: 22px 24px;
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) auto;
-  gap: 32px;
+  gap: 20px;
   align-items: center;
-  background: transparent;
+  background:
+    radial-gradient(ellipse 60% 90% at 95% 0%, rgba(0, 216, 255, 0.14), transparent 60%),
+    radial-gradient(ellipse 50% 80% at 0% 100%, rgba(16, 229, 178, 0.12), transparent 60%),
+    var(--surface);
 }
 
 .judge-banner h2 {
@@ -26,15 +29,14 @@
 .judge-score-ring {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 6px 0 6px 32px;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
-  border-left: 1px solid var(--line);
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
   min-width: 175px;
-  text-align: right;
+  text-align: center;
 }
 
 .judge-score-ring strong {

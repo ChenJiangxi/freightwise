@@ -154,7 +154,7 @@
   font-weight: 720;
   font-family: var(--font-num);
   paint-order: stroke;
-  stroke: var(--bg);
+  stroke: var(--surface);
   stroke-width: 3px;
   stroke-linejoin: round;
   pointer-events: none;
@@ -230,32 +230,27 @@
 .vz-comp-legend {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0;
-  margin-top: 12px;
+  gap: 8px;
 }
 
 .vz-seg-chip {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
-  padding: 6px 14px 6px 0;
-  border-radius: 0;
-  border: 0;
-  background: transparent;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-soft);
   color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: color 0.16s ease, background-color 0.16s ease;
-}
-
-.vz-seg-chip + .vz-seg-chip {
-  padding-left: 16px;
-  border-left: 1px solid var(--line-soft);
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .vz-seg-chip:hover {
-  background: var(--surface-soft);
+  border-color: var(--cyan);
+  background: var(--surface-hover);
 }
 
 .vz-seg-chip span {

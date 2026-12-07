@@ -177,9 +177,10 @@
   color: var(--tag-gray-ink);
 }
 
-/* ---------- Open Editorial Canvas Sections ---------- */
+/* ---------- Panels and cards ---------- */
 
-.card {
+.card,
+.panel {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -188,11 +189,7 @@
 }
 
 .panel {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 22px 24px 20px;
   min-width: 0;
 }
 
@@ -200,12 +197,12 @@
   margin-top: 10px;
 }
 
-/* Editorial Callout Lead */
+/* Editorial Callout Lead (breaks box-on-box visual fatigue on section leads) */
 .exec-lead {
-  padding: 10px 0 10px 18px;
+  padding: 14px 20px;
   border-left: 3px solid var(--teal);
-  border-radius: 0;
-  background: transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--teal) 7%, transparent), transparent 76%);
 }
 
 .exec-lead .phead h2 {
@@ -213,22 +210,12 @@
 }
 
 .exec-lead .explain {
-  margin-top: 8px;
+  margin-top: 9px;
 }
 
 .section {
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
+  margin-top: 22px;
   scroll-margin-top: 72px;
-}
-
-.page-meta + .section,
-.sim-verification + .section,
-.kpis + .section {
-  margin-top: 26px;
-  padding-top: 0;
-  border-top: 0;
 }
 
 .phead {
@@ -247,48 +234,35 @@
 .duo {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 32px;
-}
-
-.duo > :nth-child(2) {
-  padding-left: 32px;
-  border-left: 1px solid var(--line-soft);
+  gap: 20px;
 }
 
 .duo.even {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* ---------- Open Editorial KPI Metric Band ---------- */
+/* ---------- Unified Seamless KPI Metric Ribbon ---------- */
 
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
-  margin: 24px 0 28px;
-  padding: 6px 0;
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.page-meta + .kpis {
-  margin-top: 0;
-  border-top: 0;
-  padding-top: 2px;
+  margin-bottom: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
 .section + .kpis,
 .panel + .kpis,
 .exec-lead + .kpis {
-  margin-top: 24px;
+  margin-top: 22px;
 }
 
 .kpi {
-  padding: 16px 22px 16px 0;
+  padding: 20px 22px 18px;
   position: relative;
   overflow: hidden;
   border: 0;
@@ -299,7 +273,6 @@
 }
 
 .kpi + .kpi {
-  padding-left: 24px;
   border-left: 1px solid var(--line-soft);
 }
 
@@ -311,7 +284,7 @@
   transform: none;
   border-color: var(--line-soft);
   box-shadow: none;
-  background: transparent;
+  background: var(--surface-soft);
 }
 
 .klabel {
@@ -375,44 +348,26 @@
   font-weight: 640;
 }
 
-/* ---------- Finding columns (open editorial clickable summaries) ---------- */
+/* ---------- Finding cards (clickable summaries) ---------- */
 
 .findings {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  margin-bottom: 8px;
+  gap: 14px;
 }
 
-.finding,
-.card.finding {
+.finding {
   display: flex;
   flex-direction: column;
   align-items: start;
   text-align: left;
-  padding: 6px 24px 10px 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transition: color 0.16s ease;
+  padding: 16px 18px;
 }
 
-.finding + .finding,
-.card.finding + .card.finding {
-  padding-left: 24px;
-  border-left: 1px solid var(--line-soft);
-}
-
-.finding:hover,
-.card.finding:hover {
-  transform: none;
-  border-color: var(--line-soft);
-  box-shadow: none;
-}
-
-.finding:hover h3 {
-  color: var(--teal);
+.finding:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal);
+  box-shadow: var(--shadow-hover);
 }
 
 .finding h3 {
@@ -440,10 +395,9 @@
 
 .tablewrap {
   overflow-x: auto;
-  margin-top: 14px;
-  border-radius: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
 }
 
 .datat {
@@ -633,24 +587,16 @@
 
 .detailgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 0;
-  margin: 18px 0;
-  padding: 14px 0;
-  border-top: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
 }
 
 .detailgrid div {
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-  padding: 2px 20px 2px 0;
-}
-
-.detailgrid div + div {
-  padding-left: 20px;
-  border-left: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  border-radius: var(--radius);
+  padding: 10px 12px;
 }
 
 .detailgrid span {
@@ -660,9 +606,8 @@
 }
 
 .detailgrid strong {
-  font-size: 22px;
+  font-size: 18px;
   color: var(--ink-strong);
-  font-family: var(--font-num);
 }
 
 .metricrows {
@@ -760,12 +705,11 @@ dialog::backdrop {
   }
 
   .panel {
-    padding: 0;
+    padding: 16px;
   }
 
-  .finding,
-  .card.finding {
-    padding: 14px 0 8px;
+  .finding {
+    padding: 14px;
   }
 }
 
@@ -773,14 +717,6 @@ dialog::backdrop {
   .duo,
   .duo.even {
     grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .duo > :nth-child(2) {
-    padding-left: 0;
-    border-left: 0;
-    padding-top: 24px;
-    border-top: 1px solid var(--line-soft);
   }
 }
 
@@ -794,7 +730,7 @@ dialog::backdrop {
   }
 
   .panel {
-    padding: 0;
+    padding: 14px;
   }
 }
 
@@ -829,14 +765,6 @@ dialog::backdrop {
     display: grid;
     grid-template-columns: 34px 1fr;
     column-gap: 12px;
-    padding: 12px 0;
-  }
-
-  .finding + .finding,
-  .card.finding + .card.finding {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--line-soft);
   }
 
   .finding .kicon {

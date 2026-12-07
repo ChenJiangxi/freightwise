@@ -730,8 +730,11 @@ body.cmd-open .cmd-overlay {
 :root[data-mode="dark"] .ev-card,
 :root[data-mode="dark"] .bar-panel,
 :root[data-mode="dark"] .waiting-cohorts > div,
+:root[data-mode="dark"] .flow-factors > div,
+:root[data-mode="dark"] .upstream-kpis > div,
 :root[data-mode="dark"] .forecast-point-controls,
-:root[data-mode="dark"] .step {
+:root[data-mode="dark"] .step,
+:root[data-mode="dark"] .heat-summary {
   background: var(--surface-soft);
   border-color: var(--line);
   color: var(--ink);
