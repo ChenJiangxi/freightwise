@@ -15,15 +15,13 @@ export const NAV = [
   },
   {
     title: '优化方案',
-    pages: [
-      { id: 'algorithm', label: '预测与决策方案', icon: 'cpu' },
-      { id: 'upstream', label: '上游预测验证', icon: 'trend' },
-    ],
+    pages: [{ id: 'algorithm', label: '预测与决策方案', icon: 'cpu' }],
   },
   {
     title: '量化验证',
     pages: [
-      { id: 'simulations', label: '全档位量化对比', icon: 'bars' },
+      { id: 'upstream', label: '预测效果验证', icon: 'trend' },
+      { id: 'simulations', label: '优化方法验证', icon: 'bars' },
       { id: 'playback', label: '逐车动态仿真', icon: 'replay' },
     ],
   },
