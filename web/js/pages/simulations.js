@@ -11,7 +11,7 @@ import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
 import { button, failure, icon, kpi, loading, metricRows, panelHead, smallGrid, subNavTabs, tag, table, textButton, waitSelect } from '../core/ui.js';
-import { renderOptimalityRuler, renderPolicyHeatmapMatrix } from '../core/viz-panels.js';
+import { renderOptimalityRuler } from '../core/viz-panels.js';
 
 const state = { data: null, bounds: null, heuristics: null, v13: null, dt: null, policy: 'neural_or_v13', version: 0 };
 const tone = value => (value < 0 ? 'loss' : 'gain');
@@ -84,26 +84,6 @@ function content() {
     })
     .join('');
 
-  const compareRows = `
-    <tr>
-      <td><b>当前业务基准（全部直发）</b><small class="cell-sub">同线路同货类先到先装，满载或到达等待上限发车</small></td>
-      <td>${wan(direct.cost)}</td>
-      <td>—</td>
-      <td>—</td>
-      <td>${fmt(direct.trips)}</td>
-      <td>${direct.meanDelay.toFixed(2)}</td>
-      <td>${tag('基准', 'gray')}</td>
-    </tr>
-    <tr class="sim-highlight">
-      <td>${textButton('优化方法（因果预测 + 价值评估 + 启发式拼车）', 'data-sim-policy-info="neural_or_v13"')}<small class="cell-sub">严格零外部历史在线优化 · 满足全部 7 项业务约束</small></td>
-      <td><b>${wan(optCur.cost)}</b></td>
-      <td class="${tone(optCur.savings)}"><b>${signedMoney(optCur.savings)}</b></td>
-      <td class="${tone(optCur.savings)}"><b>${signedRate(optCur.savingsRate, 2)}</b></td>
-      <td>${fmt(optCur.trips)}</td>
-      <td>${optCur.meanDelay.toFixed(2)}</td>
-      <td>${tag('双认证通过')}</td>
-    </tr>`;
-
   const weekRows = data.weeks
     .map(w => {
       const b = w.results.find(r => r.policy === 'baseline');
@@ -114,6 +94,10 @@ function content() {
     .join('');
 
   return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过 · 截断 0 差异`, 'data-sim="validation"')}</div>
+  <section class="panel bento-spot section" aria-label="量化验证核心结论">
+    ${panelHead('量化验证核心结论：省多少、可信度如何？', '从全档位净省、硬约束核验、因果零泄露、样本外稳定性四维验证', tag('验证结论'))}
+    <p class="explain" style="margin:0">优化方法在 <b>ΔT = 20–180 分钟全部 9 个档位实现正向降本</b>（九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>，累计净省 <b>${state.v13 ? wan(state.v13.summary.totalSavings) : '—'} 万元</b>）；全部输出通过官方逐车约束检查（<b>${audit.totalPassed}/${audit.totalFiles} 通过</b>）与 <b>截断重跑 0 差异</b>审计；后 10 天样本外留出及四周独立切分均保持稳定正收益。</p>
+  </section>
   <section class="kpis">
     ${kpi('当前档净节省', signedMoneySetting(optCur.savings), moneyUnit(), `相对当前业务节约 <b>${signedRate(optCur.savingsRate, 2)}</b> · 满载 ${(optCur.avgLoad * 100).toFixed(1)}%`, 'cost')}
     ${state.v13 ? kpi('九档平均节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(2), '%', `累计净省 ¥${wan(state.v13.summary.totalSavings)} 万`, 'scan', 'blue') : kpi('九档平均节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(2), '%', '九档算术平均', 'scan', 'blue')}
@@ -123,12 +107,6 @@ function content() {
 
   <section class="panel bento-spot section">${panelHead('ΔT = 20–180 分钟完整九档数值对照（业务基准 vs 优化方法）', '点击任意档位行即可联动切换全页详细数据', tag(`当前激活 ΔT = ${state.dt}′`))}
     ${table(['等待上限 ΔT', '业务基准 / 万', '优化方法 / 万', '净节省 / 万', '节约率', '拼车 / 总车次', '平均满载', '官方校验'], nineTierRows, 'sim-table')}</section>
-
-  <section class="panel bento-spot section">${panelHead('九档 × 方案净节约率矩阵', '点击单元格切换等待档位', tag(`ΔT = ${state.dt}′`))}
-    ${renderPolicyHeatmapMatrix(app.deltas, data, state.heuristics, state.bounds, state.dt, state.v13)}</section>
-
-  <section class="panel section">${panelHead('当前档位对比明细', '相同入月台货流与时限约束下对比', tag('ΔT = ' + state.dt + '′'))}
-    ${table(['方案', '总运费 / 万', '净节省 / 万', '节约率', '车次', '晚到 / 分', '校验'], compareRows, 'sim-table')}</section>
 
   <div class="duo section">
     <section class="panel">${panelHead('九档节约率曲线', '优化方法相对当前业务基准（全部直发）的净节约率')}${curve()}

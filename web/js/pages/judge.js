@@ -83,11 +83,10 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
 
   const attributionRows = [
     ...(v13 && v13Cur60
-      ? [['同档智能拼车', `九档均省 ${signedRate(v13.summary.meanSavingsRate, 2)}（60′ 省 ${moneyPhrase(v13Cur60.savings)}）`, tag('计入同档节省'), '严守全部 7 项硬约束，9/9 逐车与截断通过']]
+      ? [['优化方法（同档拼车）', `九档均省 ${signedRate(v13.summary.meanSavingsRate, 2)}（60′ 省 ${moneyPhrase(v13Cur60.savings)}）`, tag('现行约束主解'), '严守全部 7 项硬约束，9/9 逐车与截断通过']]
       : []),
-    ['滚动规则基线', `九档均省 ${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(2)}%（60′ 省 ${moneyPhrase(online60.savings)}）`, tag('基线对照', 'gray'), '周滚动历史门槛，官方 9/9 通过'],
-    [`三档时限分流（${levels.join('/')}′）`, `月省 ¥${tierSaveWan} 万（${tierRate}%）· 留出省 ${holdoutRate}%`, tag('单独报告', 'amber'), `调整部分线路时效（P95 升至 ${heuristics.windows.full.heuristic.p95Wait} 分），不混算`],
-    ['车型与容量反事实', '量化 720 箱扩容与 300 箱小车临界报价', tag('单独报告', 'amber'), '用于分析放宽车型约束的降本空间'],
+    [`三档时限分流（${levels.join('/')}′）`, `月省 ¥${tierSaveWan} 万（${tierRate}%）· 留出省 ${holdoutRate}%`, tag('放宽时效 · 单独报告', 'amber'), `调整部分线路时效（P95 升至 ${heuristics.windows.full.heuristic.p95Wait} 分），不与同档混算`],
+    ['车型与容量反事实', '量化 720 箱扩容与 300 箱小车临界报价', tag('放宽车型 · 单独报告', 'amber'), '用于评估调整车型后的额外降本空间'],
     ['上游完工量预测', `15 分钟预测误差下降 ${upDrop}%`, tag('二期接入', 'gray'), '待数仓补齐目的园区关联后接入排车'],
   ]
     .map(([scheme, result, bucket, note]) => `<tr><td><b>${scheme}</b></td><td>${result}</td><td>${bucket}</td><td>${note}</td></tr>`)
@@ -97,7 +96,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     ['发车时限配置', '158 条线路统一 60 分钟，稀疏线频发尾车', '高频线提速至 40′，稀疏低载线延至 100′'],
     ['跨园拼车风控', `凭直觉盲拼导致月反亏 +${audit.naiveLossPct}%`, '满载直发自动保护，仅净省为正才触发拼车'],
     ['上游信号衔接', '上游表缺目的园区，暂无法逐单绑定', `二期补齐波次与目的地主键（误差可降 ${upDrop}%）`],
-    ['周度运营复盘', '月末手工汇总，滞后发现货流漂移', '每 7 天滚动重算档位 + 截单预警与逐车回放'],
+    ['周度运营复盘', '月末手工汇总，滞后发现货流漂移', '每 7 天滚动重算档位 + 截单预警与逐车仿真'],
   ]
     .map(([dim, oldWay, newWay]) => `<tr><td><b>${dim}</b></td><td>${oldWay}</td><td style="color:var(--ink-strong)">${newWay}</td></tr>`)
     .join('');
@@ -106,9 +105,9 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   <!-- Top Banner -->
   <section class="bento-spot judge-banner">
     <div>
-      <span class="summary-kicker">${icon('shield', true)}合规校验与商业落地</span>
-      <h2>口径隔离、约束闭环与分期上线路径</h2>
-      <p>同档智能拼车（九档均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%）与放宽时效方案（40/60/100′ 分流，月省 ¥${tierSaveWan} 万）严格分口径报告。</p>
+      <span class="summary-kicker">${icon('shield', true)}边界与落地路线</span>
+      <h2>明确有效边界与失效红线，给出可落地的三阶段上线方案</h2>
+      <p>优化方法（同档拼车九档均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%）与放宽时效方案（40/60/100′ 分流，月省 ¥${tierSaveWan} 万）严格分口径报告，兼顾现行合规与商业落地。</p>
     </div>
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>
@@ -117,124 +116,46 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     </div>
   </section>
 
-  <!-- 4 Concise Rubric Dimensions -->
-  <section class="rubric-grid" aria-label="核心评审维度">
-    <article class="bento-spot rubric-card">
-      <div class="rubric-head">
-        <div class="rubric-title-group"><h3>① 业务理解与诊断</h3></div>
-        <span class="rubric-weight">25 分</span>
+  <!-- 1. Boundaries & Tradeoffs (Shallow: Conclusion First) -->
+  <section class="panel bento-spot section" aria-label="方案有效边界与失效红线">
+    ${panelHead('方案有效边界、失效红线与放宽约束代价', '说清什么时候做最省、什么时候坚决不做，以及放宽约束的真实业务代价', tag('边界与代价'))}
+    <div class="roadmap-steps">
+      <div class="roadmap-step">
+        <span class="roadmap-phase">有效条件 · 什么时候做</span>
+        <h3>中长时限 + 稀疏尾车集中</h3>
+        <p>当等待上限 ΔT ≥ 60′、同向稀疏线尾车多、且绕行加价低于节省的整车运费时，同档拼车与三档分流均能稳定兑现显著降本。</p>
       </div>
-      <div class="rubric-kpis">
-        <span class="rubric-kpi-pill">60′ 基准<b>${moneyPhrase(direct60.cost, { compact: true })}</b></span>
-        <span class="rubric-kpi-pill">尾车占比<b>${tailRate60}%</b></span>
+      <div class="roadmap-step">
+        <span class="roadmap-phase">失效红线 · 什么时候不做</span>
+        <h3>自然满载干线与负收益绕行</h3>
+        <p>高频干线在等待期内本可自然装满，盲目提前拼车会拆散满载车（反亏 <b>+${(-naive60.savingsRate * 100).toFixed(1)}%</b>）；绕行耗尽余时或净省为负的候选一律保护直发。</p>
       </div>
-      <ul class="rubric-points">
-        <li>全量解析 ${fmt(app.source.parks)} 园区、${fmt(app.source.lanes)} 线路、${wan(app.source.boxes)} 万箱记录。</li>
-        <li>定位主要浪费来源：统一 60 分钟时限导致稀疏线路高频发尾车。</li>
-      </ul>
-      <div class="rubric-links">
-        <a class="textbtn" href="#overview">成本与装载 ${icon('next', true)}</a>
-        <a class="textbtn" href="#network">园区路网 ${icon('next', true)}</a>
+      <div class="roadmap-step">
+        <span class="roadmap-phase">放宽代价 · 业务如何权衡</span>
+        <h3>平均等待不变 vs 尾延迟上升</h3>
+        <p>三档分流（40/60/100′）保持全网均等不变月省 <b>¥${tierSaveWan} 万</b>，但 P95 等待升至 <b>${heuristics.windows.full.heuristic.p95Wait} 分</b>；若全网统一放宽到 80′ 可省 ${moneyPhrase(direct60.cost - direct80.cost)}，代价为平均等待整体上升。</p>
       </div>
-    </article>
-
-    <article class="bento-spot rubric-card">
-      <div class="rubric-head">
-        <div class="rubric-title-group"><h3>② 方案设计与创新</h3></div>
-        <span class="rubric-weight">25 分</span>
-      </div>
-      <div class="rubric-kpis">
-        <span class="rubric-kpi-pill">同档拼车<b>+${(audit.primaryMeanRate * 100).toFixed(2)}%</b></span>
-        <span class="rubric-kpi-pill">三档分流<b>−¥${tierSaveWan} 万</b></span>
-      </div>
-      <ul class="rubric-points">
-        <li>同档在线拼车结合短临预测、满载保护与全局组合，九档全正收益。</li>
-        <li>三档换档搜索在平均等待不变下月降本 ${tierRate}%，追平整数规划最优解。</li>
-      </ul>
-      <div class="rubric-links">
-        <a class="textbtn" href="#algorithm">算法原理 ${icon('next', true)}</a>
-        <a class="textbtn" href="#windows">按线路定时限 ${icon('next', true)}</a>
-      </div>
-    </article>
-
-    <article class="bento-spot rubric-card">
-      <div class="rubric-head">
-        <div class="rubric-title-group"><h3>③ 量化验证与严谨度</h3></div>
-        <span class="rubric-weight">30 分</span>
-      </div>
-      <div class="rubric-kpis">
-        <span class="rubric-kpi-pill">官方校验<b>${totalPassed}/${totalFiles} 通过</b></span>
-        <span class="rubric-kpi-pill">预测价值<b>¥${forecastValueWan} 万</b></span>
-      </div>
-      <ul class="rubric-points">
-        <li>全部策略通过官方逐车检查与截断零泄露核验，无未来数据使用。</li>
-        <li>样本外留出验证稳定：三档后 10 天省 ${holdoutRate}%，同档冻结留出省 ${signedRate(v13?.holdoutOffline?.holdoutMeanRate, 2)}。</li>
-      </ul>
-      <div class="rubric-links">
-        <a class="textbtn" href="#simulations">量化验证 ${icon('next', true)}</a>
-        <a class="textbtn" href="#playback">逐车动态仿真 ${icon('next', true)}</a>
-      </div>
-    </article>
-
-    <article class="bento-spot rubric-card">
-      <div class="rubric-head">
-        <div class="rubric-title-group"><h3>④ 边界意识与落地</h3></div>
-        <span class="rubric-weight">20 分</span>
-      </div>
-      <div class="rubric-kpis">
-        <span class="rubric-kpi-pill">盲拼反例<b>+${(-naive60.savingsRate * 100).toFixed(1)}%</b></span>
-        <span class="rubric-kpi-pill">三档 P95<b>${heuristics.windows.full.heuristic.p95Wait} 分</b></span>
-      </div>
-      <ul class="rubric-points">
-        <li>证伪盲拼增支 ¥${wan(-naive60.savings)} 万，明确不可拼车红线。</li>
-        <li>披露 P95 延后代价与周度漂移；若统一放宽 80′ 可省 ${moneyPhrase(direct60.cost - direct80.cost)}。</li>
-      </ul>
-      <div class="rubric-links">
-        <a class="textbtn" href="#replay">提前拼车反例 ${icon('next', true)}</a>
-        <a class="textbtn" href="#capacity">车型与容量 ${icon('next', true)}</a>
-      </div>
-    </article>
-  </section>
-
-  <!-- Scoring Attribution -->
-  <section class="bento-spot panel section">
-    ${panelHead('口径归类总表', '现行约束方案与放宽约束方案严格隔离', tag('口径零混算'))}
-    ${table(['方案', '8 月实测效果', '归类口径', '核验说明'], attributionRows)}
-  </section>
-
-  <!-- 7 Constraints Checklist (Clean single panel, no CLI code box) -->
-  <section class="bento-spot panel section">
-    ${panelHead('7 项核心业务约束核验清单', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
-    <div class="constraints-list">
-      ${constraints
-        .map(
-          ([title, desc]) => `<div class="constraint-row">
-            <span class="constraint-badge">✓</span>
-            <div><b>${esc(title)}</b><small>${esc(desc)}</small></div>
-          </div>`,
-        )
-        .join('')}
     </div>
   </section>
 
-  <!-- Rollout Roadmap & Frontline SOP -->
+  <!-- 2. Rollout Roadmap & Frontline SOP (Medium: Actionable Plan) -->
   <section class="bento-spot panel section">
-    ${panelHead('分期上线路径与运营护栏', '兼顾短期见效与下游截单安全', tag('三阶段演进'))}
+    ${panelHead('分期上线路径、运营护栏与调度 SOP 改造', '兼顾短期见效、下游截单安全与现场可操作性', tag('三阶段演进'))}
     <div class="roadmap-steps">
       <div class="roadmap-step">
         <span class="roadmap-phase">Phase 1 · W1–W2</span>
         <h3>影子并行压测</h3>
-        <p>只读挂载调度建议，比对现网发车差额并核对下游截单波次。</p>
+        <p>在现有 WMS/TMS 旁只读挂载调度建议，每日比对推荐发车与人工发车差额，核对高优先级波次与下游截单时点。</p>
       </div>
       <div class="roadmap-step">
         <span class="roadmap-phase">Phase 2 · W3–W4</span>
         <h3>首批灰度试点</h3>
-        <p>优先延长 <b>${topExtend.map(g => `${g.o}→${g.d}`).join('、')}</b> 至 100′，同步提速 <b>${topShorten.map(g => `${g.o}→${g.d}`).join('、')}</b> 至 40′。</p>
+        <p>优先延长 <b>${topExtend.map(g => `${g.o}→${g.d}`).join('、')}</b> 等稀疏线至 100′，同步提速 <b>${topShorten.map(g => `${g.o}→${g.d}`).join('、')}</b> 等高频线至 40′。</p>
       </div>
       <div class="roadmap-step">
         <span class="roadmap-phase">Phase 3 · W5+</span>
         <h3>周度滚动闭环</h3>
-        <p>每周重算线路档位并叠加智能拼车；二期打通上游目的地主键。</p>
+        <p>每 7 天滚动重算线路档位并叠加同档拼车；二期在数仓侧补齐上游目的地主键后接入在线排车。</p>
       </div>
     </div>
 
@@ -263,6 +184,26 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
 
     <div style="margin-top:16px">
       ${table(['运营环节', '现状痛点', '上线后调度方式'], sopRows)}
+    </div>
+  </section>
+
+  <!-- 3. Scoring Attribution & 7 Hard Constraints (Deep: Rigorous Audit) -->
+  <section class="bento-spot panel section">
+    ${panelHead('口径归类总表', '现行约束方案与放宽约束方案严格隔离，绝不混算', tag('口径零混算'))}
+    ${table(['方案', '8 月实测效果', '归类口径', '核验说明'], attributionRows)}
+  </section>
+
+  <section class="bento-spot panel section">
+    ${panelHead('7 项核心业务约束核验清单', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
+    <div class="constraints-list">
+      ${constraints
+        .map(
+          ([title, desc]) => `<div class="constraint-row">
+            <span class="constraint-badge">✓</span>
+            <div><b>${esc(title)}</b><small>${esc(desc)}</small></div>
+          </div>`,
+        )
+        .join('')}
     </div>
   </section>`;
 }

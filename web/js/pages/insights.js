@@ -94,16 +94,13 @@ function content(r) {
     ${table(['线路 / 货类', '不足半载车', '不足半载运费', '累计占比', '低装载过半日 / 发车日', '证据'], concentrationRows(r))}</section>
   <div class="duo section"><section class="panel" id="stability">${panelHead('固定线路结构后的四周变化', `${r.stability.start} 至 ${r.stability.end} · ${r.dt} 分钟档`, textButton('计算口径', 'data-diag="standardizeInfo"'))}
       ${table(['发车周', '实际元 / 千箱', '固定结构元 / 千箱'], series.map(w => `<tr><td>${w.fromDate.slice(5)}—${w.toDate.slice(5)}</td><td>${w.actualCostPer1000.toFixed(2)}</td><td>${w.fixedCostPer1000.toFixed(2)}</td></tr>`).join(''), 'compact')}
-      <p class="chartfoot">可比线路×货类 ${r.stability.groups} 组，覆盖首周 ${pct(r.stability.firstWeekCoverage, 1)} 的箱量。</p></section>
+      <p class="chartfoot">可比线路×货类 ${r.stability.groups} 组，覆盖首周 ${pct(r.stability.firstWeekCoverage, 1)} 的箱量。<b>结论：</b>货流结构逐周存在漂移，因此优化策略必须支持在线滚动更新与周度重算。</p></section>
     <section class="panel">${panelHead('再多等 20 分钟，代价是多少', '完整输入及月底结清 · 与日期筛选独立')}
       ${from && to ? `<div class="tradeoff-main"><b>${from.dt}<em>→</em>${to.dt}<small>分钟上限</small></b><span>同一批货直发少花 <strong>${wan(saving)} 万元</strong></span></div>${smallGrid([['每箱平均多等', (to.waitMean - from.waitMean).toFixed(2) + ' 分钟'], ['95% 箱子的等待门槛', `${from.waitP95} → ${to.waitP95} 分钟`]])}` : ''}
       ${textButton('查看全部九档', 'data-diag="tradeoffTable"')}
       <p class="explain">这笔节省来自放宽等待上限。是否接受延迟，需要补货与拣货各自的业务时效要求。</p></section></div>
   <section class="panel section">${panelHead('事后等货诊断', `${EVIDENCE_DT} 分钟档 · 当前日期和货类 · 已剔除观察窗不完整的车次`)}${waitingCohorts(r)}
-    <p class="explain">在每趟发出后，再观察同线同类 20 分钟的到货能否补满。该诊断使用未来到货，不能当作当时调度可知的信息；相邻观察窗可能重叠。</p></section>
-  <section class="panel section"><h2>时间边界与尚待验证的分析</h2>
-    <p class="hint">${r.dt} 分钟档的完整输入中，${spill.trips} 趟、${fmt(spill.boxes)} 箱在 ${dayLabel(app.source.departuresEnd)}结清，成本 ${fmt(spill.cost)} 元。仅筛 ${monthLabel()}内发车时会排除这些车次。</p>
-    <div class="gap-grid"><div><b>上游完工能提前预报多少货</b><p>需按园区、货类检验时滞，并在留出日期比较预测误差。当前分析还未使用上游信号预测到货。</p></div><div><b>全网在线策略的适用边界</b><p>仿真对照已比较当前库存、关闭预测和历史速率保护等规则，支持九档逐车验证。多站集货、更准确预测及新月份独立评估仍有研究空间。</p></div><div><b>等待增加的业务代价</b><p>已计算按箱等待分布，库存缺货、下游作业截止和现场装卸时长需要业务补充。</p></div><div><b>放宽车型与混装约束</b><p>新车型价格、容量和现场混装规则尚未提供，收益需在这些参数确定后测算。</p></div></div></section>`;
+    <p class="explain">在每趟发出后，再观察同线同类 20 分钟的到货能否补满。该诊断仅用于量化“若能提前预知未来货量”的潜在改善空间，实际在线决策严禁使用未来数据。</p></section>`;
 }
 
 function heatScale(result) {

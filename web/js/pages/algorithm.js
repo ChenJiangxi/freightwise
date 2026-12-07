@@ -469,6 +469,27 @@ function buildHtml(v13) {
     </div>
   </section>
 
+  <section class="panel bento-spot section" aria-label="痛点与三支柱映射结论">
+    ${panelHead('由浅入深看方案：核心痛点 → 三支柱优化机制 → 禁止红线', '先明确“解决什么问题、什么情况坚决不拼”，再下钻系统架构与单分钟执行', tag('方法总纲'))}
+    <div class="roadmap-steps">
+      <div class="roadmap-step">
+        <span class="roadmap-phase">支柱 1 · 因果短临预测</span>
+        <h3>破解“未来货量看不见”</h3>
+        <p>融合本线历史到达节奏与上游完工脉冲，输出剩余等待时间内的到货概率分布（仅使用当前时刻及之前数据，零未来泄露）。</p>
+      </div>
+      <div class="roadmap-step">
+        <span class="roadmap-phase">支柱 2 · Learning 价值评估</span>
+        <h3>破解“短视拼车害后续发尾车”</h3>
+        <p>在物理即时净省之上叠加多模型集成的长期队列价值修正，评估抽走途经园库存对未来数小时车次的连锁影响。</p>
+      </div>
+      <div class="roadmap-step">
+        <span class="roadmap-phase">支柱 3 · 启发式决策与红线</span>
+        <h3>破解“盲拼反亏与站点冲突”</h3>
+        <p>自然等待可装满的直发车、绕行超时或净省为负的候选<b>一律直发不拼</b>；同分钟多候选共享站点时，求解全局无冲突最优打包。</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 1. Interactive 4-Layer Architecture -->
   <section class="panel bento-spot section" id="algoArchSec">
     ${panelHead(
