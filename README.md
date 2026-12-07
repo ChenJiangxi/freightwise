@@ -109,7 +109,7 @@ cargo 支持 all、repl、rbc、non。dt 支持 20 到 180 每 20 分钟一档�
 python run.py --test /path/to/kit/data --out /path/to/outputs
 ```
 
-默认生成九档 alloc_pool_dt020.csv 至 alloc_pool_dt180.csv、实际调用预测档位的预测记录、20 行 summary.csv（含两种方案的 0 分钟统计）以及结果 JSON。--policy current / buffered / guarded / adaptive 切换规则，默认 adaptive；--margin 仅用于 guarded/buffered，默认 0.10；adaptive 通过过去一周校准选择缓冲。--deltas 可限制开发运行档位。0 分钟不产生分配文件。
+默认生成九档 alloc_pool_dt020.csv 至 alloc_pool_dt180.csv、实际调用预测档位的预测记录、20 行 summary.csv（含两种方案的 0 分钟统计）以及结果 JSON。默认策略为终版在线神经运筹 `neural_or_v13`（9 档均省 +3.8275%，严格零外部历史在线运行；接受可选 `--history` 参数以兼容 F2 评测脚本接口）；`--policy current / buffered / guarded / adaptive / rollout / neural_or_v11` 可切换对照规则，`--margin` 仅用于 guarded/buffered/rollout，默认 0.10；`--deltas` 可限制开发运行档位，`--workers` 控制多核并发。0 分钟不产生分配文件。
 
 guarded 在当前已到库存之间选一站集货，按最近 60 分钟已到箱数速率预测；预测窗口截止于当前队列最早一箱的发车上限。预计可自然装满的队列被保护，其余候选必须比当前货物预测直发分摊费用便宜超过 10%。仅预留首发时已经到达两园区的货，不读取未来实际到货。预测对真值的误差在排车结束后计算。buffered 执行同一规则，但将预测箱数设为零，用于隔离预测影响。current 只要求当前合装可行且单趟有价差。
 
