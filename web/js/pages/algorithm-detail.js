@@ -34,9 +34,6 @@ const pages = {
       ['03 / 预测', '估计不同时间范围的到货', '基于冷启动规则或已训练模型预测多个时间锚点，并在锚点之间插值。'],
       ['04 / 应用', '支撑候选方案估值', '结合到货波动，判断等待期间的满载机会和车辆抵站时的可装货量。'],
     ],
-    noteTitle: '预测在这里发挥什么作用？',
-    note: '预测不是直接给出派车指令。预测结果与现有库存、运输时间、容量和费用一起进入候选方案评估；实际到站装货仍取决于当时可用库存。',
-    next: ['algorithm-value', '继续了解价值学习 →'],
   },
   'algorithm-value': {
     number: '02', label: '反事实价值学习', eyebrow: 'LEARNING / 学习',
@@ -50,9 +47,6 @@ const pages = {
       ['04 / 训练', '拟合价值修正', '利用加权样本训练树模型与神经网络集成，估计候选动作的收益修正。'],
       ['05 / 更新', '策略迭代与部署', '使用蒸馏代理辅助策略迭代，按检查点利用已发生数据更新模型并参与候选评分。'],
     ],
-    noteTitle: '价值学习不是单独的派车规则',
-    note: '在模型可用且候选满足相应条件时，价值修正与即时物理收益共同构成决策评分；部分场景还考虑模型分歧。冷启动和其他情况仍由物理估值与规则支撑。',
-    next: ['algorithm-decision', '继续了解拼车决策 →'],
   },
   'algorithm-decision': {
     number: '03', label: '在线拼车决策', eyebrow: 'DECISION / 决策',
@@ -67,9 +61,6 @@ const pages = {
       ['05 / 组合', '选择无冲突路线', '综合同一时刻的候选得分，选择不争用站点的派车组合。'],
       ['06 / 执行', '发车并更新状态', '扣减已装货量并记录在途及预约占用，随新事件到达继续滚动决策。'],
     ],
-    noteTitle: '决策遵守现实约束',
-    note: '算法在现行运输时效、车型容量和货类等约束下运行。预测和价值学习用于辅助选择，不能替代可行性检查。',
-    next: ['algorithm', '返回整体框架 →'],
   },
 };
 
@@ -139,8 +130,7 @@ function makePage(id) {
           ${panelHead(d.heading, d.subtitle, tag('核心机制'))}
           <div class="framework-grid method-detail-grid">${d.cards.map(([num, title, text]) => `<article class="framework-node"><span class="framework-num">${num}</span><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
           <div class="method-example"><div class="method-example-label">${d.exampleTitle} · 示意</div><p>${d.example}</p><div class="method-formula">${d.exampleFormula}</div></div>
-        </section>
-        <section class="method-note"><div><small>在整体框架中的位置</small><h3>${p.noteTitle}</h3><p>${p.note}</p></div><a href="#${p.next[0]}">${p.next[1]}</a></section>`;
+        </section>`;
     },
   };
 }
