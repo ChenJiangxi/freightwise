@@ -62,13 +62,3 @@ export function setPageMeta(html) {
   const meta = document.querySelector('#pageMeta');
   if (meta) meta.innerHTML = html;
 }
-
-/** Contextual horizontal pill tab bar for switching between primary views and drill-down subpages. */
-export function subNavTabs(items, activeId, ariaLabel = '板块子视图切换') {
-  return `<nav class="subnav-tabs" aria-label="${esc(ariaLabel)}">${items
-    .map(
-      ([id, label, ic]) =>
-        `<a class="subnav-tab ${id === activeId ? 'active' : ''}" href="#${id}" ${id === activeId ? 'aria-current="page"' : ''}>${ic ? icon(ic, true) : ''}<span>${esc(label)}</span></a>`,
-    )
-    .join('')}</nav>`;
-}

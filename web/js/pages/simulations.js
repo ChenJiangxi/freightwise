@@ -10,7 +10,7 @@ import { currentId, go } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
-import { button, failure, icon, kpi, loading, metricRows, panelHead, smallGrid, subNavTabs, tag, table, textButton, waitSelect } from '../core/ui.js';
+import { button, failure, icon, kpi, loading, metricRows, panelHead, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
 import { renderOptimalityRuler } from '../core/viz-panels.js';
 
 const state = { data: null, bounds: null, heuristics: null, v13: null, dt: null, policy: 'neural_or_v13', version: 0 };
@@ -282,7 +282,6 @@ export default {
     const dt = ensureDt();
     return (
       pageHeader('完整呈现 ΔT=20–180 九档数值对比：当前业务基准（全部直发）vs 优化方法。', waitSelect('simDt', dt, '等待上限') + button(`${icon('download', true)}导出数据`, 'data-sim="download"')) +
-      subNavTabs([['simulations', '全档位量化对比', 'bars'], ['playback', '逐车动态仿真', 'replay'], ['replay', '盲拼反例解剖', 'merge']], 'simulations', '量化验证子视图') +
       `<div id="simBody">${loading('正在读取仿真数据…')}</div>`
     );
   },

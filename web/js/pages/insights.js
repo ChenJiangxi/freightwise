@@ -11,7 +11,7 @@ import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { pageHeader } from '../core/shell.js';
-import { button, icon, kpi, metricRows, panelHead, route, select, smallGrid, subNavTabs, tag, table, textButton, waitSelect } from '../core/ui.js';
+import { button, icon, kpi, metricRows, panelHead, route, select, smallGrid, tag, table, textButton, waitSelect } from '../core/ui.js';
 import { showLaneOnMap } from './network.js';
 
 const EVIDENCE_DT = 60;
@@ -322,7 +322,6 @@ export default {
     const range = `min="${s.departuresStart}" max="${s.departuresEnd}"`;
     return (
       pageHeader('用发车日期、具体车次和成本对照，深挖尾车成因与可优化环节。') +
-      subNavTabs([['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']], 'insights', '问题诊断子视图') +
       `<section class="panel diagnostic-filters"><label>发车起日<input type="date" id="diagStart" ${range} value="${state.start}"></label><label>发车止日<input type="date" id="diagEnd" ${range} value="${state.end}"></label>${select('diagCargo', cargoOptions(), state.cargo, '诊断货类', 'box')}${waitSelect('diagDt', state.dt, '诊断等待上限')}${button('查询', 'data-diag="apply"', 'primary')}${textButton(`只看 ${monthLabel()}内发车`, 'data-diag="august"')}${textButton('含跨月结清', 'data-diag="reset"')}<p id="diagError" role="status"></p></section>
       <div id="diagnosticBody"><p class="empty">正在按时间核对成本与车次…</p></div>`
     );

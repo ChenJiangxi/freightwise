@@ -8,7 +8,7 @@ import { beijingTime, esc, fmt, moneyNum, moneyUnit, pct, signedRate, wan } from
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, loading, pager, route, smallGrid, subNavTabs, table, tag, textButton } from '../core/ui.js';
+import { failure, icon, loading, pager, route, smallGrid, table, tag, textButton } from '../core/ui.js';
 import { CASE_DT } from './case-data.js';
 import { corridorTo5 } from './flow.js';
 import { openSimulations } from './simulations.js';
@@ -187,8 +187,7 @@ on('click', '[data-pairs-page]', element => {
 export default {
   id: 'directions',
   render: () =>
-    pageHeader('从已经发现的问题出发，查看可行方案、验证结果和还需确认的条件。') +
-    subNavTabs([['judge', '边界与落地路线', 'shield'], ['windows', '分档试点沙盘', 'sliders'], ['capacity', '车型与容量边界', 'box'], ['directions', '改进方向全景', 'truck']], 'directions', '应用落地子视图') +
+    pageHeader('从已经发现的问题出发，查看可行方案、验证结果和还需确认的条件。', `<a class="btn" href="#judge">← 返回应用落地</a>`) +
     `<div id="directionBody">${loading('正在整理诊断与仿真证据…')}</div>`,
   mount: load,
 };

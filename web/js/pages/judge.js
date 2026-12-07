@@ -8,7 +8,7 @@ import { on } from '../core/events.js';
 import { esc, fmt, moneyPhrase, signedRate, wan } from '../core/format.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, loading, panelHead, subNavTabs, table, tag } from '../core/ui.js';
+import { failure, icon, loading, panelHead, table, tag } from '../core/ui.js';
 import { forWait, groupChanges, uniform } from './windows-model.js';
 
 const state = {
@@ -212,7 +212,6 @@ export default {
   id: 'judge',
   render: () =>
     pageHeader('方案有效边界、核心约束护栏、三阶段试点上线路径与运营 SOP。') +
-    subNavTabs([['judge', '边界与落地路线', 'shield'], ['windows', '分档试点沙盘', 'sliders'], ['capacity', '车型与容量边界', 'box'], ['directions', '改进方向全景', 'truck']], 'judge', '应用落地子视图') +
     `<div id="judgeBody">${loading('正在加载边界与落地数据…')}</div>`,
   mount: load,
 };

@@ -1,5 +1,5 @@
 // Site map organized around the 1 + 4 narrative framework:
-//   一页结论 + 问题诊断 + 优化方案 + 量化验证 + 应用落地
+//   一页结论 + 问题诊断(2) + 优化方案(2) + 量化验证(2) + 应用落地(2)
 
 export const NAV = [
   {
@@ -15,7 +15,10 @@ export const NAV = [
   },
   {
     title: '优化方案',
-    pages: [{ id: 'algorithm', label: '预测与决策方案', icon: 'cpu' }],
+    pages: [
+      { id: 'algorithm', label: '预测与决策方案', icon: 'cpu' },
+      { id: 'upstream', label: '上游预测验证', icon: 'trend' },
+    ],
   },
   {
     title: '量化验证',
@@ -37,7 +40,6 @@ export const SUBPAGES = [
   { id: 'network', label: '园区路网拓扑', icon: 'location', group: '问题诊断', parent: 'overview' },
   { id: 'structure', label: '货类结构分析', icon: 'pie', group: '问题诊断', parent: 'overview' },
   { id: 'lanes', label: '全量线路明细', icon: 'lanes', group: '问题诊断', parent: 'insights' },
-  { id: 'upstream', label: '上游先导信号', icon: 'trend', group: '优化方案', parent: 'algorithm' },
   { id: 'replay', label: '盲拼反例解剖', icon: 'merge', group: '量化验证', parent: 'simulations' },
   { id: 'capacity', label: '车型与容量边界', icon: 'box', group: '应用落地', parent: 'windows' },
   { id: 'directions', label: '改进方向全景', icon: 'truck', group: '应用落地', parent: 'judge' },

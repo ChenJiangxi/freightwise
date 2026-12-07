@@ -6,7 +6,7 @@ import { on } from '../core/events.js';
 import { fmt, pct } from '../core/format.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
-import { button, metricRows, panelHead, subNavTabs, tag } from '../core/ui.js';
+import { button, metricRows, panelHead, tag } from '../core/ui.js';
 import { CASE_CAPACITY, CASE_DT, DEST, START, VIA, caseFacts } from './case-data.js';
 import { showCaseOnMap } from './network.js';
 
@@ -45,9 +45,8 @@ export default {
     return (
       pageHeader(
         `仅对照 ${START}→${DEST}、${VIA}→${DEST} 两条线路，查看提前拼车怎样改变后续车次。`,
-        tag(`${CASE_DT} 分钟档`) + tag('两条线路局部仿真', 'gray') + button('查看车次路径', 'data-case-map'),
+        `<a class="btn" href="#simulations">← 返回量化验证</a>` + tag(`${CASE_DT} 分钟档`) + tag('两条线路局部仿真', 'gray') + button('查看车次路径', 'data-case-map'),
       ) +
-      subNavTabs([['simulations', '全档位量化对比', 'bars'], ['playback', '逐车动态仿真', 'replay'], ['replay', '盲拼反例解剖', 'merge']], 'replay', '量化验证子视图') +
       `<div class="casegrid"><section class="panel">${panelHead('一次跨园集货', `${month} 月 ${day} 日 · 非 RBC 拣货 · 模拟车次`, tag('通过车次校验'))}
         <div class="journey"><div class="stop"><b>${START}</b><small>首发园区</small></div><div class="rail">${f.firstLegMinutes} 分钟</div><div class="stop"><b>${VIA}</b><small>途经园区</small></div><div class="rail">${f.secondLegMinutes} 分钟</div><div class="stop"><b>${DEST}</b><small>目的园区</small></div></div>
         <div class="steplist">${stepList}</div></section>

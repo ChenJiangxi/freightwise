@@ -9,7 +9,7 @@ import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
-import { icon, kpi, panelHead, smallGrid, subNavTabs, tag, textButton, waitSelect } from '../core/ui.js';
+import { icon, kpi, panelHead, smallGrid, tag, textButton, waitSelect } from '../core/ui.js';
 import { renderLoadCompositionStrip, renderParkQuadrantScatter } from '../core/viz-panels.js';
 import { changeSharedDt, exportButton, laneTable, openParkInLanes } from './lanes.js';
 
@@ -117,7 +117,6 @@ export default {
     const top = [...b.lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
     return (
       pageHeader('诊断全网直发成本花在哪里：定位尾车率、不足半载运费与高耗低载园区。', waitSelect('dt', app.dt) + exportButton()) +
-      subNavTabs([['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']], 'overview', '问题诊断子视图') +
       `<section class="panel bento-spot section" aria-label="核心诊断结论">
         ${panelHead('核心诊断结论：成本花在哪里？', `ΔT = ${app.dt} 分钟全部直发基准`, tag('诊断结论'))}
         <p class="explain" style="margin:0">全月总运费 <b>${moneyPhrase(t[T.cost])}</b>（共 ${fmt(t[T.trips])} 趟），其中 <b>${pct(t[T.tails], t[T.trips])}</b> 为未满载尾车，<b>不足半载车次运费高达 ${moneyPhrase(t[T.lowCost])}（占全网 ${pct(t[T.lowCost], t[T.cost])}）</b>。浪费高度集中在稀疏线路的早晚及波谷尾车；但高频干线在等待期内本可自然装满，盲目拼车会拆散准满载车反增支，因此必须先保护自然满载、再对真尾车精准拼车或差异化调整等待时限。</p>

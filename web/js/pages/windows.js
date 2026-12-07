@@ -10,7 +10,7 @@ import { beijingTime, esc, fmt, moneyPhrase, moneyUnit, pct, signedMoney, signed
 import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, kpi, loading, options, panelHead, route, subNavTabs, table, tag, textButton } from '../core/ui.js';
+import { failure, icon, kpi, loading, options, panelHead, route, table, tag, textButton } from '../core/ui.js';
 import { renderLorenzConcentrationChart, renderWindowButterflyChart } from '../core/viz-panels.js';
 import { forWait, frontier, groupChanges, uniform, waitRange } from './windows-model.js';
 
@@ -253,7 +253,6 @@ export default {
   id: 'windows',
   render: () =>
     pageHeader('在平均等待预算内，用换档搜索重新分配各条线路的等待时长，验证费用和时效的变化。', tag('调整时效的测算', 'amber')) +
-    subNavTabs([['judge', '边界与落地路线', 'shield'], ['windows', '分档试点沙盘', 'sliders'], ['capacity', '车型与容量边界', 'box'], ['directions', '改进方向全景', 'truck']], 'windows', '应用落地子视图') +
     `<div id="windowsBody">${loading('正在读取逐线路的九档直发结果…')}</div>`,
   mount: load,
 };

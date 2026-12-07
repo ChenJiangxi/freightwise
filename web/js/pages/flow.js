@@ -11,7 +11,7 @@ import { beijingTime, esc, fmt, hourLabel, moneyNum, moneyUnit, pct, signedMoney
 import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { button, failure, icon, kpi, loading, panelHead, route, select, smallGrid, subNavTabs, tag, table, textButton } from '../core/ui.js';
+import { button, failure, icon, kpi, loading, panelHead, route, select, smallGrid, tag, table, textButton } from '../core/ui.js';
 import {
   renderCapacity720Bars,
   renderCapacityQuoteCurve,
@@ -282,21 +282,14 @@ on('input', '#flowQuote', element => {
   }
 });
 
-const FLOW_TABS = {
-  structure: [['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']],
-  upstream: [['algorithm', '预测与决策方案', 'cpu'], ['upstream', '上游先导信号', 'trend']],
-  capacity: [['judge', '边界与落地路线', 'shield'], ['windows', '分档试点沙盘', 'sliders'], ['capacity', '车型与容量边界', 'box'], ['directions', '改进方向全景', 'truck']],
-};
-
-const flowPage = (id, desc, badge) => ({
+const flowPage = (id, desc, badge, back = '') => ({
   id,
   render: () =>
-    pageHeader(desc, tag(badge) + button(`${icon('info', true)}计算口径`, 'data-flow="method"')) +
-    subNavTabs(FLOW_TABS[id], id) +
+    pageHeader(desc, (back ? `<a class="btn" href="#${back}">← 返回上级</a>` : '') + tag(badge) + button(`${icon('info', true)}计算口径`, 'data-flow="method"')) +
     `<div id="flowBody">${loading('正在读取分析结果…')}</div>`,
   mount: load,
 });
 
-export const structurePage = flowPage('structure', '比较货类单箱成本、容量利用和线路组合的影响。', '60 分钟直发基准');
+export const structurePage = flowPage('structure', '比较货类单箱成本、容量利用和线路组合的影响。', '60 分钟直发基准', 'overview');
 export const upstreamPage = flowPage('upstream', '查看到货变化、完工量的领先关系及短时预测验证。', '15 分钟到货预测');
-export const capacityPage = flowPage('capacity', '用容量反事实和盈亏平衡报价，寻找适合调整车型的线路。', '条件试验');
+export const capacityPage = flowPage('capacity', '用容量反事实和盈亏平衡报价，寻找适合调整车型的线路。', '条件试验', 'judge');
