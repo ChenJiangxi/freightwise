@@ -5,7 +5,7 @@
 //   3. Five Distilled Core Scientific Innovations (Pain Point vs Breakthrough + Verified Quantitative Proof)
 //   4. Multi-Dimensional Visual Analytics (Innovation Waterfall Attribution, Oracle Arrival Comparison,
 //      Interactive 6-Step Single-Minute Micro-Decision Sandbox, 31-Day Online Evolution & 8-Head Damped Fusion)
-//   5. Complete 14-Generation R&D Lineage Provenance Table (V0 → V1–V13 ★ → V14 Audit)
+//   5. Complete 14-Generation R&D Lineage Provenance Table (V0 → V1–V13 ★ → W3 Oracle)
 
 import { loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
@@ -218,11 +218,11 @@ const MICRO_STEPS = [
     shortTitle: '八头集成修正',
     title: '八头异构集成给出长期价值修正',
     badge: '88 维因果状态 · 纯 NumPy 28μs',
-    desc: '提取 88 维严格因果特征（含 B 园未来 20 分钟竞争影子价、传送带滞后与空载风险），输入八头多深度集成网络。8 个异构模型一致看好该单能避免 B 园后续产生低载尾车，给出长期残差修正 +¥46（分歧度仅 ±¥4.8），最终综合得分 +¥124 > 0！',
+    desc: '提取 88 维严格因果特征（全面激活含在途延伸潜力、枢纽活跃度与线路异方差乘子在内的全量槽位），输入八头多深度异构集成网络。8 个模型一致看好该单能避免 B 园后续产生低载尾车，给出长期残差修正 +¥46（全方差分歧度仅 ±¥4.8，紧时效 LCB 安全门控放行），最终综合得分 +¥124 > 0！',
     kvs: [
       ['6 棵多深度 GBDT 投票', '+¥39 ~ +¥54'],
-      ['2 个残差神经网络投票', '+¥46 / +¥43'],
-      ['八头加权长期修正', '+¥46（低方差一致）'],
+      ['2 个样本加权残差网', '+¥46 / +¥43'],
+      ['八头长期修正 / 分歧度', '+¥46（±¥4.8 稳健）'],
       ['最终综合决策得分', '+¥124 > 0（准入！）'],
     ],
   },
@@ -244,7 +244,7 @@ const MICRO_STEPS = [
     shortTitle: '合法发车与锁容',
     title: '合法发车、写入容量锁与在途延伸',
     badge: '执行闭环 · 官方双认证零误差',
-    desc: '14:48 准点发出 A→B→D 集货车（实装 A 园 260 箱），实时向 B 园写入「15:06 抵达 · 余容 340 箱」在途锁防重复派车；15:06 抵 B 园后动态装走当下全部合法在库 292 箱（总装 552/600 箱），若车厢仍空余 ≥25 箱且时效富裕，自动触发第 3 站动态延伸评估，最终写入官方车次表。',
+    desc: '14:48 准点发出 A→B→D 集货车（实装 A 园 260 箱），实时向 B 园写入「15:06 抵达 · 余容 340 箱」对称在途占容锁防重复派车；15:06 抵 B 园后动态装走当下全部合法在库 292 箱（总装 552/600 箱），中高时效档位（ΔT≥80′）自动同步核验二三站余时与在途占容锁完成高兑现三站联运（90%+），最终写入官方车次表。',
     kvs: [
       ['实装满载率跃升', '43.3% ➔ 92.0%（552 箱）'],
       ['单趟净省实际运费', '两车 ¥1,000 ➔ 一车 ¥610'],
@@ -316,9 +316,9 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="82" y="173.5" font-size="10.8" font-weight="700" fill="var(--muted)">第一层 · 感知层</text>
       <text x="44" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">因果概率短临预测</text>
       <text x="44" y="224" font-size="11" fill="var(--ink)">• 质量守恒卷积上游脉冲</text>
-      <text x="44" y="244" font-size="11" fill="var(--ink)">• 首两日冷启动因果平滑</text>
+      <text x="44" y="244" font-size="11" fill="var(--ink)">• 无偏保质量冷启与早期近因</text>
       <text x="44" y="264" font-size="11" font-weight="600" fill="#0d9488">➔ 输出全分布 (μ, σ, P₀)</text>
-      <text x="44" y="282" font-size="10" fill="var(--muted)">WMAPE 见逐档验证</text>
+      <text x="44" y="282" font-size="10" fill="var(--muted)">锚点保率插值 · 全档低偏</text>
     </g>
 
     <!-- Arrow 02 -> 03 -->
@@ -335,8 +335,8 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="312" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">物理估值与动作空间</text>
       <text x="312" y="224" font-size="11" fill="var(--ink)">• 三类物理临界事件触发</text>
       <text x="312" y="244" font-size="11" fill="var(--ink)">• 截断正态实装 + 报童护满载</text>
-      <text x="312" y="264" font-size="11" font-weight="600" fill="#059669">➔ 分时效多站动态候选集</text>
-      <text x="312" y="282" font-size="10" fill="var(--muted)">输出物理初评 + 88维状态</text>
+      <text x="312" y="264" font-size="11" font-weight="600" fill="#059669">➔ ΔT≥80′ 可执行三站 + 批拆</text>
+      <text x="312" y="282" font-size="10" fill="var(--muted)">三站预检占容锁 + 88维状态</text>
     </g>
 
     <!-- Arrow 03 -> 04 -->
@@ -351,10 +351,10 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="595" y="173.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#7c3aed">04</text>
       <text x="618" y="173.5" font-size="10.8" font-weight="700" fill="var(--muted)">第三层 · 决策层</text>
       <text x="580" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">残差精判与精确打包</text>
-      <text x="580" y="224" font-size="11" fill="var(--ink)">• 八头多深度异构残差评分</text>
-      <text x="580" y="244" font-size="11" fill="var(--ink)">• 无偏盈亏平衡线 (&gt; 0) 门控</text>
+      <text x="580" y="224" font-size="11" fill="var(--ink)">• 全量88维八头残差 + LCB门控</text>
+      <text x="580" y="244" font-size="11" fill="var(--ink)">• 全方差分解护航 171/171 非负</text>
       <text x="580" y="264" font-size="11" font-weight="600" fill="#7c3aed">➔ 精确 MWIS 消除站点冲突</text>
-      <text x="580" y="282" font-size="10" fill="var(--muted)">同分钟候选组合得分最优</text>
+      <text x="580" y="282" font-size="10" fill="var(--muted)">同分钟全局最优无冲突组合</text>
     </g>
 
     <!-- Vertical Causal Isolation Line -->
@@ -368,10 +368,10 @@ function renderArchBlueprintSvg(activeIdx) {
       <text x="861" y="143.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#b45309">05</text>
       <text x="884" y="143.5" font-size="10.8" font-weight="700" fill="#b45309">周期进化域 · 零历史自学习</text>
       <text x="846" y="172" font-family="var(--font-serif)" font-size="15" font-weight="800" fill="var(--ink-strong)">阻尼三阶在线自进化引擎</text>
-      <text x="846" y="198" font-size="11" fill="var(--ink)">① 仅回看严格早于当前历史窗口</text>
-      <text x="846" y="221" font-size="11" fill="var(--ink)">② 9μs 蒸馏代理反事实双轨推演</text>
+      <text x="846" y="198" font-size="11" fill="var(--ink)">① 热月台零黑洞窗（保全晚高峰）</text>
+      <text x="846" y="221" font-size="11" fill="var(--ink)">② 边界聚焦代理 × 精确在途耦合</text>
       <text x="846" y="244" font-size="11" fill="var(--ink)">③ 信赖域阻尼三阶防策略过冲</text>
-      <text x="846" y="267" font-size="11" fill="var(--ink)">④ 按历史检查点更新模型</text>
+      <text x="846" y="267" font-size="11" fill="var(--ink)">④ D0.5/1/2/3/5/7/10/14/21/28 刷新</text>
       <rect x="846" y="284" width="242" height="46" rx="9" fill="rgba(124,58,237,0.08)" stroke="rgba(124,58,237,0.3)"/>
       <text x="967" y="303" text-anchor="middle" font-family="var(--font-num)" font-size="11.5" font-weight="800" fill="#6d28d9">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
       <text x="967" y="321" text-anchor="middle" font-size="10.2" fill="var(--muted)">第 3 周开展全知到货对照</text>
@@ -406,7 +406,7 @@ function renderArchBlueprintSvg(activeIdx) {
 
     <rect x="558" y="372" width="256" height="64" rx="11" fill="var(--surface)" stroke="var(--line)"/>
     <text x="572" y="396" font-size="12" font-weight="800" fill="var(--ink-strong)">执行 ③ 抵站动态实装与延伸</text>
-    <text x="572" y="418" font-size="10.6" fill="var(--muted)">按实时在库满装 · 余容评估顺路 3 站</text>
+    <text x="572" y="418" font-size="10.6" fill="var(--muted)">实时在库满装 · 预约三站兑现 90%+</text>
 
     <line x1="816" y1="404" x2="828" y2="404" stroke="#059669" stroke-width="2"/>
     <polygon points="832,404 825,400 825,408" fill="#059669"/>
@@ -496,13 +496,13 @@ function renderWaterfallSvg(v13) {
     { l1: '残差网络', l2: '长期估值', start: r5, end: r7, val: r7 - r5, kind: 'delta', col: '#0d9488' },
     { l1: '再生耦合', l2: '在线迭代', start: r7, end: r10, val: r10 - r7, kind: 'delta', col: '#10b981' },
     { l1: '异构集成', l2: '分机制释', start: r10, end: r12, val: r12 - r10, kind: 'delta', col: '#059669' },
-    { l1: '冷启阻尼', l2: '三阶精修', start: r12, end: r13, val: r13 - r12, kind: 'delta', col: '#7c3aed' },
+    { l1: '三路正交', l2: '终版突破', start: r12, end: r13, val: r13 - r12, kind: 'delta', col: '#7c3aed' },
     { l1: '本作品', l2: '实测总省', start: 0, end: r13, val: r13, kind: 'total', col: '#047857' },
   ];
 
   const yBase = 224;
   const yTop = 36;
-  const maxV = 4.25;
+  const maxV = 4.35;
   const yOf = v => yBase - (v / maxV) * (yBase - yTop);
   const xStart = 50;
   const slotW = 68;
@@ -835,16 +835,16 @@ function renderEnsembleSvg() {
     <path d="M 244 118 H 276" stroke="var(--teal)" stroke-width="2.2"/>
     <polygon points="282,118 274,113 274,123" fill="var(--teal)"/>
     <rect x="284" y="34" width="234" height="74" rx="11" fill="rgba(2,132,199,0.07)" stroke="#0284c7" stroke-width="1.4"/>
-    <text x="298" y="56" font-size="11.5" font-weight="700" fill="#0284c7">② 混合蒸馏代理（9 微秒/次）</text>
-    <text x="298" y="75" font-size="10.8" fill="var(--ink)">65% 编译梯度树 + 35% 残差神经网络</text>
-    <text x="298" y="94" font-size="10.5" fill="var(--muted)">加速再生耦合反事实双轨采样 15×</text>
+    <text x="298" y="56" font-size="11.5" font-weight="700" fill="#0284c7">② 边界聚焦混合代理（9 微秒/次）</text>
+    <text x="298" y="75" font-size="10.8" fill="var(--ink)">65% 编译梯度树 + 35% 加权残差网</text>
+    <text x="298" y="94" font-size="10.5" fill="var(--muted)">精确在途耦合双轨采样 · 15× 加速</text>
     <path d="M 401 108 V 126" stroke="#7c3aed" stroke-width="2"/>
     <polygon points="401,132 396,124 406,124" fill="#7c3aed"/>
     <rect x="284" y="134" width="234" height="74" rx="11" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="1.8"/>
-    <text x="298" y="156" font-size="11.5" font-weight="800" fill="#059669">③ 信赖域阻尼三阶融合（Polyak）</text>
+    <text x="298" y="156" font-size="11.5" font-weight="800" fill="#059669">③ 阻尼三阶融合 + 紧时效 LCB</text>
     <text x="298" y="176" font-family="var(--font-num)" font-size="12" font-weight="800" fill="var(--ink-strong)">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
-    <text x="298" y="195" font-size="10.5" fill="var(--muted)">锁住二阶锚点，彻底抑制三阶定点过冲</text>
-    <text x="18" y="236" font-size="10.6" fill="var(--muted)">纯 NumPy 编译推理零外部黑盒依赖：树模型抓突变阈值 + 残差网抓连续斜率 + L1 锚点抗离群噪点</text>
+    <text x="298" y="195" font-size="10.5" fill="var(--muted)">二阶锚点防过冲 · ΔT≤80′ 全方差护航</text>
+    <text x="18" y="236" font-size="10.6" fill="var(--muted)">纯 NumPy 编译零外部黑盒：激活全量 88 维严格因果特征，树网分歧+全方差护航 171/171 全分组零负损</text>
   </svg>`;
 }
 

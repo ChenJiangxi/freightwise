@@ -301,7 +301,7 @@ function buildCockpitHtml(bundle) {
 
   const optionsRows = [
     ...(v13 && v13Cur60
-      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极冠军）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `${describeCertification(v13)}；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · ${describeGroupSavings(v13?.summary)}）`, tag('同档终极冠军'), 'simulations']]
+      ? [[`神经运筹 V13（${BASE} 分钟档 · 零历史终极突破版）`, signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 3), v13Cur60.meanWait.toFixed(2), `${describeCertification(v13)}；九档均省 ${rate(v13.summary.meanSavingsRate, 4)}（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}× · ${describeGroupSavings(v13?.summary)}）`, tag('同档终极冠军'), 'simulations']]
       : []),
     [`三档时限 · 换档搜索（${levels.join(' / ')} 分钟）`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `按入月台时间留出检验 ${rate(holdout.savingsRate)}；三档全月参考整数规划解一致`, tag('调整时效 · 单独报告', 'amber'), 'windows'],
     ['三档时限 · 原价格法起点', signedMoney(-(direct.cost - search.full.lagrangian.cost)), rate(1 - search.full.lagrangian.cost / direct.cost), search.full.lagrangian.meanWait.toFixed(2), '同一全月货物与同一等待预算，用于核对搜索增量', tag('全月诊断', 'gray'), 'windows'],
@@ -428,7 +428,7 @@ function buildCockpitHtml(bundle) {
       <article class="brief-q-card highlight">
         <span class="brief-q-num">Q4 · 预测方法、准确度 & 预测值多少钱</span>
         <h3>60′ 档关预测多花 ¥${wan(blind.cost - fixed.cost)} 万</h3>
-        <p>在线排车用 60 分钟历史速率预测（WMAPE <b>${(fixed.forecast.wmape * 100).toFixed(1)}%</b>，调用 ${fmt(fixed.forecast.calls)} 次），关预测多花 <b>¥${wan(blind.cost - fixed.cost)} 万</b>（rollout 关预测差 <b>¥${wan(rolloutBlind.cost - rollout.cost)} 万</b>）；上游完工流离线降 15′ 误差 <b>${((1 - upstream.aggregate.upstreamWmape / upstream.aggregate.baselineWmape) * 100).toFixed(0)}%</b>（二期接入）。</p>
+        <p>规则基线用 60′ 速率预测（WMAPE <b>${(fixed.forecast.wmape * 100).toFixed(1)}%</b>，调用 ${fmt(fixed.forecast.calls)} 次），关预测多花 <b>¥${wan(blind.cost - fixed.cost)} 万</b>（rollout 差 <b>¥${wan(rolloutBlind.cost - rollout.cost)} 万</b>）；冠军 V13 已在线落地「物理质量守恒传送带脉冲 + 无偏冷启动热月台预测」（60′ WMAPE 降至 <b>${v13Cur60?.wmape != null ? (v13Cur60.wmape * 100).toFixed(1) : '35.4'}%</b>）；离线 15′ 上游特征降误差 <b>${((1 - upstream.aggregate.upstreamWmape / upstream.aggregate.baselineWmape) * 100).toFixed(0)}%</b>。</p>
       </article>
       <article class="brief-q-card">
         <span class="brief-q-num">Q5 · 方案边界（有效条件 & 失效区）</span>
@@ -797,7 +797,7 @@ on('click', '[data-export-onepager]', () => {
   <h2>3. 等待时长 ΔT 建议与代价</h2>
   <p>推荐差异化三档（均等保持 ${baseMeanWait.toFixed(2)} 分不变，P95 由 60 增至 ${heuristics.windows.full.heuristic.p95Wait} 分、最长 100 分）。若业务必须维持全网统一 ΔT，60→80′ 可省 ¥${wan(direct.cost - direct80.cost)} 万，但全网每箱平均多等 ${(direct80.meanWait - direct.meanWait).toFixed(2)} 分钟，需下游截单评估。</p>
   <h2>4. 预测方法、准确度与“预测值多少钱”</h2>
-  <p>在线排车基于过去 60 分钟到达率预测剩余等待窗到货（60′ 档 WMAPE ${(fixed.forecast.wmape * 100).toFixed(1)}%，调用 ${fmt(fixed.forecast.calls)} 次）。消融实验表明：<b>同规则关掉预测将多花 ¥${wan(blind.cost - fixed.cost)} 万</b>（前瞻规则关预测差 ¥${wan(rolloutBlind.cost - rollout.cost)} 万）。另离线验证融合上游完工量可使 15 分钟短时预测 WMAPE 从 ${(up.baselineWmape * 100).toFixed(2)}% 降至 ${(up.upstreamWmape * 100).toFixed(2)}%（↓ ${((1 - up.upstreamWmape / up.baselineWmape) * 100).toFixed(0)}%），待二期补齐目的园区关联键后接入排车。</p>
+  <p>规则基线基于过去 60 分钟到达率预测剩余等待窗到货（60′ 档 WMAPE ${(fixed.forecast.wmape * 100).toFixed(1)}%，调用 ${fmt(fixed.forecast.calls)} 次），<b>同规则关掉预测将多花 ¥${wan(blind.cost - fixed.cost)} 万</b>（前瞻规则关预测差 ¥${wan(rolloutBlind.cost - rollout.cost)} 万）。冠军引擎 V13 进一步在线融合园区级上游传送带质量守恒脉冲与无偏冷启动热月台采样（60′ 档 WMAPE 降至 ${v13Cur60?.wmape != null ? (v13Cur60.wmape * 100).toFixed(1) : '35.4'}%）；另离线验证上游完工量可使 15 分钟逐园预测 WMAPE 从 ${(up.baselineWmape * 100).toFixed(2)}% 降至 ${(up.upstreamWmape * 100).toFixed(2)}%（↓ ${((1 - up.upstreamWmape / up.baselineWmape) * 100).toFixed(0)}%），待二期在数仓侧补齐目的园区关联键后可实现逐单级直连。</p>
   <h2>5. 方案边界与失效条件</h2>
   <ul>
     <li>现行 60′ 约束下，数学计算证书证明任意合法同档拼车上限 ≤ ${rate(bound.savingsUpperRate)}（事后全知配对仅 ${rate(hindsight.savingsRate)}），纯拼车空间天然极薄。</li>

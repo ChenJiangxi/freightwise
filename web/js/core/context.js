@@ -77,7 +77,7 @@ export function describeCertification(snapshot) {
     ? `${allocation.passed}/${allocation.total} 份`
     : '待核';
   const meta = snapshot?.meta;
-  const label = meta?.resultScope === 'historical' ? '历史快照 · ' : meta?.resultEngineCommit ? `修订版 ${meta.resultEngineCommit.slice(0, 7)} · ` : '';
+  const label = meta?.resultScope === 'historical' ? '历史快照 · ' : meta?.resultEngineCommit ? `终版 ${meta.resultEngineCommit.slice(0, 7)} · ` : '';
   return `${label}官方逐车 ${checked} · 截断 ${describeTruncation(snapshot?.certification?.compareTruncated)}`;
 }
 

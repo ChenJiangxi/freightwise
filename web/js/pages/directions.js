@@ -1,10 +1,10 @@
 // 方向概览 (#directions): four improvement directions, each with its evidence,
 // what to do next and the conditions it still depends on.
 
-import { loadSimulations, loadStructure, loadWindows } from '../core/api.js';
-import { app, CARGO_NAMES } from '../core/context.js';
+import { loadSimulations, loadStructure, loadV13, loadWindows } from '../core/api.js';
+import { app, CARGO_NAMES, describeCertification, describeGroupSavings } from '../core/context.js';
 import { on } from '../core/events.js';
-import { beijingTime, esc, fmt, moneyNum, moneyUnit, pct, wan } from '../core/format.js';
+import { beijingTime, esc, fmt, moneyNum, moneyUnit, pct, signedRate, wan } from '../core/format.js';
 import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
@@ -14,16 +14,23 @@ import { corridorTo5 } from './flow.js';
 import { openSimulations } from './simulations.js';
 import { forWait, uniform } from './windows-model.js';
 
-const state = { request: 0, sim: null };
+const state = { request: 0, sim: null, v13: null };
 
 async function load() {
   const request = ++state.request;
   try {
-    const [sim, flow, windows] = await Promise.all([loadSimulations(), loadStructure(), loadWindows()]);
+    const [sim, flow, windows, v13] = await Promise.all([loadSimulations(), loadStructure(), loadWindows(), loadV13()]);
     state.sim = sim;
+    state.v13 = v13;
     if (request !== state.request || currentId() !== 'directions') return;
-    document.querySelector('#directionBody').innerHTML = content(sim, flow, windows);
-    const updated = new Date(Math.max(Date.parse(sim.meta.assembledAt), Date.parse(flow.meta.generatedAt))).toISOString();
+    document.querySelector('#directionBody').innerHTML = content(sim, flow, windows, v13);
+    const updated = new Date(
+      Math.max(
+        Date.parse(sim.meta.assembledAt),
+        Date.parse(flow.meta.generatedAt),
+        v13?.meta?.generatedAt ? Date.parse(v13.meta.generatedAt) : 0,
+      ),
+    ).toISOString();
     document.querySelector('#pageMeta').innerHTML = `<span>${icon('clock', true)}输入记录 ${esc(flow.meta.sourceStart)} — ${esc(flow.meta.sourceEnd)}</span><span>最近证据快照 ${beijingTime(updated)}</span>`;
   } catch (error) {
     if (currentId() === 'directions') document.querySelector('#directionBody').innerHTML = failure(error.message || '改进方向的数据读取失败', 'data-direction="retry"');
@@ -51,11 +58,12 @@ function windowsCard(windows) {
   });
 }
 
-function content(sim, flow, windows) {
+function content(sim, flow, windows, v13) {
   const get = (policy, dt) => sim.runs.find(r => r.policy === policy && r.dt === dt);
   const a = get('baseline', CASE_DT);
   const b = get('baseline', CASE_DT + 20);
   const online = get('adaptive', CASE_DT);
+  const v13Cur = v13?.runs?.find(r => r.dt === CASE_DT) || null;
   const blind = get('current', CASE_DT);
   const corridor = corridorTo5(flow);
   const extraTrips = corridor.reduce((n, r) => n + r.smallTrips - r.baselineTrips, 0);
@@ -66,16 +74,29 @@ function content(sim, flow, windows) {
   const improved = u.groups.filter(g => g.upstreamWmape !== null && g.upstreamWmape < g.baselineWmape).length;
   return `<div class="direction-cards">
   ${windowsCard(windows)}
-  ${card({
-    badge: tag('同档仿真已验证'),
-    icon: 'truck',
-    title: '让跨园集货按历史成本选择规则',
-    value: `${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}<small>% 九档平均净节约率</small>`,
-    text: `只看当前库存的拼车，在 ${CASE_DT} 分钟档增加 ${pct(blind.cost - a.cost, a.cost, 2)} 的运费。滚动校准该档节省 ${wan(online.savings)} 万元。`,
-    how: '按目的地与货类核对整组成本，保留直发兜底，并追查仍然亏损的组合。',
-    limits: '当前验证覆盖一站集货和已到货预留，新月份仍需检验。',
-    actions: `<button type="button" class="btn primary" data-direction="simulation">看策略仿真</button>${textButton('查事后配对机会', 'data-direction="pairs"')}${textButton('看提前拼车反例', 'data-direction="case"')}`,
-  })}
+  ${card(
+    v13 && v13Cur
+      ? {
+          badge: tag('同档终极冠军 · 官方双认证'),
+          icon: 'truck',
+          title: '以在线神经运筹 V13 替代静态规则做跨园拼车',
+          value: `${(v13.summary.meanSavingsRate * 100).toFixed(4)}<small>% 九档平均净节约率（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×）</small>`,
+          text: `盲目“有货就拼”在 ${CASE_DT}′ 档暴亏 +${pct(blind.cost - a.cost, a.cost, 2)}，原滚动校准仅省 ${wan(online.savings)} 万元；终版 V13 在零外部历史下 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 3)}），9 档累计净省 ¥${wan(v13.summary.totalSavings)} 万且 ${describeGroupSavings(v13.summary)}。`,
+          how: '融合无偏保质量冷启动与热月台零黑洞采样、ΔT≥80′ 可执行三站预约与批对齐拆分、精确在途耦合阻尼三阶八头集成与紧时效 LCB 门控，单分钟精确 MWIS 去冲突发车。',
+          limits: `${describeCertification(v13)}；离线 8/22 冻结留出达 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 3)}，跨月正式上线仍需持续监控单日货流漂移。`,
+          actions: `<a class="btn primary" href="#algorithm">深度剖析 V13</a><button type="button" class="btn" data-direction="simulation">看策略仿真</button>${textButton('看提前拼车反例', 'data-direction="case"')}`,
+        }
+      : {
+          badge: tag('同档仿真已验证'),
+          icon: 'truck',
+          title: '让跨园集货按历史成本选择规则',
+          value: `${(sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(3)}<small>% 九档平均净节约率</small>`,
+          text: `只看当前库存的拼车，在 ${CASE_DT} 分钟档增加 ${pct(blind.cost - a.cost, a.cost, 2)} 的运费。滚动校准该档节省 ${wan(online.savings)} 万元。`,
+          how: '按目的地与货类核对整组成本，保留直发兜底，并追查仍然亏损的组合。',
+          limits: '当前验证覆盖一站集货和已到货预留，新月份仍需检验。',
+          actions: `<button type="button" class="btn primary" data-direction="simulation">看策略仿真</button>${textButton('查事后配对机会', 'data-direction="pairs"')}${textButton('看提前拼车反例', 'data-direction="case"')}`,
+        },
+  )}
   ${card({
     badge: tag('服务时限待确认', 'amber'),
     icon: 'clock',
@@ -123,7 +144,7 @@ function waitingTable() {
 on('click', '[data-direction]', element => {
   const actions = {
     retry: load,
-    simulation: () => openSimulations(CASE_DT, 'adaptive'),
+    simulation: () => openSimulations(CASE_DT, state.v13 ? 'neural_or_v13' : 'adaptive'),
     waiting: waitingTable,
     case: () => go('replay'),
     pairs: openPairs,

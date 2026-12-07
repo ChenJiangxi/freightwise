@@ -125,8 +125,8 @@ function content() {
       <p class="hint">${bestV13 ? `神经运筹 V13 在 <b>9/9 档全部净省</b>且 <b>${describeGroupSavings(state.v13?.summary)}</b>，最高 ΔT=${bestV13.dt}′ 达 <b>${(bestV13.savingsRate * 100).toFixed(3)}%</b>（全月无历史 各档结果见下表）；` : ''}原滚动校准在 ${data.runs.filter(r => r.policy === 'adaptive' && r.savings > 0).length}/${app.deltas.length} 档节省，最高为 ${best.dt}′ 档 ${(best.savingsRate * 100).toFixed(3)}%。</p>${textButton('查看九档数字', 'data-sim="allDeltas"')}</section>
     <section class="panel">${panelHead('在相同规则下，预测贡献了多少', '固定门槛试算 · 当前档 · 同样的 10% 门槛，仅开关预测')}
       <div class="forecast-value"><span>开启预测后少花</span><strong>${moneyNum(forecastValue)}<small>${moneyUnit()}</small></strong></div>
-      ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['规则基线 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—'], ...(v13Cur?.wmape != null ? [['V13 冷启动因果平滑预测 WMAPE', (v13Cur.wmape * 100).toFixed(2) + '%']] : [])])}
-      <p class="explain">原基线采用最近 60 分钟历史速率外推；V13 进一步结合上游完工流水与月台交接质量守恒及冷启动因果平滑（CausalNowcasterV9Plus），为非对称运筹决策提供全分布不确定度。</p>${textButton('查看预测与决策规则', 'data-sim="forecast"')}</section>
+      ${metricRows([['关闭预测的总运费', wan(blind.cost) + ' 万元'], ['开启预测的总运费', wan(fixed.cost) + ' 万元'], ['规则基线 WMAPE', fixed.forecast?.wmape != null ? (fixed.forecast.wmape * 100).toFixed(2) + '%' : '—'], ...(v13Cur?.wmape != null ? [['V13 无偏保质量短临预测 WMAPE', (v13Cur.wmape * 100).toFixed(2) + '%']] : [])])}
+      <p class="explain">原基线采用最近 60 分钟历史速率外推；V13 进一步融合园区级上游传送带质量守恒脉冲、无偏保质量冷启动预测与热月台零黑洞滚动窗，为非对称报童运筹决策提供全分布不确定度。</p>${textButton('查看预测与决策规则', 'data-sim="forecast"')}</section>
   </div>
   <section class="panel section">${panelHead('收益落在哪些目的地和货类', '按共同目的地与货类记总账，每辆拼车计费一次，覆盖该组全部出发园区', select('simPolicy', policyOptions, state.policy, '盈亏分析方案', 'filter'))}
     ${table(['目的园区 / 货类', '直发成本 / 万元', '本方案成本 / 万元', '净节省 / 元', '拼车 / 全部车次', '案例'], groupRows())}</section>
@@ -275,7 +275,7 @@ function action(name) {
     const f = run('guarded').forecast;
     return showModal(
       '历史速率保护与 V13 因果预测对比',
-      `<p class="explain">原规则基线回看最近 60 分钟的已到箱量，按每分钟速率外推到该批货截止时刻。V13 进一步引入上游完工流与月台交接质量守恒及首日/次日因果时间窗平滑（<code>CausalNowcasterV9Plus</code>），输出条件均值与异方差不确定度。</p><p class="hint">装载只预留首发时已经进入月台的货。预测用于筛选候选，逐车明细包含实际可用货物。</p><p class="explain">规则基线本档记录 ${fmt(f?.calls || 0)} 次预测调用，可完整评估 ${fmt(f?.evaluated || 0)} 次，WMAPE ${(f?.wmape * 100 || 0).toFixed(2)}%。</p><p class="explain">${esc(d.meta.parameterSelection)}</p>`,
+      `<p class="explain">原规则基线回看最近 60 分钟的已到箱量，按每分钟速率外推到该批货截止时刻。V13 进一步引入园区级上游传送带质量守恒脉冲、无偏保质量冷启动预测（消除首日视野截断负偏置与跨周末污染）与热月台零黑洞采样窗，输出条件均值、稳健中位数与异方差不确定度。</p><p class="hint">装载只预留首发时已经进入月台的货。预测用于筛选候选，逐车明细包含实际可用货物。</p><p class="explain">规则基线本档记录 ${fmt(f?.calls || 0)} 次预测调用，可完整评估 ${fmt(f?.evaluated || 0)} 次，WMAPE ${(f?.wmape * 100 || 0).toFixed(2)}%。</p><p class="explain">${esc(d.meta.parameterSelection)}</p>`,
     );
   }
   if (name === 'bound') {

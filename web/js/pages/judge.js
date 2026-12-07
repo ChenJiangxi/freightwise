@@ -17,7 +17,7 @@ const state = {
 
 const CLI_COMMANDS = [
   {
-    title: '① 神经运筹 V13 终极冠军复跑入口（零历史冷启动，全月九档）',
+    title: '① 神经运筹 V13 终极突破版复跑入口（零历史冷启动，全月九档）',
     cmd: 'pip install -r requirements-neural-or.txt\npython run.py --test <资料包/data> --out work/v13-full --policy neural_or_v13 --workers 9 --sample-scale 0.80',
   },
   {
@@ -189,8 +189,8 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     [
       '上游完工信号 15 分钟预测（upstream_detail）',
       `留出 WMAPE ${(upstream.aggregate.baselineWmape * 100).toFixed(2)}% → ${(upstream.aggregate.upstreamWmape * 100).toFixed(2)}%（↓ ${upDrop}%）`,
-      tag('二期演进方向 · 未接入当前排车', 'gray'),
-      '两表缺共同货物 ID 且上游无目的园区，当前仅做离线特征验证，如实声明未混算运费',
+      tag('离线 15′ 特征验证 · 逐单列为二期', 'gray'),
+      '两表缺共同货物 ID 且上游无目的园区；V13 仅在线使用园区级质量守恒脉冲，逐单级关联列为二期演进',
     ],
   ]
     .map(([scheme, result, bucket, note]) => `<tr><td><b>${scheme}</b></td><td>${result}</td><td>${bucket}</td><td>${note}</td></tr>`)
@@ -286,7 +286,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
         <span class="rubric-kpi-pill">排车预测价值<b>¥${forecastValueGuardedWan} 万</b></span>
       </div>
       <ul class="rubric-points">
-        <li><b>同档冠军主策略（${audit.primaryPolicy}）</b>：${v13 ? `冷启动因果平滑预测 + 阻尼三阶在线策略迭代 + 八头异构集成价值网络，全月零历史九档均省 <b>${signedRate(v13.summary.meanSavingsRate, 4)}</b>（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ¥${wan(v13.summary.totalSavings)} 万，${describeGroupSavings(v13?.summary)}）；原主线 adaptive 为 ${meanOnline}%。` : `滚动 7 天历史校准保护门槛，九档均省 ${(audit.primaryMeanRate * 100).toFixed(3)}%，60′ 档关预测多花 ¥${forecastValueGuardedWan} 万（rollout 关预测差 ¥${forecastValueRolloutWan} 万）。`}</li>
+        <li><b>同档冠军主策略（${audit.primaryPolicy}）</b>：${v13 ? `无偏冷启动热月台预测 + ΔT≥80′ 可执行三站预约/批对齐拆分 + 精确枢纽耦合阻尼三阶八头集成与紧时效 LCB，全月零历史九档均省 <b>${signedRate(v13.summary.meanSavingsRate, 4)}</b>（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×，累计省 ¥${wan(v13.summary.totalSavings)} 万，${describeGroupSavings(v13?.summary)}）；原主线 adaptive 为 ${meanOnline}%。` : `滚动 7 天历史校准保护门槛，九档均省 ${(audit.primaryMeanRate * 100).toFixed(3)}%，60′ 档关预测多花 ¥${forecastValueGuardedWan} 万（rollout 关预测差 ¥${forecastValueRolloutWan} 万）。`}</li>
         <li><b>商业主建议（${levels.join('/')} 分档）</b>：单/双线路换档搜索追平 HiGHS MILP 整数规划参考解（gap=0），均等不变月省 ¥${tierSaveWan} 万。</li>
         <li><b>上游信号探索</b>：融合上游完工量使 15 分钟短时预测 WMAPE 下降 ${upDrop}%（${improved}/${upstream.groups.length} 组改善，定位为二期接入演进）。</li>
       </ul>
@@ -524,7 +524,7 @@ function downloadAiCollabMarkdown() {
 ## 一、五次关键人机协同闭环（人类定业务边界，AI 做全量验证与纠偏）
 
 1. **反例证伪直觉陷阱**：团队初期设想靠跨园区多点拼车消灭尾车；AI 快速跑通 8 月全量明细与“有货就拼”对照实验，证出盲拼月增支 **¥${wan(-naive60.savings)} 万（+${(-naive60.savingsRate * 100).toFixed(1)}%）**，由此确立“保护准满载车 + 净省门槛”机制。
-2. **神经运筹 14 代演进与双认证突破**：从 \`adaptive (+0.718%)\` 起步，经冷启动因果平滑预测、非对称报童物理、阻尼三阶在线策略迭代与八头异构集成，迭代至 **神经运筹 V13（\`neural_or_v13\`）** 实现零外部历史全月九档均省 **${signedRate(mdAudit.primaryMeanRate, 4)}（主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) : '—'}×，累计净省 ¥${v13 ? wan(v13.summary.totalSavings) : '待核'} 万，${describeGroupSavings(v13?.summary)}）**。
+2. **神经运筹 14 代演进与三路正交终版突破**：从 \`adaptive (+0.718%)\` 起步，经物理质量守恒无偏冷启动与热月台零黑洞采样窗、非对称报童与 \`ΔT≥80′\` 可执行三站预约/批对齐主站拆分、精确枢纽在途耦合阻尼三阶迭代与边界聚焦八头集成及紧时效 LCB 门控，迭代至 **神经运筹 V13 终极突破版（\`neural_or_v13\`）** 实现零外部历史全月九档均省 **${signedRate(mdAudit.primaryMeanRate, 4)}（主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) : '—'}×，累计净省 ¥${v13 ? wan(v13.summary.totalSavings) : '待核'} 万，${describeGroupSavings(v13?.summary)}）**。
 3. **官方截断对照与逐车检查**：严格遵循附录三约束 6，以官方 \`tools/compare_truncated.py\` 在 \`${adaptiveTrunc.cut}\` 复测，${mdAudit.v13Trunc ? `\`neural_or_v13\`（\`margin=240\`）**${fmt(mdAudit.v13Trunc.comparedTrips)} 趟**、` : ''}\`adaptive\` **${fmt(adaptiveTrunc.comparedTrips)} 趟**${mdAudit.guardTrunc ? `、\`guarded\` **${fmt(mdAudit.guardTrunc.comparedTrips)} 趟**` : ''}、\`rollout\` **${fmt(rolloutTrunc.comparedTrips)} 趟**。${mdAudit.truncAllPassed ? '已报告档位均一致' : '部分档位待核'}；合计 **${mdAudit.totalPassed}/${mdAudit.totalFiles} 份**通过未修改官方 \`check_allocation.py\`。
 4. **启发式换档搜索追平整数规划**：针对拉格朗日价格法遗留的零散等待预算，人提出业务邻域换档思路，AI 编码验证单/双组换档并接入 HiGHS MILP 核对（gap=0），全月较基准（¥${wan(direct60.cost)} 万）省 **¥${wan(direct60.cost - tiered.cost)} 万（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）**，前 21 天定档、后 10 天同批货严格留出仍省 **¥${wan(holdout.savings)} 万（${(holdout.savingsRate * 100).toFixed(2)}%）**。
 5. **全知到货对照**。${v13?.ceilingStudy ? `第三周固定 V13 框架，全知到货输入相对常规预测的节约率差为 ${(v13.ceilingStudy.devW3OracleGapRate * 100).toFixed(4)} 个百分点。` : '第三周对照待核。'}该差值衡量这套策略在该样本中的信息收益。
