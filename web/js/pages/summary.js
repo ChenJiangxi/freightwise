@@ -298,7 +298,7 @@ function buildCockpitHtml(bundle) {
       : []),
     [`调整时限 · ${levels.join('/')}′ 分档`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows'],
     ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '现行直发规则统一延后 20 分钟', tag('统一放宽', 'amber'), 'overview'],
-    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'replay'],
+    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'judge'],
   ]
     .map(([name, money, share, wait, check, scope, hash]) => `<tr><td><a href="#${hash}">${name}</a></td><td>${money}</td><td>${share}</td><td>${wait}</td><td>${check}</td><td>${scope}</td></tr>`)
     .join('');
@@ -361,7 +361,7 @@ function buildCockpitHtml(bundle) {
       <canvas class="radar-canvas" id="heroRadarCanvas"></canvas>
       <div class="radar-overlay-top">
         <span class="radar-title"><span class="radar-live-dot"></span>21 园区实时货流图</span>
-        <a class="radar-btn" href="#network">完整路网 →</a>
+        <a class="radar-btn" href="#playback">动态仿真 →</a>
       </div>
       <div class="radar-overlay-bot">
         <div class="radar-legend">
@@ -387,19 +387,19 @@ function buildCockpitHtml(bundle) {
         <div class="insight-stat loss">+${(-naive.savingsRate * 100).toFixed(1)}%</div>
         <h3>盲目拼车反而增支</h3>
         <p>拆散准满载车叠加绕行费用，月多花 ¥${wan(-naive.savings)} 万。</p>
-        ${link('replay', '看反例')}
+        ${link('judge', '看红线')}
       </article>
       <article class="bento-spot insight-card">
         <div class="insight-stat emerald">${pct(halfBoxes, totalBoxes, 1)}</div>
         <h3>少数线路贡献半数省幅</h3>
         <p>仅 ${halfGroups} 组稀疏线路贡献了 60→80′ 一半的降本。</p>
-        ${link('lanes', '看线路')}
+        ${link('overview', '看线路')}
       </article>
       <article class="bento-spot insight-card">
         <div class="insight-stat amber">${((lowLane.low / lowLane.trips) * 100).toFixed(0)}%</div>
         <h3>头部低载线频发空车</h3>
         <p>${lowLane.o}→${lowLane.d} 低载突出；小车低于原价 ${rate(minBreakEven, 0)} 即划算。</p>
-        ${link('capacity', '看车型')}
+        ${link('windows', '看分档')}
       </article>
       <article class="bento-spot insight-card">
         <div class="insight-stat cyan">↓ ${((1 - upstream.aggregate.upstreamWmape / upstream.aggregate.baselineWmape) * 100).toFixed(0)}%</div>

@@ -61,14 +61,15 @@ function tablePage() {
 }
 
 const refreshRows = () => {
-  document.querySelector('#laneRows').innerHTML = tablePage();
+  const host = document.querySelector('#laneRows');
+  if (host) host.innerHTML = tablePage();
 };
 
 export const exportButton = () => button(`${icon('download', true)}导出数据`, 'data-action="exportLanes"');
 
 function exportCsv() {
   const s = app.source;
-  const rows = currentId() === 'lanes' ? filtered() : baseline().lanes;
+  const rows = currentId() === 'lanes' || document.querySelector('#laneRows') ? filtered() : baseline().lanes;
   const header = ['数据开始', '数据结束', '分析生成UTC', '等待分钟', '出发园区', '目的园区', '货类', '直发车次', '总运费', '尾车数', '尾车运费', '不足半载车数', '不足半载运费', '不足半载再等20分钟可满车数', '八成以上尾车', '八成以上再等20分钟可满车数', '总箱数', '平均装载率'];
   const lines = [header, ...rows.map(r => [s.sourceStart, s.sourceEnd, s.generatedAt, app.dt, r[L.o], r[L.d], CARGO_NAMES[r[L.cargo]], ...r.slice(L.trips, L.lowCostByHour4)])];
   const blob = new Blob(['﻿', lines.map(r => r.join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -98,7 +99,7 @@ export function laneDetail(key) {
           (n, i) =>
             `<div class="minirow"><span>${pad2(i * 4)}:00–${pad2((i + 1) * 4)}:00</span><i><b style="width:${(100 * n) / max}%"></b></i><strong>¥${fmt(n)}</strong></div>`,
         )
-        .join('')}<p class="hint">这条线路有 ${fmt(r[L.low])} 趟不足半载；其中 ${fmt(r[L.lowFill20])} 趟在随后 20 分钟内有足够的同线同类到货补满。</p><div class="row" style="margin-top:12px">${button('在路网上查看', `data-lane-map="${key}"`)}</div>`,
+        .join('')}<p class="hint">这条线路有 ${fmt(r[L.low])} 趟不足半载；其中 ${fmt(r[L.lowFill20])} 趟在随后 20 分钟内有足够的同线同类到货补满。</p>`,
   );
 }
 
@@ -110,12 +111,24 @@ export function changeSharedDt(value) {
   render();
 }
 
-/** Jump directly to 线路分析 pre-filtered for a specific park (used by Overview quadrant scatter). */
-export function openParkInLanes(parkId) {
+/** Filter the inline lanes table in-place for a clicked park (used by Overview quadrant scatter). */
+export function filterParkInPlace(parkId) {
   state.query = String(parkId);
   state.cargo = 'all';
   state.page = 0;
-  go('lanes');
+  const searchEl = document.querySelector('#laneSearch');
+  const cargoEl = document.querySelector('#laneCargo');
+  if (searchEl) searchEl.value = state.query;
+  if (cargoEl) cargoEl.value = 'all';
+  refreshRows();
+  document.querySelector('#inlineLanesSec')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+export function renderLanesSection() {
+  return `<section class="panel section" id="inlineLanesSec">${panelHead('全量线路与货类明细', `${fmt(app.source.lanes)} 条有向线路 · 点击上方园区气泡或在此搜索筛选，点击明细查看分时段成本`, tag('全部直发'))}
+  <div class="filters"><label class="searchbox">${icon('search', true)}<input id="laneSearch" aria-label="搜索园区或线路" placeholder="园区或线路，如 25→1" value="${esc(state.query)}"></label>
+  ${select('laneCargo', cargoOptions(), state.cargo, '货物类型', 'box')}${select('laneOrder', [['low', '不足半载运费降序'], ['cost', '总运费降序'], ['tail', '尾车占比降序']], state.order, '排序')}<button type="button" class="textbtn" data-action="resetLanes">重置筛选</button></div>
+  <div id="laneRows">${tablePage()}</div></section>`;
 }
 
 registerActions({
@@ -123,7 +136,17 @@ registerActions({
   goLanes: () => go('lanes'),
   resetLanes: () => {
     Object.assign(state, { query: '', cargo: 'all', order: 'low', page: 0 });
-    render();
+    const searchEl = document.querySelector('#laneSearch');
+    const cargoEl = document.querySelector('#laneCargo');
+    const orderEl = document.querySelector('#laneOrder');
+    if (searchEl && cargoEl && orderEl) {
+      searchEl.value = '';
+      cargoEl.value = 'all';
+      orderEl.value = 'low';
+      refreshRows();
+    } else {
+      render();
+    }
   },
 });
 

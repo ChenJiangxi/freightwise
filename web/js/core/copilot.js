@@ -5,7 +5,7 @@ import { showPortal } from './auth.js';
 import { app, baseline, CARGO_NAMES, describeTruncation, summarizeAudit } from './context.js';
 import { on, registerActions } from './events.js';
 import { esc, fmt, moneyPhrase, signedRate, wan } from './format.js';
-import { currentId, go, NAV, SUBPAGES } from './nav.js';
+import { currentId, go, NAV } from './nav.js';
 import { toggleSettings } from './settings.js';
 import { getTheme, setTheme, THEMES } from './shell.js';
 import { icon } from './ui.js';
@@ -227,7 +227,7 @@ async function buildGroundedAnswer(q) {
           { label: '月箱量', value: `${wan(link.boxes)} 万箱` },
           { label: '月运费', value: `¥${wan(link.cost)} 万` },
         ],
-        actions: [{ label: '查看园区路网', hash: 'network' }],
+        actions: [{ label: '在成本与装载查看', hash: 'overview' }],
       };
     }
   }
@@ -250,7 +250,7 @@ async function buildGroundedAnswer(q) {
           { label: '进出线路', value: `${outLinks.length} / ${inLinks.length} 条` },
           { label: '进出总运费', value: `¥${wan(outCost + inCost)} 万` },
         ],
-        actions: [{ label: '查看园区路网', hash: 'network' }],
+        actions: [{ label: '在成本与装载查看', hash: 'overview' }],
       };
     }
   }
@@ -332,7 +332,7 @@ async function buildGroundedAnswer(q) {
         { label: '非 RBC 单箱', value: `¥${structure.classes.non.unitCost.toFixed(4)}` },
         { label: '补货单箱', value: `¥${structure.classes.repl.unitCost.toFixed(4)}` },
       ],
-      actions: [{ label: '查看货类结构', hash: 'structure' }],
+      actions: [{ label: '查看成本与装载诊断', hash: 'overview' }],
     };
   }
 
@@ -348,8 +348,8 @@ async function buildGroundedAnswer(q) {
       traces: ['低载线路与车型试验'],
       html: `<b>低装载运费 Top 5 线路（60 分钟基准）</b><ul>${listHtml}</ul>${trial60 ? `<p>扩容 720 箱可省 <b>${moneyPhrase(trial60.largeSavings)}</b>；300 箱小车临界报价约原价 <b>${(trial60.smallBreakEvenFareRatio * 100).toFixed(1)}%</b>${c5.length ? `（代表线 ${c5.slice(0, 2).map(r => `${r.origin}→${r.dest}`).join('、')}）` : ''}。</p>` : ''}`,
       actions: [
-        { label: '查看车型与容量', hash: 'capacity' },
-        { label: '查看线路分析', hash: 'lanes' },
+        { label: '查看分档试点沙盘', hash: 'windows' },
+        { label: '查看全量线路明细', hash: 'overview' },
       ],
     };
   }
@@ -363,7 +363,7 @@ async function buildGroundedAnswer(q) {
         { label: '盲拼月增支', value: `+¥${wan(-naive60.savings)} 万` },
         { label: '开启预测挽回', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
       ],
-      actions: [{ label: '看提前拼车反例', hash: 'replay' }],
+      actions: [{ label: '查看边界与红线', hash: 'judge' }],
     };
   }
 
@@ -430,24 +430,15 @@ async function buildGroundedAnswer(q) {
 /* ---------- ⌘K Global Command Palette ---------- */
 
 function allCommands() {
-  const pageCmds = [
-    ...NAV.flatMap(g =>
-      g.pages.map(p => ({
-        id: `page:${p.id}`,
-        label: p.label,
-        meta: g.title,
-        icon: p.icon,
-        run: () => go(p.id),
-      })),
-    ),
-    ...SUBPAGES.map(p => ({
+  const pageCmds = NAV.flatMap(g =>
+    g.pages.map(p => ({
       id: `page:${p.id}`,
       label: p.label,
-      meta: `${p.group} · 子视图`,
+      meta: g.title,
       icon: p.icon,
       run: () => go(p.id),
     })),
-  ];
+  );
   const themeCmds = THEMES.map(t => ({
     id: `theme:${t.id}`,
     label: `切换主题：${t.name}`,

@@ -11,7 +11,7 @@ import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
 import { icon, kpi, panelHead, smallGrid, tag, textButton, waitSelect } from '../core/ui.js';
 import { renderLoadCompositionStrip, renderParkQuadrantScatter } from '../core/viz-panels.js';
-import { changeSharedDt, exportButton, laneTable, openParkInLanes } from './lanes.js';
+import { changeSharedDt, exportButton, filterParkInPlace, renderLanesSection } from './lanes.js';
 
 // Totals layout from api/analysis → deltas[dt].total
 const T = { trips: 0, cost: 1, tails: 2, low: 4, lowCost: 5, load: 10 };
@@ -104,7 +104,7 @@ on('click', '[data-metric]', element => {
   render();
 });
 on('click', '[data-band]', element => bandDetail(Number(element.dataset.band)));
-on('click', '[data-vz-park]', element => openParkInLanes(Number(element.dataset.vzPark)));
+on('click', '[data-vz-park]', element => filterParkInPlace(Number(element.dataset.vzPark)));
 compactQuery.addEventListener('change', () => {
   if (currentId() === 'overview') render();
 });
@@ -114,7 +114,6 @@ export default {
   render() {
     const b = baseline();
     const t = b.total;
-    const top = [...b.lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
     return (
       pageHeader('诊断全网直发成本花在哪里：定位尾车率、不足半载运费与高耗低载园区。', waitSelect('dt', app.dt) + exportButton()) +
       `<section class="exec-lead" aria-label="诊断结论">
@@ -129,8 +128,8 @@ export default {
       </section>
       <section class="panel bento-spot section">${panelHead('全网五档装载率车次构成', `含 100% 满载车与四档未满载尾车 · ΔT = ${app.dt} 分钟（点击任意尾车段可查明细）`, tag(`共 ${fmt(t[T.trips])} 趟`))}${renderLoadCompositionStrip(b.bands, t, app.dt)}</section>
       <section class="charts">${curveCard()}${donutCard()}</section>
-      <section class="panel bento-spot section">${panelHead('21 发货园区「箱量 × 尾车率 × 运费」四象限诊断气泡图', `实时聚合 ΔT = ${app.dt} 分钟全部发货园区 · 点击任意园区气泡直达该园区线路明细`, tag('高耗低载精准定位', 'amber'))}${renderParkQuadrantScatter(b.lanes, app.dt)}</section>
-      <section class="panel section">${panelHead('低装载运费集中的线路', '按线路与货类拆分，优先列出不足半载运费最高的五组', textButton('全部线路', 'data-action="goLanes"'))}${laneTable(top)}</section>`
+      <section class="panel bento-spot section">${panelHead('21 发货园区「箱量 × 尾车率 × 运费」四象限诊断气泡图', `实时聚合 ΔT = ${app.dt} 分钟全部发货园区 · 点击任意园区气泡，直接在下方筛选该园区线路明细`, tag('高耗低载精准定位', 'amber'))}${renderParkQuadrantScatter(b.lanes, app.dt)}</section>
+      ${renderLanesSection()}`
     );
   },
   mount() {

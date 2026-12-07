@@ -227,7 +227,7 @@ function tripEvidence(index) {
         ['本趟运费', `¥${t.cost}`],
         ['随后 20 分钟同线同类到货', t.follow20 === null ? '观察窗不完整' : fmt(t.follow20) + ' 箱'],
       ]) +
-      `<p class="explain">首条源记录 ${esc(t.first_ref)}<br>末条源记录 ${esc(t.last_ref)}。文件名后的数字是原始 CSV 行号，表头为第 1 行。</p><p class="hint">${esc(t.id)} · 最早一箱等到上限后触发未满载直发。末箱与首箱间隔可用于判断到货是否集中。</p><div class="row" style="margin-top:12px">${button('返回车次', 'data-diag="backEvidence"')}${button('在路网上查看', `data-evidence-map="${t.o},${t.d},${t.cargo}"`)}</div>`,
+      `<p class="explain">首条源记录 ${esc(t.first_ref)}<br>末条源记录 ${esc(t.last_ref)}。文件名后的数字是原始 CSV 行号，表头为第 1 行。</p><p class="hint">${esc(t.id)} · 最早一箱等到上限后触发未满载直发。末箱与首箱间隔可用于判断到货是否集中。</p><div class="row" style="margin-top:12px">${button('返回车次', 'data-diag="backEvidence"')}</div>`,
   );
 }
 
