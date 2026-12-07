@@ -34,20 +34,37 @@ async function load() {
   }
   error.textContent = '';
   body().setAttribute('aria-busy', 'true');
+  const conclusion = document.querySelector('#diagnosticConclusion');
+  if (conclusion) conclusion.innerHTML = panelHead('诊断结论', '正在更新所选范围的数据', tag('时段与线路')) + '<p class="explain">正在计算…</p>';
   try {
     const result = await loadDiagnosis({ dt: state.dt, cargo: state.cargo, from: state.start, to: state.end });
     if (id !== state.request || currentId() !== 'insights') return;
     state.result = result;
+    if (conclusion) conclusion.innerHTML = diagnosticConclusion(result);
     body().innerHTML = content(result);
     bindChartTooltips(body());
   } catch (e) {
     if (id === state.request && currentId() === 'insights') {
       error.textContent = e.message;
+      if (conclusion) conclusion.innerHTML = panelHead('诊断结论', '当前查询未完成', tag('时段与线路')) + '<p class="explain">暂无可展示的结果，请检查筛选条件后重试。</p>';
       body().innerHTML = '<p class="empty">查询未完成，请调整范围或重试。</p>';
     }
   } finally {
     body()?.removeAttribute('aria-busy');
   }
+}
+
+function diagnosticConclusion(r) {
+  const s = r.summary;
+  const scope = `${esc(r.start)} 至 ${esc(r.end)} · ${r.cargo === 'all' ? '全部货类' : esc(CARGO_NAMES[r.cargo] || r.cargo)} · 等待上限 ${r.dt} 分钟`;
+  if (!s.trips) return panelHead('诊断结论', scope, tag('当前筛选')) + '<p class="explain">所选范围内没有发车记录，请调整日期或货类。</p>';
+  const totals = new Map();
+  for (const h of r.hourly) totals.set(h.hour, (totals.get(h.hour) || 0) + h.low_cost);
+  const peak = [...totals].sort((a, b) => b[1] - a[1])[0];
+  const top = r.lanes[0];
+  const hour = peak ? `累计不足半载运费最高的小时为 <b>${hourLabel(peak[0])}—${hourLabel(peak[0] + 1)}</b>，共 <b>${wan(peak[1])} 万元</b>。` : '';
+  const lane = top ? `不足半载运费最高的线路货类为 <b>${top.o}→${top.d} · ${esc(CARGO_NAMES[top.cargo] || top.cargo)}</b>，${fmt(top.low)} / ${fmt(top.trips)} 趟不足半载。` : '';
+  return panelHead('诊断结论', scope, tag('当前筛选')) + `<p class="explain">所选范围直发 <b>${fmt(s.trips)} 趟</b>，不足半载运费 <b>${wan(s.low_cost)} 万元</b>，占总运费 <b>${pct(s.low_cost, s.cost)}</b>。${hour}${lane}这些费用是诊断指标，实际可节省金额需通过调度对照验证。</p>`;
 }
 
 function content(r) {
@@ -322,7 +339,8 @@ export default {
     const range = `min="${s.departuresStart}" max="${s.departuresEnd}"`;
     return (
       pageHeader('用发车日期、具体车次和成本对照，深挖尾车成因与可优化环节。') +
-      `<section class="panel diagnostic-filters"><label>发车起日<input type="date" id="diagStart" ${range} value="${state.start}"></label><label>发车止日<input type="date" id="diagEnd" ${range} value="${state.end}"></label>${select('diagCargo', cargoOptions(), state.cargo, '诊断货类', 'box')}${waitSelect('diagDt', state.dt, '诊断等待上限')}${button('查询', 'data-diag="apply"', 'primary')}${textButton(`只看 ${monthLabel()}内发车`, 'data-diag="august"')}${textButton('含跨月结清', 'data-diag="reset"')}<p id="diagError" role="status"></p></section>
+      `<section class="exec-lead" id="diagnosticConclusion" aria-label="诊断结论">${panelHead('诊断结论', '正在读取当前筛选结果', tag('时段与线路'))}</section>
+      <section class="panel diagnostic-filters"><label>发车起日<input type="date" id="diagStart" ${range} value="${state.start}"></label><label>发车止日<input type="date" id="diagEnd" ${range} value="${state.end}"></label>${select('diagCargo', cargoOptions(), state.cargo, '诊断货类', 'box')}${waitSelect('diagDt', state.dt, '诊断等待上限')}${button('查询', 'data-diag="apply"', 'primary')}${textButton(`只看 ${monthLabel()}内发车`, 'data-diag="august"')}${textButton('含跨月结清', 'data-diag="reset"')}<p id="diagError" role="status"></p></section>
       <div id="diagnosticBody"><p class="empty">正在按时间核对成本与车次…</p></div>`
     );
   },

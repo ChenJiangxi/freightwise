@@ -29,6 +29,8 @@ async function load() {
     ]);
     if (req !== state.request || currentId() !== 'judge') return;
     state.bundle = { sim, bounds, heuristics, windows, structure, v13 };
+    const conclusion = document.querySelector('#judgeConclusion');
+    if (conclusion) conclusion.innerHTML = buildJudgeConclusion(state.bundle);
     const body = document.querySelector('#judgeBody');
     if (body) {
       body.innerHTML = buildJudgeHtml(state.bundle);
@@ -36,9 +38,21 @@ async function load() {
     }
   } catch (err) {
     if (req === state.request && currentId() === 'judge') {
+      const conclusion = document.querySelector('#judgeConclusion');
+      if (conclusion) conclusion.innerHTML = panelHead('落地结论', '数据暂不可用', tag('实施边界')) + '<p class="explain">请重试加载，恢复后将显示验证与试点测算结果。</p>';
       document.querySelector('#judgeBody').innerHTML = failure(err.message, 'data-judge-retry');
     }
   }
+}
+
+function buildJudgeConclusion({ sim, windows, v13, heuristics }) {
+  const baseline = sim.runs.find(r => r.policy === 'baseline' && r.dt === 60);
+  const policy = windows.policies[windows.meta.recommended];
+  const base = uniform(windows, 60);
+  const tiered = forWait(windows, policy.levels, base.meanWait);
+  const sameTier = v13 ? `固定等待时限下，8 月九档平均节约率为 <b>${signedRate(v13.summary.meanSavingsRate, 2)}</b>，逐车校验 9/9 通过。` : '固定等待时限下的拼车结果需结合逐档验证查看。';
+  const adjusted = baseline ? `按线路调整至 ${policy.levels.join('/')} 分钟、平均等待不超过统一 60 分钟基准时，直发测算月省 <b>${moneyPhrase(baseline.cost - tiered.cost)}</b>；部分线路等待上限延长。40/60/100 分钟参考方案的 P95 等待为 <b>${heuristics.windows.full.heuristic.p95Wait} 分钟</b>。` : '';
+  return panelHead('落地结论', '8 月样本测算 · 固定时限与调整时限分别核算', tag('实施边界')) + `<p class="explain">${sameTier}${adjusted}两项收益不能直接相加。建议先只读试跑并核对逐车结果，再选择线路试点；调整时限前须确认下游截单要求，车型调整须核实实际报价和装卸条件。</p>`;
 }
 
 function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
@@ -123,7 +137,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       <div class="roadmap-step">
         <span class="roadmap-phase">什么时候有效</span>
         <h3>中长时限 + 稀疏尾车集中</h3>
-        <p>当等待上限 ΔT ≥ 60′、同向稀疏线尾车多、且绕行加价低于省下的整车运费时，固定时限拼车与分档调时限都能稳定省钱。</p>
+        <p>在本次回放中，中长时限和稀疏尾车较多的线路具有拼车机会；实际收益还取决于到货、绕行成本与后续队列，需逐场景验证。</p>
       </div>
       <div class="roadmap-step">
         <span class="roadmap-phase">什么时候不该拼</span>
@@ -155,15 +169,15 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       <div class="roadmap-step">
         <span class="roadmap-phase">第三阶段 · W5+</span>
         <h3>按周重算与二期接入</h3>
-        <p>每 7 天根据最新货流重算一次线路档位并叠加拼车；待数仓补齐上游目的地主键后，再将上游信号接入排车。</p>
+        <p>建议每 7 天根据最新货流复核线路档位；若要同时使用拼车，需先联合回放验证。待数仓补齐上游目的地主键后，再评估将上游信号接入排车。</p>
       </div>
     </div>
 
     <div class="guardrail-row">
       <div class="guardrail-card">
-        <small>月度降本目标</small>
+        <small>时限调整测算月节省</small>
         <strong>¥${tierSaveWan} 万</strong>
-        <p>按线路调时限 + 同档拼车</p>
+        <p>仅直发测算，不含拼车</p>
       </div>
       <div class="guardrail-card">
         <small>平均等待上限</small>
@@ -212,7 +226,7 @@ export default {
   id: 'judge',
   render: () =>
     pageHeader('了解方案适用条件、不能拼车的情况，以及从试跑到正式应用的实施步骤。') +
-    `<div id="judgeBody">${loading('正在加载边界与落地数据…')}</div>`,
+    `<section class="exec-lead" id="judgeConclusion" aria-label="落地结论">${panelHead('落地结论', '正在读取验证与试点测算', tag('实施边界'))}</section><div id="judgeBody">${loading('正在加载边界与落地数据…')}</div>`,
   mount: load,
 };
 
