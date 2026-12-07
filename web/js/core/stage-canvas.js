@@ -1,10 +1,10 @@
-// Real-data HiDPI animated logistics network canvas (monochrome 晨光皓白 / 星耀黑曜).
+// Real-data HiDPI animated logistics network canvas (浅色模式 / 深色模式).
 
 import { app } from './context.js';
 
 const THEME_PALETTES = {
-  daylight: { main: '#27272a', mainGlow: 'rgba(24,24,27,0.22)', hub: '#09090b', rbc: '#52525b', rbcGlow: 'rgba(82,82,91,0.25)', warn: '#b45309', warnGlow: 'rgba(180,83,9,0.26)', ring: 'rgba(24,24,27,0.08)' },
-  obsidian: { main: '#e4e4e7', mainGlow: 'rgba(244,244,245,0.28)', hub: '#ffffff', rbc: '#a1a1aa', rbcGlow: 'rgba(161,161,170,0.3)', warn: '#f59e0b', warnGlow: 'rgba(245,158,11,0.34)', ring: 'rgba(255,255,255,0.07)' },
+  daylight: { main: '#0284c7', mainGlow: 'rgba(2,132,199,0.42)', hub: '#05967e', rbc: '#7c3aed', rbcGlow: 'rgba(124,58,237,0.46)', warn: '#d97706', warnGlow: 'rgba(217,119,6,0.42)', ring: 'rgba(2,132,199,0.1)' },
+  obsidian: { main: '#00d8ff', mainGlow: 'rgba(0,216,255,0.42)', hub: '#10e5b2', rbc: '#a855f7', rbcGlow: 'rgba(168,85,247,0.48)', warn: '#f59e0b', warnGlow: 'rgba(245,158,11,0.42)', ring: 'rgba(56,189,248,0.07)' },
 };
 
 export function mountLogisticsCanvas(canvas, opts = {}) {

@@ -479,14 +479,14 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
               const py = Math.max(pad.t + 16, ay - 22);
               return `<path d="M${(ax + 7).toFixed(1)} ${(ay - 3).toFixed(1)} L${(px - 8).toFixed(1)} ${py.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}" fill="none" stroke="var(--gain)" stroke-width="1.3" opacity="0.88" />
                 <g transform="translate(${px.toFixed(1)}, ${py.toFixed(1)})">
-                  <rect x="0" y="-12" width="176" height="22" rx="6" fill="var(--surface)" stroke="var(--gain)" stroke-width="1.2" />
-                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--gain)">◆ 同档拼车 60′ −¥${saveWan}万</text>
+                  <rect x="0" y="-12" width="176" height="22" rx="6" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.2" />
+                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--violet)">◆ 同档拼车 60′ −¥${saveWan}万</text>
                 </g>`;
             })()
           : '';
         return `<g class="pt-special" tabindex="0" role="group" data-tip="${aTip}">
           ${v13Callout}
-          <polygon points="${ax.toFixed(1)},${(ay - 7.5).toFixed(1)} ${(ax + 7.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 7.5).toFixed(1)} ${(ax - 7.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--gain)" stroke="var(--surface)" stroke-width="2" />
+          <polygon points="${ax.toFixed(1)},${(ay - 7.5).toFixed(1)} ${(ax + 7.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 7.5).toFixed(1)} ${(ax - 7.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--violet)" stroke="var(--surface)" stroke-width="2" />
         </g>`;
       })()
     : '';
@@ -509,21 +509,22 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
   return `<svg class="pareto-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="时效与成本二维帕累托前沿剧场">
     <defs>
       <linearGradient id="paretoGlow" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="var(--muted)"/>
-        <stop offset="100%" stop-color="var(--teal)"/>
+        <stop offset="0%" stop-color="#f59e0b"/>
+        <stop offset="45%" stop-color="#00d8ff"/>
+        <stop offset="100%" stop-color="#10e5b2"/>
       </linearGradient>
       <linearGradient id="paretoArea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--teal)" stop-opacity="0.12"/>
-        <stop offset="100%" stop-color="var(--teal)" stop-opacity="0.01"/>
+        <stop offset="0%" stop-color="#00d8ff" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#10e5b2" stop-opacity="0.01"/>
       </linearGradient>
       <radialGradient id="sweetSpot" cx="0%" cy="100%" r="75%">
-        <stop offset="0%" stop-color="var(--gain)" stop-opacity="0.08"/>
-        <stop offset="100%" stop-color="var(--gain)" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#10e5b2" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#10e5b2" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <rect x="${pad.l}" y="${pad.t}" width="${plotW}" height="${plotH}" fill="url(#sweetSpot)" rx="6" />
     ${gridSvg}
-    <text x="${pad.l + 8}" y="${H - pad.b - 8}" font-size="10.5" font-weight="650" fill="var(--muted)">↙ 更短等待 · 更低运费</text>
+    <text x="${pad.l + 8}" y="${H - pad.b - 8}" font-size="10.5" font-weight="650" fill="var(--teal)" opacity="0.88">↙ 更短等待 · 更低运费</text>
     <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">平均等待（分钟）· 气泡大小 = 尾车率 · ◆ 同档拼车 · ★ 三档分流</text>
     <path d="${areaPath}" fill="url(#paretoArea)" />
     <path d="${linePath}" fill="none" stroke="url(#paretoGlow)" stroke-width="3" class="viz-draw-line" style="--dash-len:1000" />

@@ -368,9 +368,9 @@ function buildCockpitHtml(bundle) {
       </div>
       <div class="radar-overlay-bot">
         <div class="radar-legend">
-          <span><i style="background:var(--ink-strong)"></i>核心干线</span>
+          <span><i style="background:var(--cyan)"></i>核心干线</span>
           <span><i style="background:var(--orange)"></i>高尾车线路</span>
-          <span><i style="background:var(--muted)"></i>67 号汇集</span>
+          <span><i style="background:var(--violet)"></i>67 号汇集</span>
         </div>
         <span class="radar-hint">点击园区查看详情</span>
       </div>

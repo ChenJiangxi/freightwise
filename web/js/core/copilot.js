@@ -1,4 +1,4 @@
-// Structured Snapshot Search Assistant & ⌘K Command Palette (Concise, zero code tags, 2 monochrome themes).
+// Structured Snapshot Search Assistant & ⌘K Command Palette (Concise, zero code tags, 2 themes).
 
 import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from './api.js';
 import { showPortal } from './auth.js';
@@ -192,7 +192,7 @@ async function askQuestion(raw) {
 async function buildGroundedAnswer(q) {
   const lower = q.toLowerCase();
 
-  // 1. Monochrome Theme Switch (晨光皓白 / 星耀黑曜)
+  // 1. Light / Dark Theme Switch
   const themeMatches = [
     [/晨光|皓白|亮色|浅色|白色|白天|daylight|light/, 'daylight'],
     [/星耀|黑曜|深色|暗色|黑色|黑夜|obsidian|dark/, 'obsidian'],
@@ -206,8 +206,8 @@ async function buildGroundedAnswer(q) {
       traces: ['外观已更新'],
       html: `已切换至 <b>${esc(info.name)}</b>（${esc(info.sub)}）。`,
       actions: [
-        { label: '晨光皓白', cmd: 'theme-daylight' },
-        { label: '星耀黑曜', cmd: 'theme-obsidian' },
+        { label: '浅色模式', cmd: 'theme-daylight' },
+        { label: '深色模式', cmd: 'theme-obsidian' },
       ],
     };
   }

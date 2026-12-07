@@ -1,4 +1,4 @@
-// Global Settings Slide-Over Drawer (2 monochrome themes, display density, motion, currency & default ΔT).
+// Global Settings Slide-Over Drawer (2 themes, display density, motion, currency & default ΔT).
 
 import { showPortal } from './auth.js';
 import { on, registerActions } from './events.js';
@@ -142,7 +142,7 @@ function renderSettingsDrawer() {
 
     <div class="set-body">
       <section class="set-group">
-        <div class="set-group-title">外观主题（黑白双色）</div>
+        <div class="set-group-title">外观主题</div>
         <div class="set-theme-grid">
           ${THEMES.map(
             t => `<button type="button" class="set-theme-card ${t.id === activeTheme ? 'active' : ''}" data-set-theme="${t.id}">

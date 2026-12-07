@@ -52,10 +52,10 @@ body.settings-open .settings-drawer {
 }
 
 .set-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--teal);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--teal), var(--cyan));
   color: var(--accent-contrast);
   display: grid;
   place-items: center;

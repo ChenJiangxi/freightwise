@@ -1,4 +1,4 @@
-// Executive Cover Landing Page (Direct Single-Entry Portal, monochrome 晨光皓白 / 星耀黑曜).
+// Executive Cover Landing Page (Direct Single-Entry Portal, 浅色模式 / 深色模式).
 
 import { loadHeuristics, loadSimulations, loadStructure, loadV13 } from './api.js';
 import { app, describeTruncation, summarizeAudit } from './context.js';
@@ -187,7 +187,7 @@ function renderPortal() {
         </div>
       </div>
       <div class="cover-nav-right">
-        <button type="button" class="cover-cta-ghost" style="padding:7px 12px;font-size:12px" data-portal="toggleDayNight">${isLight ? '星耀黑曜' : '晨光皓白'}</button>
+        <button type="button" class="cover-cta-ghost" style="padding:7px 12px;font-size:12px" data-portal="toggleDayNight">${isLight ? '深色模式' : '浅色模式'}</button>
         <button type="button" class="cover-nav-btn" data-portal="enterApp">进入工作台 →</button>
       </div>
     </header>
@@ -211,22 +211,22 @@ function renderPortal() {
     <section class="cover-pillars" aria-label="核心指标">
       <article class="cover-pillar">
         <small>同档在线拼车</small>
-        <strong id="cmChecks">${m.onlineMean}</strong>
+        <strong class="amber" id="cmChecks">${m.onlineMean}</strong>
         <p id="cmOnline">同档合规九档均省 · 校验 ${m.totalChecks}</p>
       </article>
       <article class="cover-pillar">
         <small>三档时限分流（单独报告）</small>
-        <strong id="cmTierSave">¥${m.tierSaveWan} 万</strong>
+        <strong class="emerald" id="cmTierSave">¥${m.tierSaveWan} 万</strong>
         <p id="cmTierRate">三档分流月降本 ${m.tierRate}，平均等待不增</p>
       </article>
       <article class="cover-pillar">
         <small>全月数据底座</small>
-        <strong id="cmBoxes">${m.boxesWan} 万箱</strong>
+        <strong class="cyan" id="cmBoxes">${m.boxesWan} 万箱</strong>
         <p id="cmNetwork">${m.parks} 园区 · ${m.lanes} 条有向线路</p>
       </article>
       <article class="cover-pillar">
         <small>上游预测降误</small>
-        <strong id="cmDrop">↓ ${m.upstreamDrop}%</strong>
+        <strong class="violet" id="cmDrop">↓ ${m.upstreamDrop}%</strong>
         <p>15 分钟短时到货预测误差降幅</p>
       </article>
     </section>

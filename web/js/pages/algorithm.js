@@ -195,13 +195,20 @@ function stopSimPlay() {
 function renderArchBlueprintSvg(activeIdx) {
   const isAct = idx => activeIdx === idx;
   const nodeCls = idx => `algo-node ${isAct(idx) ? 'is-active' : ''}`;
-  const strokeOf = idx => (isAct(idx) ? 'var(--teal)' : 'var(--line)');
-  const swOf = idx => (isAct(idx) ? 2.2 : 1.2);
+  const strokes = ['var(--cyan)', 'var(--cyan)', 'var(--teal)', 'var(--violet)', 'var(--orange)'];
+  const strokeOf = idx => (isAct(idx) ? 'var(--gain)' : strokes[idx] || 'var(--line)');
+  const swOf = idx => (isAct(idx) ? 2.4 : 1.4);
 
   return `<svg class="algo-arch-svg" viewBox="0 0 1120 410" role="group" aria-label="在线拼车求解架构图">
     <defs>
-      <marker id="mkMono" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--muted)"/>
+      <marker id="mkFlow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--cyan)"/>
+      </marker>
+      <marker id="mkLoop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--orange)"/>
+      </marker>
+      <marker id="mkGain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--gain)"/>
       </marker>
     </defs>
 
@@ -209,71 +216,71 @@ function renderArchBlueprintSvg(activeIdx) {
     <g class="${nodeCls(0)}" data-algo-stage="0" role="button" tabindex="0" aria-label="01 双源实时数据与因果隔离">
       <rect class="algo-node-bg" x="20" y="16" width="760" height="76" rx="12" fill="var(--surface)" stroke="${strokeOf(0)}" stroke-width="${swOf(0)}"/>
       <text x="40" y="44" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">01 · 双源实时数据与货类硬隔离</text>
-      <text x="760" y="44" text-anchor="end" font-size="11.5" fill="var(--muted)">19 组「目的园 × 货类」独立队列</text>
+      <text x="760" y="44" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--cyan)">19 组「目的园 × 货类」独立队列</text>
       <text x="40" y="72" font-size="11.5" fill="var(--muted)">月台实时到货（4,866 万箱） · 上游完工脉冲 · 158 条路网运价与 67 号园容限</text>
     </g>
 
     <!-- Causal Boundary -->
     <g>
-      <rect x="804" y="16" width="296" height="76" rx="12" fill="var(--surface-soft)" stroke="var(--line)" stroke-dasharray="5 3"/>
-      <text x="952" y="46" text-anchor="middle" font-family="var(--font-serif)" font-size="14" font-weight="700" fill="var(--ink-strong)">单向时间因果防火墙</text>
+      <rect x="804" y="16" width="296" height="76" rx="12" fill="var(--surface-soft)" stroke="var(--orange)" stroke-dasharray="5 3"/>
+      <text x="952" y="46" text-anchor="middle" font-family="var(--font-serif)" font-size="14" font-weight="700" fill="var(--orange)">单向时间因果防火墙</text>
       <text x="952" y="71" text-anchor="middle" font-size="11.5" fill="var(--muted)">任意时刻仅可见已发生历史 · 零泄露</text>
     </g>
 
-    <line x1="150" y1="92" x2="150" y2="124" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#mkMono)"/>
-    <line x1="400" y1="92" x2="400" y2="124" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#mkMono)"/>
-    <line x1="650" y1="92" x2="650" y2="124" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#mkMono)"/>
+    <line x1="150" y1="92" x2="150" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
+    <line x1="400" y1="92" x2="400" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
+    <line x1="650" y1="92" x2="650" y2="124" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#mkFlow)"/>
 
     <!-- Tier 2 Left: 3 Online Stages -->
     <g class="${nodeCls(1)}" data-algo-stage="1" role="button" tabindex="0" aria-label="02 短临到货概率预测">
       <rect class="algo-node-bg" x="20" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(1)}" stroke-width="${swOf(1)}"/>
-      <text x="38" y="156" font-size="11" font-weight="600" fill="var(--muted)">02 · 感知层</text>
+      <text x="38" y="156" font-size="11" font-weight="700" fill="var(--cyan)">02 · 感知层</text>
       <text x="38" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">短临到货预测</text>
       <text x="38" y="210" font-size="11.5" fill="var(--ink)">• 融合历史节奏与上游脉冲</text>
       <text x="38" y="232" font-size="11.5" fill="var(--ink)">• 输出到货期望与波动区间</text>
-      <text x="38" y="262" font-size="11" font-weight="600" fill="var(--muted)">➔ 支撑精准满载判断</text>
+      <text x="38" y="262" font-size="11" font-weight="600" fill="var(--cyan)">➔ 支撑精准满载判断</text>
     </g>
 
-    <line x1="254" y1="206" x2="280" y2="206" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#mkMono)"/>
+    <line x1="254" y1="206" x2="280" y2="206" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#mkFlow)"/>
 
     <g class="${nodeCls(2)}" data-algo-stage="2" role="button" tabindex="0" aria-label="03 物理估值与多站候选">
       <rect class="algo-node-bg" x="284" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(2)}" stroke-width="${swOf(2)}"/>
-      <text x="302" y="156" font-size="11" font-weight="600" fill="var(--muted)">03 · 运筹层</text>
+      <text x="302" y="156" font-size="11" font-weight="700" fill="var(--teal)">03 · 运筹层</text>
       <text x="302" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">物理估值与门控</text>
       <text x="302" y="210" font-size="11.5" fill="var(--ink)">• 保护自然满载直发车</text>
       <text x="302" y="232" font-size="11.5" fill="var(--ink)">• 生成合法两站 / 多站候选</text>
-      <text x="302" y="262" font-size="11" font-weight="600" fill="var(--muted)">➔ 剔除亏损盲拼方案</text>
+      <text x="302" y="262" font-size="11" font-weight="600" fill="var(--teal)">➔ 剔除亏损盲拼方案</text>
     </g>
 
-    <line x1="518" y1="206" x2="544" y2="206" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#mkMono)"/>
+    <line x1="518" y1="206" x2="544" y2="206" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#mkFlow)"/>
 
     <g class="${nodeCls(3)}" data-algo-stage="3" role="button" tabindex="0" aria-label="04 长期价值修正与无冲突打包">
       <rect class="algo-node-bg" x="548" y="128" width="232" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(3)}" stroke-width="${swOf(3)}"/>
-      <text x="566" y="156" font-size="11" font-weight="600" fill="var(--muted)">04 · 决策层</text>
+      <text x="566" y="156" font-size="11" font-weight="700" fill="var(--violet)">04 · 决策层</text>
       <text x="566" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">价值修正与打包</text>
       <text x="566" y="210" font-size="11.5" fill="var(--ink)">• 修正跨小时队列连锁影响</text>
       <text x="566" y="232" font-size="11.5" fill="var(--ink)">• 同分钟全局无冲突组合</text>
-      <text x="566" y="262" font-size="11" font-weight="600" fill="var(--muted)">➔ 输出最优派车指令</text>
+      <text x="566" y="262" font-size="11" font-weight="600" fill="var(--violet)">➔ 输出最优派车指令</text>
     </g>
 
     <!-- Tier 2 Right: Rolling Self-Evolution -->
     <g class="${nodeCls(4)}" data-algo-stage="4" role="button" tabindex="0" aria-label="05 零历史在线滚动更新">
       <rect class="algo-node-bg" x="804" y="128" width="296" height="156" rx="12" fill="var(--surface)" stroke="${strokeOf(4)}" stroke-width="${swOf(4)}"/>
-      <text x="822" y="156" font-size="11" font-weight="600" fill="var(--muted)">05 · 闭环层</text>
+      <text x="822" y="156" font-size="11" font-weight="700" fill="var(--orange)">05 · 闭环层</text>
       <text x="822" y="182" font-family="var(--font-serif)" font-size="15" font-weight="700" fill="var(--ink-strong)">在线滚动自学习</text>
       <text x="822" y="210" font-size="11.5" fill="var(--ink)">• 零外部历史，定期回看已发生流</text>
       <text x="822" y="232" font-size="11.5" fill="var(--ink)">• 平滑融合更新，防止策略震荡</text>
-      <text x="822" y="262" font-size="11" font-weight="600" fill="var(--muted)">⬅ 周期回传校准参数与权重</text>
+      <text x="822" y="262" font-size="11" font-weight="600" fill="var(--orange)">⬅ 周期回传校准参数与权重</text>
     </g>
 
     <!-- Feedback Line -->
-    <path d="M 804 308 H 146 Q 136 308 136 298 V 288" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkMono)"/>
-    <line x1="664" y1="308" x2="664" y2="288" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkMono)"/>
+    <path d="M 804 308 H 146 Q 136 308 136 298 V 288" fill="none" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkLoop)"/>
+    <line x1="664" y1="308" x2="664" y2="288" stroke="var(--orange)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mkLoop)"/>
 
     <!-- Tier 3: Execution Bar -->
-    <line x1="664" y1="284" x2="664" y2="334" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#mkMono)"/>
-    <rect x="20" y="338" width="1080" height="56" rx="12" fill="var(--surface-soft)" stroke="var(--line)"/>
-    <text x="42" y="371" font-size="12.5" font-weight="700" fill="var(--ink-strong)">执行交付闭环</text>
+    <line x1="664" y1="284" x2="664" y2="334" stroke="var(--gain)" stroke-width="1.8" marker-end="url(#mkGain)"/>
+    <rect x="20" y="338" width="1080" height="56" rx="12" fill="var(--surface-soft)" stroke="var(--gain)" stroke-opacity="0.45"/>
+    <text x="42" y="371" font-size="12.5" font-weight="700" fill="var(--gain)">执行交付闭环</text>
     <text x="168" y="371" font-size="12" fill="var(--ink)">① 扣减起点库存 → ② 写入在途容量锁 → ③ 抵站动态实装 → ④ 官方逐车校验 9/9 通过 · 截断 0 差异</text>
   </svg>`;
 }

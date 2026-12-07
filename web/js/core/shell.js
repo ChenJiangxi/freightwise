@@ -1,4 +1,4 @@
-// App sidebar, minimal global topbar, 2-theme monochrome switcher (晨光皓白 / 星耀黑曜), and shared modals.
+// App sidebar, minimal global topbar, 2-theme switcher (浅色模式 / 深色模式), and shared modals.
 
 import { showPortal } from './auth.js';
 import { app } from './context.js';
@@ -11,19 +11,19 @@ import { icon, sourceMeta } from './ui.js';
 export const THEMES = [
   {
     id: 'daylight',
-    name: '晨光皓白',
-    sub: '浅色 · 极简白黑',
+    name: '浅色模式',
+    sub: '明亮清爽 · 日间办公',
     mode: 'light',
-    metaColor: '#ffffff',
-    swatch: 'linear-gradient(135deg, #ffffff 0%, #f4f4f5 52%, #111113 100%)',
+    metaColor: '#f4f8fd',
+    swatch: 'linear-gradient(135deg, #ffffff 0%, #e0f2fe 52%, #05967e 100%)',
   },
   {
     id: 'obsidian',
-    name: '星耀黑曜',
-    sub: '深色 · 极简黑白',
+    name: '深色模式',
+    sub: '深邃护眼 · 暗色大屏',
     mode: 'dark',
-    metaColor: '#09090b',
-    swatch: 'linear-gradient(135deg, #09090b 0%, #18181c 52%, #fafafa 100%)',
+    metaColor: '#050811',
+    swatch: 'linear-gradient(135deg, #050811 0%, #0b192e 52%, #00d8ff 100%)',
   },
 ];
 
@@ -80,7 +80,7 @@ function updateThemeButton() {
   const btn = document.querySelector('#barThemeToggle');
   if (btn) {
     btn.innerHTML = icon(isDark ? 'sun' : 'moon');
-    btn.title = isDark ? '切换为晨光皓白（浅色）' : '切换为星耀黑曜（深色）';
+    btn.title = isDark ? '切换为浅色模式' : '切换为深色模式';
     btn.setAttribute('aria-label', btn.title);
   }
 }
@@ -141,7 +141,7 @@ export function renderChrome(id) {
         <button type="button" class="bar-cmd-btn" data-action="openCmd" title="快速跳转或检索 (⌘K)">
           ${icon('search', true)}<kbd>⌘K</kbd>
         </button>
-        <button type="button" class="bar-icon-btn" id="barThemeToggle" data-action="toggleTheme" title="${isDark ? '切换为晨光皓白（浅色）' : '切换为星耀黑曜（深色）'}" aria-label="${isDark ? '切换为晨光皓白' : '切换为星耀黑曜'}">
+        <button type="button" class="bar-icon-btn" id="barThemeToggle" data-action="toggleTheme" title="${isDark ? '切换为浅色模式' : '切换为深色模式'}" aria-label="${isDark ? '切换为浅色模式' : '切换为深色模式'}">
           ${icon(isDark ? 'sun' : 'moon')}
         </button>
         <button type="button" class="bar-icon-btn" data-action="gotoCoverPortal" title="返回产品封面" aria-label="返回产品封面">
