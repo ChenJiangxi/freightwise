@@ -730,8 +730,8 @@
 .framework-node strong { color: var(--teal); font-size: 12px; }
 .method-stage { position: relative; }
 .method-stage { border-top: 3px solid var(--teal); }
-.method-stage:nth-child(2) { border-top-color: var(--violet); }
-.method-stage:nth-child(3) { border-top-color: var(--cyan); }
+.method-stage:nth-child(3n + 2) { border-top-color: var(--violet); }
+.method-stage:nth-child(3n) { border-top-color: var(--cyan); }
 .method-stage span { color: var(--teal); }
 .method-detail-grid .framework-node { cursor: default; }
 .method-detail-grid .framework-node:hover { transform: none; }
@@ -740,8 +740,17 @@
 .method-example-label { color: var(--teal); font-size: 12px; font-weight: 800; }
 .method-example p { margin: 10px 0 14px; color: var(--ink); font-size: 13px; line-height: 1.85; }
 .method-example .method-formula { background: var(--surface); font-size: 15px; }
-.method-stage:not(:last-child)::after { content: '→'; position: absolute; z-index: 1; top: 50%; right: -13px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); color: var(--teal); font-weight: 800; line-height: 20px; text-align: center; }
 .method-flow-output { border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); color: var(--teal); font-weight: 700; }
+/* Give each method a layout suited to its own process, while retaining the site palette. */
+.method-flow-algorithm-forecast .method-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.method-flow-algorithm-forecast .method-stage { min-height: 150px; background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 8%, var(--surface)), var(--surface)); }
+.method-flow-algorithm-value .method-stages { display: block; position: relative; padding-left: 25px; }
+.method-flow-algorithm-value .method-stages::before { content: ''; position: absolute; top: 20px; bottom: 20px; left: 7px; width: 2px; background: color-mix(in srgb, var(--violet) 45%, var(--line)); }
+.method-flow-algorithm-value .method-stage { display: grid; grid-template-columns: 105px minmax(160px, .7fr) minmax(0, 1.5fr); align-items: baseline; gap: 12px 18px; margin-bottom: 10px; padding: 16px 20px; border-top: 1px solid var(--line); border-left: 3px solid var(--violet); }
+.method-flow-algorithm-value .method-stage::before { content: ''; position: absolute; left: -24px; top: 23px; width: 10px; height: 10px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 0 4px var(--surface); }
+.method-flow-algorithm-value .method-stage h3 { margin: 0; }
+.method-flow-algorithm-decision .method-stage { min-height: 165px; }
+.method-flow-algorithm-decision .method-stage span { display: inline-block; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--teal) 11%, transparent); }
 .method-formula { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink-strong); font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.8; text-align: center; overflow-wrap: anywhere; }
 .method-explanation { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.85; }
 .method-evidence { border-top: 0; padding-top: 4px; }
@@ -750,5 +759,5 @@
 .method-note h3 { margin: 8px 0; color: var(--ink-strong); font-size: 18px; }
 .method-note a { flex-shrink: 0; color: var(--cyan); font-weight: 700; text-decoration: none; }
 .method-note a:hover { text-decoration: underline; }
-@media (max-width: 760px) { .method-stages { grid-template-columns: 1fr; } .method-note { align-items: start; flex-direction: column; } }
-@media (max-width: 760px) { .framework-grid { grid-template-columns: 1fr; } .method-stage:not(:last-child)::after { content: '↓'; top: auto; bottom: -17px; right: calc(50% - 10px); } }
+@media (max-width: 760px) { .method-stages, .method-flow-algorithm-forecast .method-stages { grid-template-columns: 1fr; } .method-flow-algorithm-value .method-stage { grid-template-columns: 1fr; gap: 7px; } .method-note { align-items: start; flex-direction: column; } }
+@media (max-width: 760px) { .framework-grid { grid-template-columns: 1fr; } }
