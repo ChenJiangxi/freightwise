@@ -711,8 +711,8 @@
 .method-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .method-stage { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
 .method-stage span { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
-.method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); font-size: 17px; }
-.method-stage p, .method-note p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.85; }
+.method-stage h3 { margin: 22px 0 10px; color: var(--ink-strong); }
+.method-stage p, .method-note p { margin: 0; color: var(--ink); }
 .framework-input, .framework-output, .method-flow-input, .method-flow-output { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink); font-size: 13px; line-height: 1.7; }
 .framework-input b, .framework-output b, .method-flow-input b { color: var(--teal); }
 .framework-output { margin-top: 18px; border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); }
@@ -723,8 +723,8 @@
 .framework-node:nth-child(3) { border-top-color: var(--cyan); }
 .framework-node:hover, .framework-node:focus-visible { transform: translateY(-3px); border-color: var(--teal); }
 .framework-num { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
-.framework-node h3 { margin: 15px 0 8px; color: var(--ink-strong); font-size: 18px; }
-.framework-node p, .framework-node li { color: var(--muted); font-size: 13px; line-height: 1.75; }
+.framework-node h3 { margin: 15px 0 8px; color: var(--ink-strong); }
+.framework-node p, .framework-node li { color: var(--muted); }
 .framework-node p { margin: 0; }
 .framework-node ul { flex: 1; margin: 16px 0; padding-left: 18px; }
 .framework-node strong { color: var(--teal); font-size: 12px; }
@@ -735,10 +735,10 @@
 .method-stage span { color: var(--teal); }
 .method-detail-grid .framework-node { cursor: default; }
 .method-detail-grid .framework-node:hover { transform: none; }
-.method-detail-grid .framework-node p { color: var(--ink); line-height: 1.85; }
+.method-detail-grid .framework-node p { color: var(--ink); }
 .method-example { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
 .method-example-label { color: var(--teal); font-size: 12px; font-weight: 800; }
-.method-example p { margin: 10px 0 14px; color: var(--ink); font-size: 13px; line-height: 1.85; }
+.method-example p { margin: 10px 0 14px; color: var(--ink); }
 .method-example .method-formula { background: var(--surface); font-size: 15px; }
 .method-flow-output { border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); color: var(--teal); font-weight: 700; }
 /* Give each method a layout suited to its own process, while retaining the site palette. */
@@ -752,11 +752,11 @@
 .method-flow-algorithm-decision .method-stage { min-height: 165px; }
 .method-flow-algorithm-decision .method-stage span { display: inline-block; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--teal) 11%, transparent); }
 .method-formula { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink-strong); font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.8; text-align: center; overflow-wrap: anywhere; }
-.method-explanation { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.85; }
+.method-explanation { margin: 14px 0 0; color: var(--muted); }
 .method-evidence { border-top: 0; padding-top: 4px; }
 .method-note { display: flex; align-items: end; justify-content: space-between; gap: 28px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .method-note > div { max-width: 800px; }
-.method-note h3 { margin: 8px 0; color: var(--ink-strong); font-size: 18px; }
+.method-note h3 { margin: 8px 0; color: var(--ink-strong); }
 .method-note a { flex-shrink: 0; color: var(--cyan); font-weight: 700; text-decoration: none; }
 .method-note a:hover { text-decoration: underline; }
 @media (max-width: 760px) { .method-stages, .method-flow-algorithm-forecast .method-stages { grid-template-columns: 1fr; } .method-flow-algorithm-value .method-stage { grid-template-columns: 1fr; gap: 7px; } .method-note { align-items: start; flex-direction: column; } }
