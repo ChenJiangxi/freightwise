@@ -1,6 +1,6 @@
 // App sidebar, minimal global topbar, 2-theme monochrome switcher (晨光皓白 / 星耀黑曜), and shared modals.
 
-import { currentUser, logoutUser, showPortal } from './auth.js';
+import { showPortal } from './auth.js';
 import { app } from './context.js';
 import { on, registerActions } from './events.js';
 import { beijingTime, esc, fmt, wan } from './format.js';
@@ -72,10 +72,8 @@ export function toggleTheme() {
   setTheme(getTheme() === 'obsidian' ? 'daylight' : 'obsidian');
 }
 
-function closeUserMenu() {
-  document.querySelector('#userPopover')?.classList.remove('open');
-  document.querySelector('[data-action="toggleUserMenu"]')?.setAttribute('aria-expanded', 'false');
-}
+let sidebarBuilt = false;
+let barBuilt = false;
 
 function updateThemeButton() {
   const isDark = getTheme() === 'obsidian';
@@ -86,9 +84,6 @@ function updateThemeButton() {
     btn.setAttribute('aria-label', btn.title);
   }
 }
-
-let sidebarBuilt = false;
-let barBuiltForUser = null;
 
 export function refreshAuditPill() {
   // Kept as a no-op hook for main.js compatibility; topbar remains clean without status badge clutter.
@@ -121,23 +116,19 @@ export function renderChrome(id) {
         </button>
       </div>`;
   }
+  const activeNavId = current.parent || id;
   sidebar.querySelectorAll('a[data-nav-id]').forEach(a => {
-    const isAct = a.dataset.navId === id;
+    const isAct = a.dataset.navId === activeNavId;
     a.classList.toggle('active', isAct);
     if (isAct) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
 
-  const user = currentUser();
-  const userSig = user ? `${user.id}:${user.name}` : 'anon';
   const bar = document.querySelector('#bar');
 
-  if (barBuiltForUser !== userSig || !bar.querySelector('.bar-right')) {
-    barBuiltForUser = userSig;
+  if (!barBuilt || !bar.querySelector('.bar-right')) {
+    barBuilt = true;
     const isDark = getTheme() === 'obsidian';
-    const avatarLabel = user ? user.avatar : '我';
-    const userName = user ? user.name : '访客视角';
-    const userSub = user ? `${user.title} · ${user.badge}` : '未登录内部账号';
 
     bar.innerHTML = `
       <div class="bar-left">
@@ -153,25 +144,15 @@ export function renderChrome(id) {
         <button type="button" class="bar-icon-btn" id="barThemeToggle" data-action="toggleTheme" title="${isDark ? '切换为晨光皓白（浅色）' : '切换为星耀黑曜（深色）'}" aria-label="${isDark ? '切换为晨光皓白' : '切换为星耀黑曜'}">
           ${icon(isDark ? 'sun' : 'moon')}
         </button>
+        <button type="button" class="bar-icon-btn" data-action="gotoCoverPortal" title="返回产品封面" aria-label="返回产品封面">
+          ${icon('flag')}
+        </button>
+        <button type="button" class="bar-icon-btn" data-action="toggleSettings" title="系统设置" aria-label="系统设置">
+          ${icon('sliders')}
+        </button>
         <button type="button" class="bar-ai-btn" data-action="toggleCopilot" title="打开智能检索助手">
           ${icon('spark', true)}<span>AI 助手</span>
         </button>
-        <div class="bar-user-wrap">
-          <button type="button" class="bar-avatar-btn" data-action="toggleUserMenu" aria-haspopup="true" aria-expanded="false" title="${esc(userName)} · 账号与设置">
-            ${esc(avatarLabel)}
-          </button>
-          <div class="user-popover" id="userPopover" role="menu" aria-label="账号与系统选项">
-            <div class="user-pop-head">
-              <b>${esc(userName)}</b>
-              <small>${esc(userSub)}</small>
-            </div>
-            <button type="button" class="user-pop-item" data-user-menu="settings" role="menuitem">${icon('sliders', true)}<span>系统设置</span></button>
-            <button type="button" class="user-pop-item" data-user-menu="login" role="menuitem">${icon('shield', true)}<span>切换视角 / 登录</span></button>
-            <button type="button" class="user-pop-item" data-user-menu="cover" role="menuitem">${icon('flag', true)}<span>产品封面</span></button>
-            <div class="user-pop-sep"></div>
-            <button type="button" class="user-pop-item danger" data-user-menu="logout" role="menuitem">${icon('x', true)}<span>退出登录</span></button>
-          </div>
-        </div>
       </div>`;
   } else {
     const cg = document.querySelector('#barCrumbGroup');
@@ -211,44 +192,13 @@ function dataMethod() {
 registerActions({
   menu: () => document.body.classList.toggle('navopen'),
   toggleTheme,
-  toggleUserMenu: () => {
-    const pop = document.querySelector('#userPopover');
-    const btn = document.querySelector('[data-action="toggleUserMenu"]');
-    if (!pop) return;
-    const opening = !pop.classList.contains('open');
-    pop.classList.toggle('open', opening);
-    btn?.setAttribute('aria-expanded', String(opening));
-  },
   gotoCoverPortal: () => showPortal('cover'),
-  gotoLoginPortal: () => showPortal('login'),
   timeDetails,
   dataMethod,
 });
 
 on('click', '[data-set-theme]', el => {
   setTheme(el.dataset.setTheme);
-});
-
-on('click', '[data-user-menu]', el => {
-  const act = el.dataset.userMenu;
-  closeUserMenu();
-  if (act === 'settings') {
-    window.dispatchEvent(new CustomEvent('fw-open-settings'));
-  } else if (act === 'login') {
-    showPortal('login');
-  } else if (act === 'cover') {
-    showPortal('cover');
-  } else if (act === 'logout') {
-    logoutUser('cover');
-  }
-});
-
-document.addEventListener('click', e => {
-  if (!e.target.closest('.bar-user-wrap')) closeUserMenu();
-});
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeUserMenu();
 });
 
 on('click', '#sidebar a, #sidebar button', () => document.body.classList.remove('navopen'));

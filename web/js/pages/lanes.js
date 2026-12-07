@@ -8,7 +8,7 @@ import { closeModal, showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
-import { button, icon, panelHead, pager, route, select, smallGrid, tag, table, waitSelect } from '../core/ui.js';
+import { button, icon, panelHead, pager, route, select, smallGrid, subNavTabs, tag, table, waitSelect } from '../core/ui.js';
 import { showLaneOnMap } from './network.js';
 
 // Lane row layout from api/analysis → deltas[dt].lanes[i]
@@ -154,6 +154,7 @@ export default {
   render() {
     return (
       pageHeader('按起终点、货类和发车时段，找出低装载运费集中在哪里。', waitSelect('dt', app.dt) + exportButton()) +
+      subNavTabs([['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']], 'lanes', '问题诊断子视图') +
       `<section class="panel">${panelHead('线路与货类', `${fmt(app.source.lanes)} 条有向线路 · 选择明细可查看分时段成本及等货情况`, tag('全部直发'))}
       <div class="filters"><label class="searchbox">${icon('search', true)}<input id="laneSearch" aria-label="搜索园区或线路" placeholder="园区或线路，如 25→1" value="${esc(state.query)}"></label>
       ${select('laneCargo', cargoOptions(), state.cargo, '货物类型', 'box')}${select('laneOrder', [['low', '不足半载运费降序'], ['cost', '总运费降序'], ['tail', '尾车占比降序']], state.order, '排序')}<button type="button" class="textbtn" data-action="resetLanes">重置筛选</button></div>

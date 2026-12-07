@@ -312,6 +312,15 @@ function buildCockpitHtml(bundle) {
   const deepPreset = Math.min(maxWaitVal, Number(direct80.meanWait.toFixed(2)));
 
   return `
+  <div class="judge-guide-bar">
+    <div class="judge-guide-title">${icon('bolt', true)}方案脉络导览</div>
+    <div class="judge-guide-links">
+      <a href="#overview">一、问题诊断</a>
+      <a href="#algorithm">二、优化方案</a>
+      <a href="#simulations">三、量化验证</a>
+      <a href="#judge">四、应用落地 →</a>
+    </div>
+  </div>
   <!-- Layer 1: Clean Executive Hero + Live 21-Park Network Radar -->
   <section class="bento-hero-grid">
     <div class="bento-spot bento-hero-main">
@@ -344,8 +353,8 @@ function buildCockpitHtml(bundle) {
         </div>
       </div>
       <div class="hero-action-bar">
-        <a class="btn primary" href="#algorithm">${icon('cpu', true)}查看算法原理</a>
-        <a class="btn" href="#playback">${icon('replay', true)}逐车回放</a>
+        <a class="btn primary" href="#algorithm">${icon('cpu', true)}查看优化方案</a>
+        <a class="btn" href="#playback">${icon('replay', true)}逐车动态仿真</a>
         <button type="button" class="btn" data-export-onepager>${icon('download', true)}导出 A4 简报</button>
         <button type="button" class="btn" data-heuristic-download>${icon('download', true)}线路策略 CSV</button>
       </div>

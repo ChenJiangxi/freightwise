@@ -8,7 +8,7 @@ import { on } from '../core/events.js';
 import { esc, fmt, moneyPhrase, signedRate, wan } from '../core/format.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, loading, panelHead, table, tag } from '../core/ui.js';
+import { failure, icon, loading, panelHead, subNavTabs, table, tag } from '../core/ui.js';
 import { forWait, groupChanges, uniform } from './windows-model.js';
 
 const state = {
@@ -171,8 +171,8 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
         <li>样本外留出验证稳定：三档后 10 天省 ${holdoutRate}%，同档冻结留出省 ${signedRate(v13?.holdoutOffline?.holdoutMeanRate, 2)}。</li>
       </ul>
       <div class="rubric-links">
-        <a class="textbtn" href="#simulations">仿真与上界 ${icon('next', true)}</a>
-        <a class="textbtn" href="#playback">逐车回放 ${icon('next', true)}</a>
+        <a class="textbtn" href="#simulations">量化验证 ${icon('next', true)}</a>
+        <a class="textbtn" href="#playback">逐车动态仿真 ${icon('next', true)}</a>
       </div>
     </article>
 
@@ -270,8 +270,9 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
 export default {
   id: 'judge',
   render: () =>
-    pageHeader('核心合规约束核验、口径归类与三阶段落地路径。') +
-    `<div id="judgeBody">${loading('正在加载验收数据…')}</div>`,
+    pageHeader('方案有效边界、核心约束护栏、三阶段试点上线路径与运营 SOP。') +
+    subNavTabs([['judge', '边界与落地路线', 'shield'], ['windows', '分档试点沙盘', 'sliders'], ['capacity', '车型与容量边界', 'box'], ['directions', '改进方向全景', 'truck']], 'judge', '应用落地子视图') +
+    `<div id="judgeBody">${loading('正在加载边界与落地数据…')}</div>`,
   mount: load,
 };
 

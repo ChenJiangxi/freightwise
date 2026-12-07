@@ -7,7 +7,7 @@ import { on } from '../core/events.js';
 import { esc, moneyPhrase, signedRate } from '../core/format.js';
 import { currentId } from '../core/nav.js';
 import { pageHeader } from '../core/shell.js';
-import { failure, icon, loading, panelHead, tag } from '../core/ui.js';
+import { failure, icon, loading, panelHead, subNavTabs, tag } from '../core/ui.js';
 
 const state = {
   v13: null,
@@ -657,7 +657,7 @@ on('click', '[data-algo-play]', () => {
 export default {
   id: 'algorithm',
   render() {
-    return `${pageHeader('在线跨园拼车求解架构与单分钟决策原理演示。')}<div id="algoBody">${loading('正在加载算法架构…')}</div>`;
+    return `${pageHeader('核心优化方案：因果短临预测 ＋ Learning 长期价值评估 ＋ 启发式运筹决策。')}${subNavTabs([['algorithm', '预测与决策方案', 'cpu'], ['upstream', '上游先导信号', 'trend']], 'algorithm', '优化方案子视图')}<div id="algoBody">${loading('正在加载优化方案架构…')}</div>`;
   },
   mount() {
     stopSimPlay();

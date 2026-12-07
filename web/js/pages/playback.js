@@ -865,7 +865,7 @@ function page() {
   const p = state;
   const setting = (label, control) => `<label class="stage-setting"><span>${label}</span>${control}</label>`;
   return `<section class="simulation-stage ${p.expanded ? 'expanded' : ''}" id="simulationStage" aria-label="园区运输仿真">
-  <header class="stage-header"><div class="stage-title"><div><div class="stage-eyebrow">${pageInfo('playback').group}</div><h1>${pageInfo('playback').label}<span>历史数据回放</span></h1></div></div>
+  <header class="stage-header"><div class="stage-title"><div><div class="stage-eyebrow">${pageInfo('playback').group}</div><h1>${pageInfo('playback').label}<span>全网动态运筹仿真</span></h1></div></div>
     <div class="stage-settings">
       ${setting('回放场景', `<select id="replayPolicy" aria-label="回放场景">${options(Object.entries(POLICIES), p.policy)}</select>`)}
       ${setting('回放日期', `<input type="date" id="replayDay" aria-label="回放日期" value="${p.day}">`)}

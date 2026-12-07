@@ -1,11 +1,11 @@
 // Structured Snapshot Search Assistant & ⌘K Command Palette (Concise, zero code tags, 2 monochrome themes).
 
 import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from './api.js';
-import { currentUser, showPortal } from './auth.js';
+import { showPortal } from './auth.js';
 import { app, baseline, CARGO_NAMES, describeTruncation, summarizeAudit } from './context.js';
 import { on, registerActions } from './events.js';
 import { esc, fmt, moneyPhrase, signedRate, wan } from './format.js';
-import { currentId, go, NAV } from './nav.js';
+import { currentId, go, NAV, SUBPAGES } from './nav.js';
 import { toggleSettings } from './settings.js';
 import { getTheme, setTheme, THEMES } from './shell.js';
 import { icon } from './ui.js';
@@ -102,14 +102,12 @@ function renderDrawer() {
   const el = document.querySelector('#copilotDrawer');
   if (!el) return;
 
-  const u = currentUser();
-  const greet = u ? `${esc(u.name)}，` : '';
   const chips = activeChips();
 
   const welcomeHtml = `
     <div class="cp-msg ai">
       <div class="cp-bubble">
-        ${greet}可直接查询任意等待档位（如 ΔT=120）、货类、线路（如 25→1）、园区或校验结果，所有数据均来自实测快照。
+        可直接查询任意等待档位（如 ΔT=120）、货类、线路（如 25→1）、园区或校验结果，所有数据均来自实测快照。
       </div>
     </div>
     <div>
@@ -424,7 +422,7 @@ async function buildGroundedAnswer(q) {
     ],
     actions: [
       { label: '一页结论', hash: 'summary' },
-      { label: '逐车回放', hash: 'playback' },
+      { label: '逐车动态仿真', hash: 'playback' },
     ],
   };
 }
@@ -432,15 +430,24 @@ async function buildGroundedAnswer(q) {
 /* ---------- ⌘K Global Command Palette ---------- */
 
 function allCommands() {
-  const pageCmds = NAV.flatMap(g =>
-    g.pages.map(p => ({
+  const pageCmds = [
+    ...NAV.flatMap(g =>
+      g.pages.map(p => ({
+        id: `page:${p.id}`,
+        label: p.label,
+        meta: g.title,
+        icon: p.icon,
+        run: () => go(p.id),
+      })),
+    ),
+    ...SUBPAGES.map(p => ({
       id: `page:${p.id}`,
       label: p.label,
-      meta: g.title,
+      meta: `${p.group} · 子视图`,
       icon: p.icon,
       run: () => go(p.id),
     })),
-  );
+  ];
   const themeCmds = THEMES.map(t => ({
     id: `theme:${t.id}`,
     label: `切换主题：${t.name}`,
@@ -464,15 +471,8 @@ function allCommands() {
       run: () => toggleSettings(),
     },
     {
-      id: 'act:login',
-      label: '切换身份视角',
-      meta: '账号',
-      icon: 'shield',
-      run: () => showPortal('login'),
-    },
-    {
       id: 'act:cover',
-      label: '查看产品封面',
+      label: '返回产品封面',
       meta: '封面',
       icon: 'flag',
       run: () => showPortal('cover'),

@@ -8,7 +8,7 @@ import { showModal } from '../core/modal.js';
 import { currentId, go } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
-import { icon, options, panelHead, route, select, tag, table, textButton, waitSelect } from '../core/ui.js';
+import { icon, options, panelHead, route, select, subNavTabs, tag, table, textButton, waitSelect } from '../core/ui.js';
 import { CASE_CAPACITY, CASE_CARGO, CASE_DT, DEST, START, VIA, caseFacts } from './case-data.js';
 
 const VIEW = { width: 810, height: 412, cx: 405, cy: 206 };
@@ -483,6 +483,7 @@ export default {
     const tab = (layer, name, label) => `<button type="button" data-layer="${layer}" class="${state.layer === layer ? 'chosen' : ''}">${icon(name, true)}${label}</button>`;
     return (
       pageHeader('查看园区间货流、直发成本，以及可沿途集货的线路。', layerCargo + layerDtControl) +
+      subNavTabs([['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']], 'network', '问题诊断子视图') +
       `<div id="netKpis" class="atlas-kpis"></div>
       <div class="atlas-work"><section class="atlas-panel">
         <div class="atlas-toolbar"><div class="atlas-tabs">${tab('flow', 'lanes', '直发货流')}${tab('pool', 'truck', '集货机会')}${tab('case', 'replay', '车次路径')}</div>${textButton('布局说明', 'data-map="layoutInfo"')}</div>

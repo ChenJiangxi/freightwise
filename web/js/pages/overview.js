@@ -9,7 +9,7 @@ import { showModal } from '../core/modal.js';
 import { currentId } from '../core/nav.js';
 import { render } from '../core/router.js';
 import { pageHeader } from '../core/shell.js';
-import { icon, kpi, panelHead, smallGrid, tag, textButton, waitSelect } from '../core/ui.js';
+import { icon, kpi, panelHead, smallGrid, subNavTabs, tag, textButton, waitSelect } from '../core/ui.js';
 import { renderLoadCompositionStrip, renderParkQuadrantScatter } from '../core/viz-panels.js';
 import { changeSharedDt, exportButton, laneTable, openParkInLanes } from './lanes.js';
 
@@ -116,7 +116,8 @@ export default {
     const t = b.total;
     const top = [...b.lanes].sort((a, b) => b[8] - a[8]).slice(0, 5);
     return (
-      pageHeader('先看运输成本、装载结构和园区货流，再定位具体问题。', waitSelect('dt', app.dt) + exportButton()) +
+      pageHeader('诊断全网直发成本花在哪里：定位尾车率、不足半载运费与高耗低载园区。', waitSelect('dt', app.dt) + exportButton()) +
+      subNavTabs([['overview', '成本与装载', 'grid'], ['insights', '时段与线路', 'clock'], ['network', '园区路网', 'location'], ['structure', '货类结构', 'pie'], ['lanes', '全量线路明细', 'lanes']], 'overview', '问题诊断子视图') +
       `<section class="kpis" aria-label="全网直发指标">
         ${kpi('全网运输成本', moneyNum(t[T.cost]), moneyUnit(), '共发出 <b>' + fmt(t[T.trips]) + '</b> 趟车', 'cost')}
         ${kpi('尾车占比', pct(t[T.tails], t[T.trips]).slice(0, -1), '%', '未满载发车 <b>' + fmt(t[T.tails]) + '</b> 趟', 'truck', 'orange')}

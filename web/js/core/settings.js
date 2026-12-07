@@ -208,8 +208,7 @@ function renderSettingsDrawer() {
           <input type="checkbox" data-setting-toggle="skipPortal" ${current.skipPortal ? 'checked' : ''} />
         </label>
         <div class="set-quick-links">
-          <button type="button" class="btn" data-setting-action="previewCover">产品封面</button>
-          <button type="button" class="btn" data-setting-action="previewLogin">切换登录</button>
+          <button type="button" class="btn" style="grid-column:1 / -1" data-setting-action="previewCover">返回产品封面</button>
         </div>
       </section>
     </div>
@@ -239,9 +238,6 @@ on('click', '[data-setting-action]', el => {
   if (act === 'previewCover') {
     closeSettings();
     showPortal('cover');
-  } else if (act === 'previewLogin') {
-    closeSettings();
-    showPortal('login');
   } else if (act === 'resetAll') {
     resetSettings();
   }
