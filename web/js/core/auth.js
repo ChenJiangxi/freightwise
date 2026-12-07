@@ -113,7 +113,7 @@ export async function initPortal(onUnlocked) {
     if (v13.status === 'fulfilled' && v13.value?.summary) {
       const vs = v13.value.summary;
       portalState.metrics.onlineMean = `${(vs.meanSavingsRate * 100).toFixed(2)}%`;
-      portalState.metrics.onlineSaveWan = wan(vs.totalSavings);
+      portalState.metrics.onlineSaveWan = wan(vs.totalSavings / (v13.value.runs?.length || 9));
     }
     if (st.status === 'fulfilled' && st.value.upstream?.aggregate) {
       const agg = st.value.upstream.aggregate;
@@ -161,7 +161,7 @@ function updateCoverMetrics() {
   set('#cmNetwork', `覆盖 ${m.parks} 个园区 · ${m.lanes} 条有向线路`);
   set('#cmDrop', `↓ ${m.upstreamDrop}%`);
   set('#cmChecks', `↓ ${m.onlineMean}`);
-  set('#cmOnline', `九档平均降本 · 累计降 ¥${m.onlineSaveWan} 万`);
+  set('#cmOnline', `九档平均降本 · 平均月降 ¥${m.onlineSaveWan} 万`);
   set('#cmTierSave', `↓ ${m.tierRate}`);
   set('#cmTierRate', `平均等待不变 · 月降 ¥${m.tierSaveWan} 万`);
 }
@@ -193,7 +193,7 @@ function renderPortal() {
     </header>
 
     <section class="cover-center">
-      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>园区转运调度分析与仿真</div>
+      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>园区转运分析、优化与仿真</div>
       <h1 class="cover-h1">
         拼一车，省一程？
         <span class="shimmer">基于真实数据的园区转运降本方案</span>
@@ -219,7 +219,7 @@ function renderPortal() {
       <article class="cover-pillar">
         <small>固定时限 · 优化方法</small>
         <strong class="amber" id="cmChecks">↓ ${m.onlineMean}</strong>
-        <p id="cmOnline">九档平均降本 · 累计降 ¥${m.onlineSaveWan} 万</p>
+        <p id="cmOnline">九档平均降本 · 平均月降 ¥${m.onlineSaveWan} 万</p>
       </article>
       <article class="cover-pillar">
         <small>调整时限 · 按线路分档</small>

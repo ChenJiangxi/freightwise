@@ -84,7 +84,7 @@ function content(sim, flow, windows, v13) {
           icon: 'truck',
           title: '固定时限 · 优化方法（同档拼车）',
           value: `${(v13.summary.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均节约率</small>`,
-          text: `盲目“有货就拼”在 ${CASE_DT}′ 档反而多花 +${pct(blind.cost - a.cost, a.cost, 1)}；优化方法在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
+          text: `盲目“有货就拼”在 ${CASE_DT}′ 档反而多花 +${pct(blind.cost - a.cost, a.cost, 1)}；优化方法在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万。`,
           how: '结合到货预测、满载直发保护、长期价值评估与无冲突组合，在现行约束下自动识别顺路拼车机会。',
           limits: `9/9 档通过官方逐车与截断校验；离线留出验证省 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}，上线后需持续监控日度货流变化。`,
           actions: `<a class="btn primary" href="#algorithm">查看优化方案</a><button type="button" class="btn" data-direction="simulation">看量化验证</button>${textButton('看盲拼反例', 'data-direction="case"')}`,

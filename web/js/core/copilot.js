@@ -270,10 +270,10 @@ async function buildGroundedAnswer(q) {
     const best = v13.runs.reduce((a, b) => (b.savingsRate > a.savingsRate ? b : a));
     return {
       traces: ['同档仿真数据'],
-      html: `<b>智能拼车策略</b>在零外部历史条件下通过全月九档官方校验：<ul><li><b>九档均值</b>：省 <b>${signedRate(s.meanSavingsRate, 2)}</b>（累计 <b>¥${wan(s.totalSavings)} 万</b>，较滚动基线提升 ${s.multipleOverAdaptive.toFixed(1)}×）。</li><li><b>最优档位</b>：ΔT=${best.dt}′ 达 <b>${signedRate(best.savingsRate, 2)}</b>；后 10 天冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}</b>。</li><li><b>核心机理</b>：短临到货概率预测 + 保护满载直发车 + 长期价值评估与无冲突组合派车。</li></ul>`,
+      html: `<b>优化方法</b>在零外部历史条件下通过全月九档官方校验：<ul><li><b>九档均值</b>：省 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>¥${wan(s.totalSavings / (v13.runs?.length || 9))} 万</b>）。</li><li><b>最优档位</b>：ΔT=${best.dt}′ 达 <b>${signedRate(best.savingsRate, 2)}</b>；后 10 天冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}</b>。</li><li><b>核心机理</b>：短临到货概率预测 + 保护满载直发车 + 长期价值评估与无冲突组合派车。</li></ul>`,
       kpis: [
         { label: '九档平均节约', value: signedRate(s.meanSavingsRate, 2) },
-        { label: '累计净省', value: `¥${wan(s.totalSavings)} 万` },
+        { label: '平均月省', value: `¥${wan(s.totalSavings / (v13.runs?.length || 9))} 万` },
       ],
       actions: [
         { label: '查看算法原理', hash: 'algorithm' },
@@ -415,7 +415,7 @@ async function buildGroundedAnswer(q) {
   // Default: concise 30-second executive brief
   return {
     traces: ['全月实测总账'],
-    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>同档合规拼车</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>三档时限分流（单独报告）</b>：${recPolicy.levels.join('/')}′ 换档搜索在均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>固定时限 · 优化方法</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（平均月省 <b>¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>调整时限 · ${recPolicy.levels.join('/')}′ 分档（单独报告）</b>：均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
       { label: '同档九档均省', value: signedRate(audit.primaryMeanRate, 2) },
       { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },

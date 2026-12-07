@@ -325,12 +325,12 @@ function buildCockpitHtml(bundle) {
         <div class="hero-top-row">
           <span class="summary-kicker">核心结论</span>
         </div>
-        <h2>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万` : `60′ 省 ¥${wan(online.savings)} 万`}）；<br>调整时限后，按线路分档省 ${rate((direct.cost - tiered.cost) / direct.cost)}（月省 ¥${wan(direct.cost - tiered.cost)} 万）。</h2>
+        <h2>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online.savings)} 万`}）；<br>调整时限后，按线路分档省 ${rate((direct.cost - tiered.cost) / direct.cost)}（月省 ¥${wan(direct.cost - tiered.cost)} 万）。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
             <div class="hkpi-head"><span>固定时限 · 优化方法</span><span class="tag">现行约束</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(2)}" data-decimals="2" data-prefix="+">+${(audit.primaryMeanRate * 100).toFixed(2)}</span>%<em>九档均省</em></strong>
-            <p>${v13 ? `累计省 ¥${wan(v13.summary.totalSavings)} 万 · 60′ 省 ${rate(v13Cur60.savingsRate, 2)}` : `官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过`}</p>
+            <p>${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万 · 60′ 省 ${rate(v13Cur60.savingsRate, 2)}` : `官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过`}</p>
           </div>
           <div class="hkpi primary">
             <div class="hkpi-head"><span>调整时限 · ${levels.join('/')}′ 分档</span><span class="tag amber">单独报告</span></div>
@@ -704,7 +704,7 @@ on('click', '[data-export-onepager]', () => {
     <div class="kpi"><small>官方合规校验</small><strong>${audit.totalPassed}/${audit.totalFiles} 全部通过</strong></div>
   </div>
   <h2>核心建议</h2>
-  <p>现行同档约束下启用在线智能拼车（九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%，累计省 ¥${wan(v13?.summary?.totalSavings || 0)} 万）；放宽时效层面试点 40/60/100 分钟三档分流（月省 ¥${wan(direct.cost - tiered.cost)} 万，平均等待不变）；严禁无保护盲拼（反亏 +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
+  <p>现行同档约束下启用优化方法（九档平均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%，平均月省 ¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万）；放宽时效层面试点 40/60/100 分钟三档分流（月省 ¥${wan(direct.cost - tiered.cost)} 万，平均等待不变）；严禁无保护盲拼（反亏 +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
   <h2>方案对照</h2>
   <table><tr><th>方案</th><th>月运费变化</th><th>节约率</th><th>口径与验证</th></tr>
     <tr><td>同档智能拼车</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(2)}%</td><td>现行硬约束 · 官方校验通过</td></tr>

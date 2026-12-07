@@ -417,12 +417,12 @@ function buildHtml(v13) {
       <span class="tag">严格零历史 · 9/9 官方校验通过</span>
     </div>
     <h2 class="algo-hero-title">结合到货预测、后续价值评估与拼车决策的在线排车方法</h2>
-    <p class="algo-hero-sub">不改变现行时限和车型约束、不使用外部历史，8 月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（累计省 <b>${moneyPhrase(s.totalSavings)}</b>）。</p>
+    <p class="algo-hero-sub">不改变现行时限和车型约束、不使用外部历史，8 月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>${moneyPhrase(s.totalSavings / (v13.runs?.length || 9))}</b>）。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
         <small>全月九档平均节约率</small>
         <strong>${signedRate(s.meanSavingsRate, 2)}</strong>
-        <span>累计净省 ${moneyPhrase(s.totalSavings)}</span>
+        <span>平均月省 ${moneyPhrase(s.totalSavings / (v13.runs?.length || 9))}</span>
       </div>
       <div class="algo-metric">
         <small>分组收益稳定性</small>

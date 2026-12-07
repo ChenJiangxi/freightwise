@@ -96,11 +96,11 @@ function content() {
   return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过 · 截断 0 差异`, 'data-sim="validation"')}</div>
   <section class="exec-lead" aria-label="验证结论">
     ${panelHead('验证结论', '对比现行直发基准与优化方法在全部 9 个时限档位的实测表现', tag('验证结论'))}
-    <p class="explain">在固定等待时限（<b>ΔT = 20–180 分钟</b>）下，优化方法 9 档全部净省，平均节约率 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（累计省 <b>${state.v13 ? wan(state.v13.summary.totalSavings) : '—'} 万元</b>）；全部结果通过官方逐车校验（<b>${audit.totalPassed}/${audit.totalFiles}</b>）与截断重跑核验（<b>0 差异</b>），后 10 天样本外留出与四周独立切分均稳定为正。</p>
+    <p class="explain">在固定等待时限（<b>ΔT = 20–180 分钟</b>）下，优化方法 9 档全部净省，平均节约率 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 <b>${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元</b>）；全部结果通过官方逐车校验（<b>${audit.totalPassed}/${audit.totalFiles}</b>）与截断重跑核验（<b>0 差异</b>），后 10 天样本外留出与四周独立切分均稳定为正。</p>
   </section>
   <section class="kpis">
     ${kpi('当前档净节省', signedMoneySetting(optCur.savings), moneyUnit(), `相对当前业务节约 <b>${signedRate(optCur.savingsRate, 2)}</b> · 满载 ${(optCur.avgLoad * 100).toFixed(1)}%`, 'cost')}
-    ${state.v13 ? kpi('九档平均节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(2), '%', `累计净省 ¥${wan(state.v13.summary.totalSavings)} 万`, 'scan', 'blue') : kpi('九档平均节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(2), '%', '九档算术平均', 'scan', 'blue')}
+    ${state.v13 ? kpi('九档平均节约率', (state.v13.summary.meanSavingsRate * 100).toFixed(2), '%', `平均月省 ¥${wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9))} 万`, 'scan', 'blue') : kpi('九档平均节约率', (data.comparisons.adaptive.meanSavingsRate * 100).toFixed(2), '%', '九档算术平均', 'scan', 'blue')}
     ${state.v13 ? kpi('后 10 天留出验证', (state.v13.holdoutOffline.holdoutMeanRate * 100).toFixed(2), '%', `全部分组非负（${state.v13.summary.groupPositivity.positive}/${state.v13.summary.groupPositivity.total}）`, 'lanes', 'orange') : kpi('全部直发车次', fmt(direct.trips), '趟', `当前档平均晚到 ${direct.meanDelay.toFixed(2)} 分`, 'lanes', 'orange')}
     ${kpi('当前档拼车趟次', fmt(optCur.pools), '趟', `占总车次 ${((optCur.pools / optCur.trips) * 100).toFixed(1)}%`, 'truck', 'sage')}
   </section>
@@ -272,7 +272,7 @@ on('click', '[data-sim-policy-info]', () => {
   showModal(
     '优化方法（因果预测 + 价值评估 + 启发式拼车）',
     tag('严格零历史在线优化') +
-      `<p class="explain">融合短临到货概率预测、长期价值残差评估、满载直发保护与同分钟无冲突拼车打包，全月九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（累计省 ${state.v13 ? wan(state.v13.summary.totalSavings) : '—'} 万元），逐车与截断校验全部通过。</p>`,
+      `<p class="explain">融合短临到货概率预测、长期价值残差评估、满载直发保护与同分钟无冲突拼车打包，全月九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 ${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元），逐车与截断校验全部通过。</p>`,
   );
 });
 
