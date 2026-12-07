@@ -495,15 +495,16 @@ function buildCockpitHtml(bundle) {
       <div class="sb-left-stack">
         <div class="sb-control-box">
           <div class="sb-slider-head">
-            <span>平均每箱等待预算</span>
+            <span>全网平均每箱等待上限</span>
             <output id="sbWaitOut">${sbWait.toFixed(2)} 分钟</output>
           </div>
           <input type="range" class="sb-range" id="sbWaitSlider" min="${minWaitVal.toFixed(1)}" max="${maxWaitVal.toFixed(1)}" step="0.1" value="${sbWait.toFixed(1)}" />
           <div class="sb-presets">
-            <button type="button" class="sb-preset ${Math.abs(sbWait - fastPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${fastPreset.toFixed(1)}">提速 ${fastPreset.toFixed(1)}′</button>
-            <button type="button" class="sb-preset ${Math.abs(sbWait - baseMeanWait) < 0.15 ? 'on' : ''}" data-sb-preset="${baseMeanWait.toFixed(2)}">均等 ${baseMeanWait.toFixed(2)}′</button>
-            <button type="button" class="sb-preset ${Math.abs(sbWait - deepPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${deepPreset.toFixed(2)}">深省 ${deepPreset.toFixed(2)}′</button>
+            <button type="button" class="sb-preset ${Math.abs(sbWait - fastPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${fastPreset.toFixed(1)}">较短等待 ${fastPreset.toFixed(1)} 分钟</button>
+            <button type="button" class="sb-preset ${Math.abs(sbWait - baseMeanWait) < 0.15 ? 'on' : ''}" data-sb-preset="${baseMeanWait.toFixed(2)}">基准等待 ${baseMeanWait.toFixed(2)} 分钟</button>
+            <button type="button" class="sb-preset ${Math.abs(sbWait - deepPreset) < 0.3 ? 'on' : ''}" data-sb-preset="${deepPreset.toFixed(2)}">较长等待 ${deepPreset.toFixed(2)} 分钟</button>
           </div>
+          <p class="sb-preset-help">点击按钮可快速设置平均等待上限；基准为全网统一 60 分钟发车时的实际平均等待。</p>
           <div class="sb-live-readout">
             <div><small>月度净省</small><strong id="sbSaveVal" class="${sbSaving >= 0 ? 'gain' : 'loss'}">${sbSaving < 0 ? '−' : ''}${formatMoneySetting(Math.abs(sbSaving))}</strong></div>
             <div><small>年化推算（×12）</small><strong id="sbAnnualVal">≈ ${formatMoneySetting(Math.max(0, sbSaving) * 12)}</strong></div>
