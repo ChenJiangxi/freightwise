@@ -88,15 +88,12 @@
 
 .bento-hero-main h2 {
   font-family: var(--font-serif);
-  font-size: clamp(22px, 2.05vw, 28px);
-  line-height: 1.32;
-  letter-spacing: -0.012em;
-  font-weight: 900;
-  line-height: 1.36;
+  font-size: clamp(22px, 2.05vw, 27px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  font-weight: 800;
   margin-top: 13px;
   color: var(--ink-strong);
-  font-weight: 780;
-  letter-spacing: -0.025em;
 }
 
 .bento-hero-kpis {
@@ -135,11 +132,11 @@
 
 .hkpi-num {
   display: block;
-  font: 780 clamp(24px, 2.2vw, 32px) / 1.24 var(--font-num);
-  letter-spacing: -0.035em;
+  font: 700 clamp(24px, 2.15vw, 31px) / 1.2 var(--font-num);
+  letter-spacing: -0.028em;
   margin: 6px 0 3px;
   color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .hkpi.primary .hkpi-num {
@@ -175,6 +172,212 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* ---------- Layer 1.2: Team R&D 14-Generation Breakthrough Progression ---------- */
+.rd-journey-panel {
+  padding: 20px 22px 18px;
+  background:
+    radial-gradient(560px 180px at 96% 4%, color-mix(in srgb, var(--teal) 10%, transparent), transparent 66%),
+    var(--surface);
+}
+
+.rd-head-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rd-anchor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  font-size: 12.2px;
+}
+
+.rd-anchor-warn {
+  color: var(--loss);
+}
+
+.rd-anchor-warn b {
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.rd-anchor-arrow {
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.rd-anchor-win {
+  color: var(--ink);
+}
+
+.rd-anchor-win b {
+  color: var(--gain);
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.rd-track-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.rd-step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 11px 11px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rd-step-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--line));
+}
+
+.rd-step-card.is-champ {
+  border-color: color-mix(in srgb, #10b981 55%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, #10b981 12%, var(--surface)), color-mix(in srgb, var(--cyan) 7%, var(--surface)));
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.12);
+}
+
+.rd-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.rd-ver-pill {
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-strong);
+  white-space: nowrap;
+}
+
+.rd-step-card.is-champ .rd-ver-pill {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.rd-jump {
+  font-style: normal;
+  font-family: var(--font-num);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gain);
+  white-space: nowrap;
+}
+
+.rd-jump.is-base {
+  color: var(--muted);
+}
+
+.rd-bar-stage {
+  height: 70px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 4px 6px;
+  border-bottom: 1px dashed var(--line);
+  margin-bottom: 8px;
+}
+
+.rd-bar-col {
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cyan) 82%, transparent), color-mix(in srgb, var(--teal) 52%, transparent));
+}
+
+.rd-step-card.is-champ .rd-bar-col {
+  background: linear-gradient(180deg, #10b981, #059669);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+
+.rd-rate {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-strong);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-step-card.is-champ .rd-rate {
+  color: #059669;
+}
+
+.rd-mult {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.rd-desc {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+.rd-step-card.is-champ .rd-desc {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.q7-strip-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.q7-strip-head h3 {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink-strong);
+  margin-top: 3px;
+}
+
+@media (max-width: 1240px) {
+  .rd-track-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .rd-track-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Official 7-Point Mandatory Executive Brief Grid on #summary */
@@ -966,7 +1169,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
-  margin-top: 18px;
+  margin-top: 0;
 }
 
 .insight-card {
@@ -977,9 +1180,9 @@
 }
 
 .insight-stat {
-  font: 800 28px/1.15 var(--font-num);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  font: 700 27px/1.15 var(--font-num);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .insight-stat.loss { color: var(--loss); }

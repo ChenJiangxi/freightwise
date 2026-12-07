@@ -18,13 +18,15 @@
 
 body {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.62;
+  font-size: 14.8px;
+  line-height: 1.64;
   background: var(--bg-aurora);
   background-attachment: fixed;
   color: var(--ink);
   transition: background-color 0.25s ease, color 0.25s ease;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv05" 1, "cv11" 1;
 }
 
 h1,
@@ -74,8 +76,37 @@ h3 {
 .judge-score-ring strong,
 .cover-pillar strong,
 .vz-v11-evo-row strong,
-.vz-ceiling-card strong {
-  font-variant-numeric: tabular-nums;
+.vz-ceiling-card strong,
+.algo-metric strong,
+.insight-stat,
+.sb-live-readout strong,
+.sb-slider-head output,
+.dt-inspector-bar b,
+.vz-hm-cell,
+.vz-milestone-card strong,
+.direction-value,
+td,
+output {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.hkpi-num,
+.kpi strong,
+.judge-score-ring strong,
+.cover-pillar strong,
+.algo-metric strong,
+.insight-stat,
+.direction-value {
+  font-family: var(--font-num);
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.028em;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 0;
 }
 
 button,

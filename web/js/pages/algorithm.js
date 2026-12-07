@@ -269,151 +269,197 @@ function renderArchBlueprintSvg(activeIdx) {
   const isAct = idx => activeIdx === idx;
   const nodeCls = idx => `algo-node ${isAct(idx) ? 'is-active' : ''}`;
   const strokeOf = (idx, fallback) => (isAct(idx) ? '#059669' : fallback);
-  const swOf = idx => (isAct(idx) ? 2.6 : 1.4);
+  const swOf = idx => (isAct(idx) ? 2.4 : 1.25);
+  const filtOf = idx => (isAct(idx) ? 'url(#algoActiveGlow)' : 'url(#algoCardShadow)');
 
-  return `<svg class="algo-arch-svg" viewBox="0 0 1120 454" role="group" aria-label="作品神经运筹整体求解架构图">
+  return `<svg class="algo-arch-svg" viewBox="0 0 1180 510" role="group" aria-label="作品神经运筹整体求解架构图">
+    <defs>
+      <filter id="algoCardShadow" x="-6%" y="-8%" width="112%" height="122%">
+        <feDropShadow dx="0" dy="3" stdDeviation="4.5" flood-color="#0f172a" flood-opacity="0.06"/>
+      </filter>
+      <filter id="algoActiveGlow" x="-8%" y="-10%" width="116%" height="126%">
+        <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#059669" flood-opacity="0.22"/>
+      </filter>
+      <linearGradient id="agSky" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+      <linearGradient id="agTeal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#2dd4bf"/></linearGradient>
+      <linearGradient id="agEmer" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#34d399"/></linearGradient>
+      <linearGradient id="agViol" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient>
+      <linearGradient id="agAmbr" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#d97706"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient>
+      <linearGradient id="agOnlineBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#059669" stop-opacity="0.055"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.03"/>
+      </linearGradient>
+      <linearGradient id="agCertBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#059669" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#0d9488" stop-opacity="0.08"/>
+      </linearGradient>
+      <marker id="mkTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0d9488"/>
+      </marker>
+      <marker id="mkViol" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+      </marker>
+      <marker id="mkEmer" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
+      </marker>
+    </defs>
+
+    <!-- ========== LEFT STRUCTURAL TIER RAIL ========== -->
+    <rect x="12" y="14" width="32" height="88" rx="9" fill="rgba(2,132,199,0.09)" stroke="rgba(2,132,199,0.28)"/>
+    <text x="28" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7" writing-mode="tb">数据底座</text>
+
+    <rect x="12" y="122" width="32" height="274" rx="9" fill="rgba(5,150,105,0.09)" stroke="rgba(5,150,105,0.28)"/>
+    <text x="28" y="259" text-anchor="middle" font-size="11" font-weight="700" fill="#059669" writing-mode="tb">三层在线求解域</text>
+
+    <rect x="12" y="422" width="32" height="74" rx="9" fill="rgba(124,58,237,0.09)" stroke="rgba(124,58,237,0.28)"/>
+    <text x="28" y="459" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9" writing-mode="tb">执行交付</text>
+
     <!-- ========== TIER 1: Dual-Source Data Foundation + Causal Firewall ========== -->
-    <g class="${nodeCls(0)}" data-algo-stage="0" role="button" tabindex="0" aria-label="01 双源数据接入与物理质量守恒底座">
-      <rect class="algo-node-bg" x="18" y="14" width="796" height="84" rx="13" fill="var(--surface)" stroke="${strokeOf(0, 'var(--line)')}" stroke-width="${swOf(0)}"/>
-      <rect x="18" y="14" width="796" height="5" rx="2.5" fill="#0284c7"/>
-      <rect x="32" y="27" width="30" height="19" rx="5" fill="rgba(2,132,199,0.14)"/>
-      <text x="47" y="40.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#0284c7">01</text>
-      <text x="72" y="41" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">双源实时数据接入与物理质量守恒底座</text>
-      <text x="798" y="40" text-anchor="end" font-size="10.8" fill="var(--muted)">19 组「目的园 × 货类」硬隔离 · 事件驱动最小堆</text>
+    <g class="${nodeCls(0)}" data-algo-stage="0" role="button" tabindex="0" aria-label="01 双源数据接入与物理质量守恒底座" filter="${filtOf(0)}">
+      <rect class="algo-node-bg" x="56" y="14" width="794" height="88" rx="14" fill="var(--surface)" stroke="${strokeOf(0, 'var(--line)')}" stroke-width="${swOf(0)}"/>
+      <rect x="56" y="14" width="794" height="5" rx="2.5" fill="url(#agSky)"/>
+      <rect x="72" y="27" width="30" height="20" rx="6" fill="rgba(2,132,199,0.14)"/>
+      <text x="87" y="41" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="700" fill="#0284c7">01</text>
+      <text x="112" y="42" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">双源实时数据接入与物理质量守恒底座</text>
+      <text x="834" y="41" text-anchor="end" font-size="11" fill="var(--muted)">19 组「目的园 × 货类」硬隔离 · 事件驱动最小堆</text>
       <!-- 3 Data Source Chips -->
-      <rect x="32" y="54" width="244" height="32" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
-      <text x="154" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">月台入库明细 · 149.4万行 FIFO</text>
-      <rect x="288" y="54" width="250" height="32" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
-      <text x="413" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">上游完工流水 · 166万行守恒脉冲</text>
-      <rect x="550" y="54" width="250" height="32" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
-      <text x="675" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">路网运价容限 · 158路段 / 67园特例</text>
+      <rect x="72" y="56" width="244" height="33" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
+      <text x="194" y="76.5" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--ink)">月台入库明细 · 149.4万行 FIFO</text>
+      <rect x="328" y="56" width="252" height="33" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
+      <text x="454" y="76.5" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--ink)">上游完工流水 · 166万行守恒脉冲</text>
+      <rect x="592" y="56" width="242" height="33" rx="8" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
+      <text x="713" y="76.5" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--ink)">路网运价容限 · 158路段 / 67园特例</text>
     </g>
 
     <!-- Top-Right Causal Firewall Banner -->
-    <rect x="832" y="14" width="270" height="84" rx="13" fill="rgba(217,119,6,0.07)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 3"/>
-    <text x="967" y="40" text-anchor="middle" font-family="var(--font-serif)" font-size="13.5" font-weight="800" fill="#b45309">严格单向时间防火墙</text>
-    <text x="967" y="61" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">决策时刻 t 仅可见 ≤ t 因果历史</text>
-    <text x="967" y="80" text-anchor="middle" font-size="10.5" fill="#b45309">零外部历史 · 零未来数据泄露红线</text>
+    <g filter="url(#algoCardShadow)">
+      <rect x="872" y="14" width="294" height="88" rx="14" fill="rgba(217,119,6,0.07)" stroke="#d97706" stroke-width="1.4" stroke-dasharray="6 3"/>
+      <rect x="942" y="24" width="154" height="20" rx="10" fill="rgba(217,119,6,0.14)"/>
+      <text x="1019" y="38" text-anchor="middle" font-size="10.8" font-weight="700" fill="#b45309">CAUSAL TIME FIREWALL</text>
+      <text x="1019" y="61" text-anchor="middle" font-family="var(--font-serif)" font-size="14" font-weight="700" fill="var(--ink-strong)">严格单向时间防火墙</text>
+      <text x="1019" y="83" text-anchor="middle" font-size="11" fill="#b45309">t 时刻仅可见 ≤ t 历史 · 零外部历史零泄露</text>
+    </g>
 
     <!-- Downward Bus Arrows: Tier 1 -> Tier 2 -->
-    <line x1="148" y1="98" x2="148" y2="140" stroke="var(--teal)" stroke-width="2" class="algo-flow-dash"/>
-    <polygon points="148,144 143,136 153,136" fill="var(--teal)"/>
-    <line x1="416" y1="98" x2="416" y2="140" stroke="var(--teal)" stroke-width="2" class="algo-flow-dash"/>
-    <polygon points="416,144 411,136 421,136" fill="var(--teal)"/>
-    <line x1="684" y1="98" x2="684" y2="140" stroke="var(--teal)" stroke-width="2" class="algo-flow-dash"/>
-    <polygon points="684,144 679,136 689,136" fill="var(--teal)"/>
+    <line x1="190" y1="102" x2="190" y2="150" stroke="#0d9488" stroke-width="2" class="algo-flow-dash" marker-end="url(#mkTeal)"/>
+    <line x1="454" y1="102" x2="454" y2="150" stroke="#0d9488" stroke-width="2" class="algo-flow-dash" marker-end="url(#mkTeal)"/>
+    <line x1="718" y1="102" x2="718" y2="150" stroke="#0d9488" stroke-width="2" class="algo-flow-dash" marker-end="url(#mkTeal)"/>
 
     <!-- ========== TIER 2 LEFT: Real-Time Online Solving Domain ========== -->
-    <rect x="18" y="114" width="796" height="232" rx="15" fill="rgba(5,150,105,0.035)" stroke="rgba(5,150,105,0.34)" stroke-width="1.4" stroke-dasharray="6 4"/>
-    <text x="34" y="133" font-size="11.2" font-weight="700" fill="#059669">实时在线求解核心域（事件驱动分钟级推演 · 单次决策 &lt; 0.1 毫秒）</text>
+    <rect x="56" y="122" width="794" height="274" rx="16" fill="url(#agOnlineBg)" stroke="rgba(5,150,105,0.34)" stroke-width="1.35" stroke-dasharray="6 4"/>
+    <text x="74" y="143" font-size="11.5" font-weight="700" fill="#059669">实时在线求解核心域（事件驱动分钟级推演 · 单次决策 &lt; 0.1 ms）</text>
 
     <!-- Block 02: Perception Layer -->
-    <g class="${nodeCls(1)}" data-algo-stage="1" role="button" tabindex="0" aria-label="02 第一层 因果概率感知层">
-      <rect class="algo-node-bg" x="32" y="146" width="232" height="146" rx="12" fill="var(--surface)" stroke="${strokeOf(1, 'var(--line)')}" stroke-width="${swOf(1)}"/>
-      <rect x="32" y="146" width="232" height="5" rx="2.5" fill="#0d9488"/>
-      <rect x="44" y="160" width="30" height="19" rx="5" fill="rgba(13,148,136,0.14)"/>
-      <text x="59" y="173.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#0d9488">02</text>
-      <text x="82" y="173.5" font-size="10.8" font-weight="700" fill="var(--muted)">第一层 · 感知层</text>
-      <text x="44" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">因果概率短临预测</text>
-      <text x="44" y="224" font-size="11" fill="var(--ink)">• 质量守恒卷积上游脉冲</text>
-      <text x="44" y="244" font-size="11" fill="var(--ink)">• 无偏保质量冷启与早期近因</text>
-      <text x="44" y="264" font-size="11" font-weight="600" fill="#0d9488">➔ 输出全分布 (μ, σ, P₀)</text>
-      <text x="44" y="282" font-size="10" fill="var(--muted)">锚点保率插值 · 全档低偏</text>
+    <g class="${nodeCls(1)}" data-algo-stage="1" role="button" tabindex="0" aria-label="02 第一层 因果概率感知层" filter="${filtOf(1)}">
+      <rect class="algo-node-bg" x="72" y="156" width="236" height="166" rx="13" fill="var(--surface)" stroke="${strokeOf(1, 'var(--line)')}" stroke-width="${swOf(1)}"/>
+      <rect x="72" y="156" width="236" height="5" rx="2.5" fill="url(#agTeal)"/>
+      <rect x="86" y="171" width="30" height="20" rx="6" fill="rgba(13,148,136,0.14)"/>
+      <text x="101" y="185" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="700" fill="#0d9488">02</text>
+      <text x="124" y="185" font-size="10.8" font-weight="600" fill="var(--muted)">第一层 · 感知层</text>
+      <text x="86" y="212" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">因果概率短临预测</text>
+      <text x="86" y="236" font-size="11.2" fill="var(--ink)">• 质量守恒卷积上游脉冲</text>
+      <text x="86" y="257" font-size="11.2" fill="var(--ink)">• 无偏保质量冷启与早期近因</text>
+      <text x="86" y="278" font-size="11" fill="var(--muted)">• 锚点保率插值 · 全档降偏</text>
+      <rect x="86" y="290" width="208" height="22" rx="6" fill="rgba(13,148,136,0.10)"/>
+      <text x="190" y="305" text-anchor="middle" font-size="10.8" font-weight="700" fill="#0d9488">➔ 输出全分布 (μ, σ, P₀)</text>
     </g>
 
     <!-- Arrow 02 -> 03 -->
-    <line x1="266" y1="219" x2="294" y2="219" stroke="var(--teal)" stroke-width="2.4" class="algo-flow-dash"/>
-    <polygon points="299,219 291,214 291,224" fill="var(--teal)"/>
+    <line x1="310" y1="239" x2="332" y2="239" stroke="#0d9488" stroke-width="2.2" class="algo-flow-dash" marker-end="url(#mkTeal)"/>
 
     <!-- Block 03: OR Physics Layer -->
-    <g class="${nodeCls(2)}" data-algo-stage="2" role="button" tabindex="0" aria-label="03 第二层 物理运筹估值层">
-      <rect class="algo-node-bg" x="300" y="146" width="232" height="146" rx="12" fill="var(--surface)" stroke="${strokeOf(2, 'var(--line)')}" stroke-width="${swOf(2)}"/>
-      <rect x="300" y="146" width="232" height="5" rx="2.5" fill="#059669"/>
-      <rect x="312" y="160" width="30" height="19" rx="5" fill="rgba(5,150,105,0.14)"/>
-      <text x="327" y="173.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#059669">03</text>
-      <text x="350" y="173.5" font-size="10.8" font-weight="700" fill="var(--muted)">第二层 · 运筹层</text>
-      <text x="312" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">物理估值与动作空间</text>
-      <text x="312" y="224" font-size="11" fill="var(--ink)">• 三类物理临界事件触发</text>
-      <text x="312" y="244" font-size="11" fill="var(--ink)">• 截断正态实装 + 报童护满载</text>
-      <text x="312" y="264" font-size="11" font-weight="600" fill="#059669">➔ ΔT≥80′ 可执行三站 + 批拆</text>
-      <text x="312" y="282" font-size="10" fill="var(--muted)">三站预检占容锁 + 88维状态</text>
+    <g class="${nodeCls(2)}" data-algo-stage="2" role="button" tabindex="0" aria-label="03 第二层 物理运筹估值层" filter="${filtOf(2)}">
+      <rect class="algo-node-bg" x="336" y="156" width="236" height="166" rx="13" fill="var(--surface)" stroke="${strokeOf(2, 'var(--line)')}" stroke-width="${swOf(2)}"/>
+      <rect x="336" y="156" width="236" height="5" rx="2.5" fill="url(#agEmer)"/>
+      <rect x="350" y="171" width="30" height="20" rx="6" fill="rgba(5,150,105,0.14)"/>
+      <text x="365" y="185" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="700" fill="#059669">03</text>
+      <text x="388" y="185" font-size="10.8" font-weight="600" fill="var(--muted)">第二层 · 运筹层</text>
+      <text x="350" y="212" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">物理估值与动作空间</text>
+      <text x="350" y="236" font-size="11.2" fill="var(--ink)">• 三类物理临界事件触发</text>
+      <text x="350" y="257" font-size="11.2" fill="var(--ink)">• 截断正态实装 + 报童护满载</text>
+      <text x="350" y="278" font-size="11" fill="var(--muted)">• ΔT≥80′ 可执行三站 + 批拆</text>
+      <rect x="350" y="290" width="208" height="22" rx="6" fill="rgba(5,150,105,0.10)"/>
+      <text x="454" y="305" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">➔ 占容锁预检 + 88维状态</text>
     </g>
 
     <!-- Arrow 03 -> 04 -->
-    <line x1="534" y1="219" x2="562" y2="219" stroke="var(--teal)" stroke-width="2.4" class="algo-flow-dash"/>
-    <polygon points="567,219 559,214 559,224" fill="var(--teal)"/>
+    <line x1="574" y1="239" x2="596" y2="239" stroke="#0d9488" stroke-width="2.2" class="algo-flow-dash" marker-end="url(#mkTeal)"/>
 
     <!-- Block 04: Value Critic & Exact MWIS Layer -->
-    <g class="${nodeCls(3)}" data-algo-stage="3" role="button" tabindex="0" aria-label="04 第三层 价值精判与精确打包层">
-      <rect class="algo-node-bg" x="568" y="146" width="232" height="146" rx="12" fill="var(--surface)" stroke="${strokeOf(3, 'var(--line)')}" stroke-width="${swOf(3)}"/>
-      <rect x="568" y="146" width="232" height="5" rx="2.5" fill="#7c3aed"/>
-      <rect x="580" y="160" width="30" height="19" rx="5" fill="rgba(124,58,237,0.14)"/>
-      <text x="595" y="173.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#7c3aed">04</text>
-      <text x="618" y="173.5" font-size="10.8" font-weight="700" fill="var(--muted)">第三层 · 决策层</text>
-      <text x="580" y="200" font-family="var(--font-serif)" font-size="14" font-weight="800" fill="var(--ink-strong)">残差精判与精确打包</text>
-      <text x="580" y="224" font-size="11" fill="var(--ink)">• 全量88维八头残差 + LCB门控</text>
-      <text x="580" y="244" font-size="11" fill="var(--ink)">• 全方差分解护航 171/171 非负</text>
-      <text x="580" y="264" font-size="11" font-weight="600" fill="#7c3aed">➔ 精确 MWIS 消除站点冲突</text>
-      <text x="580" y="282" font-size="10" fill="var(--muted)">同分钟全局最优无冲突组合</text>
+    <g class="${nodeCls(3)}" data-algo-stage="3" role="button" tabindex="0" aria-label="04 第三层 价值精判与精确打包层" filter="${filtOf(3)}">
+      <rect class="algo-node-bg" x="600" y="156" width="236" height="166" rx="13" fill="var(--surface)" stroke="${strokeOf(3, 'var(--line)')}" stroke-width="${swOf(3)}"/>
+      <rect x="600" y="156" width="236" height="5" rx="2.5" fill="url(#agViol)"/>
+      <rect x="614" y="171" width="30" height="20" rx="6" fill="rgba(124,58,237,0.14)"/>
+      <text x="629" y="185" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="700" fill="#7c3aed">04</text>
+      <text x="652" y="185" font-size="10.8" font-weight="600" fill="var(--muted)">第三层 · 决策层</text>
+      <text x="614" y="212" font-family="var(--font-serif)" font-size="14.5" font-weight="700" fill="var(--ink-strong)">残差精判与精确打包</text>
+      <text x="614" y="236" font-size="11.2" fill="var(--ink)">• 全量88维八头残差 + LCB门控</text>
+      <text x="614" y="257" font-size="11.2" fill="var(--ink)">• 全方差分解护航 171/171 非负</text>
+      <text x="614" y="278" font-size="11" fill="var(--muted)">• 同分钟全局最优无冲突组合</text>
+      <rect x="614" y="290" width="208" height="22" rx="6" fill="rgba(124,58,237,0.10)"/>
+      <text x="718" y="305" text-anchor="middle" font-size="10.8" font-weight="700" fill="#7c3aed">➔ Exact MWIS 消除冲突</text>
     </g>
 
     <!-- Vertical Causal Isolation Line -->
-    <line x1="823" y1="112" x2="823" y2="440" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+    <line x1="861" y1="114" x2="861" y2="500" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.65"/>
 
     <!-- ========== TIER 2 RIGHT: Periodic Causal Self-Evolution Engine ========== -->
-    <g class="${nodeCls(4)}" data-algo-stage="4" role="button" tabindex="0" aria-label="05 在线因果自进化引擎">
-      <rect class="algo-node-bg" x="832" y="114" width="270" height="232" rx="15" fill="var(--surface)" stroke="${strokeOf(4, 'rgba(217,119,6,0.5)')}" stroke-width="${swOf(4)}"/>
-      <rect x="832" y="114" width="270" height="6" rx="3" fill="#d97706"/>
-      <rect x="846" y="130" width="30" height="19" rx="5" fill="rgba(217,119,6,0.16)"/>
-      <text x="861" y="143.5" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="800" fill="#b45309">05</text>
-      <text x="884" y="143.5" font-size="10.8" font-weight="700" fill="#b45309">周期进化域 · 零历史自学习</text>
-      <text x="846" y="172" font-family="var(--font-serif)" font-size="15" font-weight="800" fill="var(--ink-strong)">阻尼三阶在线自进化引擎</text>
-      <text x="846" y="198" font-size="11" fill="var(--ink)">① 热月台零黑洞窗（保全晚高峰）</text>
-      <text x="846" y="221" font-size="11" fill="var(--ink)">② 边界聚焦代理 × 精确在途耦合</text>
-      <text x="846" y="244" font-size="11" fill="var(--ink)">③ 信赖域阻尼三阶防策略过冲</text>
-      <text x="846" y="267" font-size="11" fill="var(--ink)">④ D0.5/1/2/3/5/7/10/14/21/28 刷新</text>
-      <rect x="846" y="284" width="242" height="46" rx="9" fill="rgba(124,58,237,0.08)" stroke="rgba(124,58,237,0.3)"/>
-      <text x="967" y="303" text-anchor="middle" font-family="var(--font-num)" font-size="11.5" font-weight="800" fill="#6d28d9">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
-      <text x="967" y="321" text-anchor="middle" font-size="10.2" fill="var(--muted)">第 3 周开展全知到货对照</text>
+    <g class="${nodeCls(4)}" data-algo-stage="4" role="button" tabindex="0" aria-label="05 在线因果自进化引擎" filter="${filtOf(4)}">
+      <rect class="algo-node-bg" x="872" y="122" width="294" height="274" rx="16" fill="var(--surface)" stroke="${strokeOf(4, 'rgba(217,119,6,0.48)')}" stroke-width="${swOf(4)}"/>
+      <rect x="872" y="122" width="294" height="6" rx="3" fill="url(#agAmbr)"/>
+      <rect x="888" y="139" width="30" height="20" rx="6" fill="rgba(217,119,6,0.16)"/>
+      <text x="903" y="153" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="700" fill="#b45309">05</text>
+      <text x="926" y="153" font-size="11" font-weight="700" fill="#b45309">周期进化域 · 零历史自学习</text>
+      <text x="888" y="182" font-family="var(--font-serif)" font-size="15.5" font-weight="700" fill="var(--ink-strong)">阻尼三阶在线自进化引擎</text>
+      <text x="888" y="210" font-size="11.3" fill="var(--ink)">① 热月台零黑洞窗（保全晚高峰）</text>
+      <text x="888" y="235" font-size="11.3" fill="var(--ink)">② 边界聚焦代理 × 精确在途耦合</text>
+      <text x="888" y="260" font-size="11.3" fill="var(--ink)">③ 信赖域阻尼三阶防策略过冲</text>
+      <text x="888" y="285" font-size="11.3" fill="var(--ink)">④ D0.5/1/2/3/5/7/10/14/21/28 刷新</text>
+      <rect x="888" y="306" width="262" height="72" rx="11" fill="rgba(124,58,237,0.07)" stroke="rgba(124,58,237,0.28)"/>
+      <text x="1019" y="328" text-anchor="middle" font-size="10.2" font-weight="700" fill="#7c3aed">POLYAK 阻尼部署融合</text>
+      <text x="1019" y="349" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--ink-strong)">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
+      <text x="1019" y="368" text-anchor="middle" font-size="10.4" fill="var(--muted)">第 3 周全知对照差仅 0.5879pp</text>
     </g>
 
-    <!-- Closed-Loop Feedback Bus (Stage 05 -> Stage 04 & Stage 02, sits cleanly in y=318 lane) -->
-    <path d="M 832 322 H 148 V 298" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" class="algo-flow-dash"/>
-    <path d="M 684 322 V 298" fill="none" stroke="#7c3aed" stroke-width="2"/>
-    <polygon points="684,293 679,301 689,301" fill="#7c3aed"/>
-    <polygon points="148,293 143,301 153,301" fill="#7c3aed"/>
-    <rect x="256" y="310" width="320" height="23" rx="11.5" fill="var(--surface)" stroke="rgba(124,58,237,0.4)"/>
-    <text x="416" y="325.5" text-anchor="middle" font-size="10.8" font-weight="700" fill="#6d28d9">周期因果闭环回传：更新短临校准系数与八头集成权重</text>
+    <!-- Closed-Loop Feedback Bus (Stage 05 -> Stage 04 & Stage 02 in dedicated y=362 lane) -->
+    <path d="M 872 362 H 202 Q 190 362 190 350 V 326" fill="none" stroke="#7c3aed" stroke-width="2" class="algo-flow-dash" marker-end="url(#mkViol)"/>
+    <path d="M 718 362 V 326" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#mkViol)"/>
+    <rect x="278" y="349" width="356" height="25" rx="12.5" fill="var(--surface)" stroke="rgba(124,58,237,0.42)" filter="url(#algoCardShadow)"/>
+    <text x="456" y="365.5" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">周期因果闭环回传：更新短临校准系数与八头集成权重</text>
 
     <!-- Downward Output Arrow: Tier 2 (Decision) -> Tier 3 (Execution) -->
-    <line x1="684" y1="346" x2="684" y2="366" stroke="#059669" stroke-width="2.4"/>
-    <polygon points="684,371 679,363 689,363" fill="#059669"/>
+    <line x1="718" y1="396" x2="718" y2="418" stroke="#059669" stroke-width="2.4" marker-end="url(#mkEmer)"/>
 
     <!-- ========== TIER 3: Execution Loop & Dual-Certification Output Strip ========== -->
-    <rect x="18" y="372" width="246" height="64" rx="11" fill="var(--surface)" stroke="var(--line)"/>
-    <text x="32" y="396" font-size="12" font-weight="800" fill="var(--ink-strong)">执行 ① 无冲突指令下发</text>
-    <text x="32" y="418" font-size="10.6" fill="var(--muted)">扣减起点 FIFO 库存 · 严守不混装</text>
+    <g filter="url(#algoCardShadow)">
+      <rect x="56" y="422" width="246" height="74" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="72" y="449" font-size="12.2" font-weight="700" fill="var(--ink-strong)">执行 ① 无冲突指令下发</text>
+      <text x="72" y="473" font-size="11" fill="var(--muted)">扣减起点 FIFO 库存 · 严守不混装</text>
+    </g>
 
-    <line x1="266" y1="404" x2="282" y2="404" stroke="var(--teal)" stroke-width="2"/>
-    <polygon points="286,404 279,400 279,408" fill="var(--teal)"/>
+    <line x1="304" y1="459" x2="324" y2="459" stroke="#0d9488" stroke-width="2" marker-end="url(#mkTeal)"/>
 
-    <rect x="288" y="372" width="246" height="64" rx="11" fill="var(--surface)" stroke="var(--line)"/>
-    <text x="302" y="396" font-size="12" font-weight="800" fill="var(--ink-strong)">执行 ② 写入在途容量锁</text>
-    <text x="302" y="418" font-size="10.6" fill="var(--muted)">登记预计抵站时间与余容防重派</text>
+    <g filter="url(#algoCardShadow)">
+      <rect x="328" y="422" width="246" height="74" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="344" y="449" font-size="12.2" font-weight="700" fill="var(--ink-strong)">执行 ② 写入对称占容锁</text>
+      <text x="344" y="473" font-size="11" fill="var(--muted)">登记抵站时刻与余容 · 抵站自动释放</text>
+    </g>
 
-    <line x1="536" y1="404" x2="552" y2="404" stroke="var(--teal)" stroke-width="2"/>
-    <polygon points="556,404 549,400 549,408" fill="var(--teal)"/>
+    <line x1="576" y1="459" x2="596" y2="459" stroke="#0d9488" stroke-width="2" marker-end="url(#mkTeal)"/>
 
-    <rect x="558" y="372" width="256" height="64" rx="11" fill="var(--surface)" stroke="var(--line)"/>
-    <text x="572" y="396" font-size="12" font-weight="800" fill="var(--ink-strong)">执行 ③ 抵站动态实装与延伸</text>
-    <text x="572" y="418" font-size="10.6" fill="var(--muted)">实时在库满装 · 预约三站兑现 90%+</text>
+    <g filter="url(#algoCardShadow)">
+      <rect x="600" y="422" width="250" height="74" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="616" y="449" font-size="12.2" font-weight="700" fill="var(--ink-strong)">执行 ③ 抵站动态实装与延伸</text>
+      <text x="616" y="473" font-size="11" fill="var(--muted)">实时在库满装 · 预约三站兑现 90%+</text>
+    </g>
 
-    <line x1="816" y1="404" x2="828" y2="404" stroke="#059669" stroke-width="2"/>
-    <polygon points="832,404 825,400 825,408" fill="#059669"/>
+    <line x1="852" y1="459" x2="868" y2="459" stroke="#059669" stroke-width="2" marker-end="url(#mkEmer)"/>
 
-    <rect x="832" y="372" width="270" height="64" rx="11" fill="rgba(5,150,105,0.10)" stroke="#059669" stroke-width="1.8"/>
-    <text x="967" y="396" text-anchor="middle" font-size="12.2" font-weight="800" fill="#059669">✓ 官方双认证零误差交付</text>
-    <text x="967" y="418" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--ink)">以当前回放的逐车和截断记录为准</text>
+    <g filter="url(#algoActiveGlow)">
+      <rect x="872" y="422" width="294" height="74" rx="12" fill="url(#agCertBg)" stroke="#059669" stroke-width="1.8"/>
+      <text x="1019" y="449" text-anchor="middle" font-size="12.8" font-weight="700" fill="#059669">✓ 官方双认证零误差交付</text>
+      <text x="1019" y="473" text-anchor="middle" font-family="var(--font-num)" font-size="11" font-weight="600" fill="var(--ink)">9/9 逐车 0 错 · 824,515 趟截断 0 差异</text>
+    </g>
   </svg>`;
 }
 
@@ -560,25 +606,59 @@ function renderEvpiSvg(v13) {
   if (!Number.isFinite(study?.devW3V13Rate) || !Number.isFinite(study?.devW3OracleRate)) {
     return '<p class="explain">当前结果快照尚无全知到货对照。</p>';
   }
-  const rows = [
-    { label: '常规预测输入', rate: study.devW3V13Rate * 100, color: '#0284c7' },
-    { label: '全知到货输入', rate: study.devW3OracleRate * 100, color: '#059669' },
-  ];
+  const causalMean = study.devW3V13Rate * 100;
+  const oracleMean = study.devW3OracleRate * 100;
   const gain = (study.devW3OracleGapRate * 100).toFixed(4);
-  const scale = Math.max(1, ...rows.map(row => Math.abs(row.rate)));
-  const bars = rows.map((row, i) => {
-    const y = 57 + i * 43;
-    const zero = rows.some(item => item.rate < 0) ? 300 : 180;
-    const width = (445 - zero) * Math.abs(row.rate) / scale;
-    const x = row.rate >= 0 ? zero : zero - width;
-    return `<text x="18" y="${y + 14}" font-size="12" fill="var(--ink)">${row.label}</text>
-      <rect x="${x.toFixed(1)}" y="${y}" width="${width.toFixed(1)}" height="18" rx="4" fill="${row.color}"/>
-      <text x="466" y="${y + 14}" font-size="12" font-weight="700" fill="var(--ink-strong)">${row.rate.toFixed(4)}%</text>`;
-  }).join('');
-  return `<svg class="algo-diag-svg" viewBox="0 0 540 170" role="img" aria-label="第 3 周 V13 全知到货对照">
-    <text x="18" y="26" font-size="13" font-weight="700" fill="var(--ink-strong)">固定 V13 框架 · 第 3 周九档净节约率</text>
-    ${bars}
-    <text x="18" y="151" font-size="11.5" fill="var(--muted)">全知输入与常规预测相差 ${gain} 个百分点</text>
+  const maxSummary = Math.max(5.5, oracleMean * 1.14);
+  const wMean = v => Math.max(10, (Math.max(0, v) / maxSummary) * 280);
+
+  const tiers = (study.tiers || []).map(t => ({
+    dt: t.dt,
+    c: ((t.baselineCost - t.causalCost) / t.baselineCost) * 100,
+    o: ((t.baselineCost - t.oracleCost) / t.baselineCost) * 100,
+  }));
+  const maxTier = Math.max(7.5, ...tiers.map(t => Math.max(t.c, t.o))) * 1.08;
+  const yBase = 244;
+  const yTop = 148;
+  const yOf = v => yBase - (Math.max(0, v) / maxTier) * (yBase - yTop);
+
+  const tierCols = tiers
+    .map((t, i) => {
+      const gx = 46 + i * 53;
+      const hc = Math.max(2, yBase - yOf(t.c));
+      const ho = Math.max(2, yBase - yOf(t.o));
+      const gap = (t.o - t.c).toFixed(2);
+      const tip = esc(`<b>第 3 周 · ΔT = ${t.dt} 分钟</b><br>常规因果预测：<b>+${t.c.toFixed(3)}%</b><br>全知真实到货：<b>+${t.o.toFixed(3)}%</b><br>全知信息收益差：<b>+${gap} 个百分点</b>`);
+      return `<g tabindex="0" role="group" data-tip="${tip}">
+        <rect x="${gx}" y="${yOf(t.c).toFixed(1)}" width="15" height="${hc.toFixed(1)}" rx="3" fill="#0284c7" fill-opacity="0.88"/>
+        <rect x="${gx + 17}" y="${yOf(t.o).toFixed(1)}" width="15" height="${ho.toFixed(1)}" rx="3" fill="#059669" fill-opacity="0.88"/>
+        <text x="${gx + 16}" y="258" text-anchor="middle" font-family="var(--font-num)" font-size="10" font-weight="600" fill="var(--muted)">${t.dt}′</text>
+      </g>`;
+    })
+    .join('');
+
+  return `<svg class="algo-diag-svg" viewBox="0 0 540 282" role="img" aria-label="第 3 周 V13 全知到货九档对照图">
+    <rect x="16" y="10" width="508" height="94" rx="11" fill="var(--surface-soft)" stroke="var(--line-soft)"/>
+    <text x="30" y="30" font-size="11.5" font-weight="700" fill="var(--ink-strong)">第 3 周（8/15–21）九档均值对照 · 固定终版 V13 决策框架</text>
+    <rect x="378" y="16" width="134" height="20" rx="10" fill="rgba(124,58,237,0.12)"/>
+    <text x="445" y="29.5" text-anchor="middle" font-family="var(--font-num)" font-size="10.2" font-weight="700" fill="#7c3aed">信息差 +${gain}pp</text>
+
+    <text x="30" y="59" font-size="11" font-weight="600" fill="var(--ink)">常规因果预测</text>
+    <rect x="122" y="47" width="${wMean(causalMean).toFixed(1)}" height="16" rx="5" fill="#0284c7"/>
+    <text x="${(130 + wMean(causalMean)).toFixed(1)}" y="59.5" font-family="var(--font-num)" font-size="11.5" font-weight="700" fill="#0284c7">+${causalMean.toFixed(4)}%</text>
+
+    <text x="30" y="86" font-size="11" font-weight="600" fill="var(--ink)">全知真实到货</text>
+    <rect x="122" y="74" width="${wMean(oracleMean).toFixed(1)}" height="16" rx="5" fill="#059669"/>
+    <text x="${(130 + wMean(oracleMean)).toFixed(1)}" y="86.5" font-family="var(--font-num)" font-size="11.5" font-weight="700" fill="#059669">+${oracleMean.toFixed(4)}%</text>
+
+    <text x="18" y="128" font-size="11.2" font-weight="700" fill="var(--ink-strong)">逐档对照（蓝 = 常规因果预测 · 绿 = 全知真实到货 · 悬停看每档差值）</text>
+    ${[0, 2, 4, 6]
+      .filter(v => v <= maxTier)
+      .map(v => `<line x1="40" y1="${yOf(v).toFixed(1)}" x2="522" y2="${yOf(v).toFixed(1)}" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="34" y="${(yOf(v) + 3.5).toFixed(1)}" text-anchor="end" font-family="var(--font-num)" font-size="9.5" fill="var(--muted)">${v}%</text>`)
+      .join('')}
+    <line x1="40" y1="${yBase}" x2="522" y2="${yBase}" stroke="var(--line)"/>
+    ${tierCols}
+    <text x="18" y="275" font-size="10.2" fill="var(--muted)">18/18 份对照分配明细均过 check_allocation.py；差值衡量固定策略下分钟级未知随机性的信息极限。</text>
   </svg>`;
 }
 
@@ -842,7 +922,7 @@ function renderEnsembleSvg() {
     <polygon points="401,132 396,124 406,124" fill="#7c3aed"/>
     <rect x="284" y="134" width="234" height="74" rx="11" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="1.8"/>
     <text x="298" y="156" font-size="11.5" font-weight="800" fill="#059669">③ 阻尼三阶融合 + 紧时效 LCB</text>
-    <text x="298" y="176" font-family="var(--font-num)" font-size="12" font-weight="800" fill="var(--ink-strong)">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
+    <text x="298" y="176" font-family="var(--font-mono)" font-size="11.5" font-weight="600" fill="var(--ink-strong)">V_deploy = 0.35·PI₂ + 0.65·PI₃</text>
     <text x="298" y="195" font-size="10.5" fill="var(--muted)">二阶锚点防过冲 · ΔT≤80′ 全方差护航</text>
     <text x="18" y="236" font-size="10.6" fill="var(--muted)">纯 NumPy 编译零外部黑盒：激活全量 88 维严格因果特征，树网分歧+全方差护航 171/171 全分组零负损</text>
   </svg>`;

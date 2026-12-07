@@ -307,16 +307,22 @@
     display: none;
   }
   #bar {
-    padding: 0 18px;
+    padding: 0 16px;
     gap: 8px;
   }
+  .bar-crumb-page {
+    font-size: 13.5px;
+  }
   .bar-right {
-    gap: 6px;
+    gap: 5px;
   }
   .bar-cmd-btn,
-  .bar-theme-btn {
-    padding: 0 9px;
-    gap: 5px;
+  .bar-theme-btn,
+  .bar-copilot-btn,
+  .bar-user-btn {
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 12px;
   }
 }
 

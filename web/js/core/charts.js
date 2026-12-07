@@ -126,9 +126,9 @@ function fmtMoneyVal(yuan, signed = false) {
  * mode = 'risk'    (How blind pooling explodes +1,459.18万 and forecast guard rescues −1,348.61万)
  */
 export function renderCostWaterfallChart(model, mode = 'savings') {
-  const W = 580;
-  const H = 304;
-  const pad = { l: 58, r: 18, t: 54, b: 64 };
+  const W = 600;
+  const H = 314;
+  const pad = { l: 58, r: 18, t: 62, b: 64 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
@@ -141,9 +141,11 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
   const bufferedWan = model.bufferedCost / 10000;
   const guardedWan = model.guardedCost / 10000;
   const adaptiveWan = model.adaptiveCost / 10000;
+  const hasV13 = Number.isFinite(model.v13Cost);
+  const v13Wan = hasV13 ? model.v13Cost / 10000 : adaptiveWan;
 
   const seriesVals = isRisk
-    ? [baseWan, naiveWan, bufferedWan, guardedWan, adaptiveWan]
+    ? [baseWan, naiveWan, bufferedWan, guardedWan, hasV13 ? v13Wan : adaptiveWan]
     : [baseWan, baseWan - save100Wan, tieredWan];
   const minVal = Math.min(...seriesVals);
   const maxVal = Math.max(...seriesVals);
@@ -152,8 +154,8 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
   const yMax = Math.ceil((maxVal * 1.06) / stepUnit) * stepUnit;
   const yOf = v => pad.t + ((yMax - v) / Math.max(1, yMax - yMin)) * plotH;
 
-  // 100% Arithmetically Closed 5-Step Risk Rescue Chain:
-  // 3068.11 (base) + 1459.18 (naive) - 114.29 (buffered 10% gate) - 1348.61 (guarded forecast) + 1.14 (adaptive rolling) = 3065.53!
+  // 100% Arithmetically Closed Risk-to-Breakthrough Chain:
+  // base + (naive-base) + (buffered-naive) + (guarded-buffered) + (v13-guarded) === v13Cost
   const bars = isRisk
     ? [
         {
@@ -196,16 +198,41 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           bridgeTo: guardedWan,
           tip: `<b>开启 60′ 历史速率预测（guarded vs buffered）</b><br>纯预测消融直接挽回 <b>${fmtMoneyVal(model.forecastRescueCost)}</b>，成本骤降至 ${fmtMoneyVal(model.guardedCost)}`,
         },
-        {
-          label: '滚动主策略',
-          sub: `九档均省${model.meanOnlinePct}%`,
-          from: yMin,
-          to: adaptiveWan,
-          topVal: fmtMoneyVal(model.adaptiveCost),
-          badge: `60′ 净省 ${fmtMoneyVal(model.adaptiveSave)}`,
-          kind: 'final',
-          tip: `<b>默认参赛主策略 adaptive（周滚动校准防过拟合）</b><br>相对固定 guarded 仅微调 ${fmtMoneyVal(model.adaptiveCost - model.guardedCost, true)}，全九档零负节省、均省 <b>${model.meanOnlinePct}%</b>`,
-        },
+        ...(hasV13
+          ? [
+              {
+                label: '神经运筹跃迁',
+                sub: 'V13 三路突破',
+                from: guardedWan,
+                to: v13Wan,
+                topVal: fmtMoneyVal(model.v13Cost - model.guardedCost, true),
+                kind: 'gain',
+                bridgeTo: v13Wan,
+                tip: `<b>规则保护 → 神经运筹 V13 终版跃迁</b><br>叠加无偏冷启动短临预测、在途装货与精确耦合八头价值网络，60′ 档再降本 <b>${fmtMoneyVal(model.guardedCost - model.v13Cost)}</b>`,
+              },
+              {
+                label: 'V13 终版',
+                sub: `9档均省+${model.v13MeanPct}%`,
+                from: yMin,
+                to: v13Wan,
+                topVal: fmtMoneyVal(model.v13Cost),
+                badge: `60′ 净省 ${fmtMoneyVal(model.v13Save)} (−${model.v13RatePct}%)`,
+                kind: 'final',
+                tip: `<b>同档冠军主策略 neural_or_v13（零外部历史 · 官方双认证）</b><br>60′ 档总运费 ${fmtMoneyVal(model.v13Cost)}，净省 <b>${fmtMoneyVal(model.v13Save)}（−${model.v13RatePct}%）</b>；九档均省 <b>+${model.v13MeanPct}%</b>（原主线 ${model.meanOnlinePct}% 的 5.33×）`,
+              },
+            ]
+          : [
+              {
+                label: '滚动主策略',
+                sub: `九档均省${model.meanOnlinePct}%`,
+                from: yMin,
+                to: adaptiveWan,
+                topVal: fmtMoneyVal(model.adaptiveCost),
+                badge: `60′ 净省 ${fmtMoneyVal(model.adaptiveSave)}`,
+                kind: 'final',
+                tip: `<b>默认参赛主策略 adaptive（周滚动校准防过拟合）</b><br>相对固定 guarded 仅微调 ${fmtMoneyVal(model.adaptiveCost - model.guardedCost, true)}，全九档零负节省、均省 <b>${model.meanOnlinePct}%</b>`,
+              },
+            ]),
       ]
     : [
         {
@@ -251,7 +278,7 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
       ];
 
   const colW = plotW / bars.length;
-  const barW = Math.min(isRisk ? 64 : 78, colW * 0.56);
+  const barW = Math.min(isRisk ? 52 : 76, colW * 0.56);
 
   const ticks = [];
   for (let v = yMin; v <= yMax; v += stepUnit) ticks.push(v);
@@ -314,10 +341,14 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
         ? `<path d="M${(x0 - 2).toFixed(1)} ${(H - pad.b - 9).toFixed(1)} l8 -4 l8 5 l8 -5 l8 5 l8 -5 l8 5 l8 -5 l8 4" fill="none" stroke="var(--surface)" stroke-width="3" opacity="0.85"/>`
         : '';
       const badgeSvg = b.badge
-        ? `<g transform="translate(${cx.toFixed(1)}, ${(yTop - 36).toFixed(1)})">
-            <rect x="-74" y="-11" width="148" height="20" rx="10" fill="var(--tag-bg)" stroke="var(--teal)" stroke-width="1.1"/>
-            <text x="0" y="2.5" text-anchor="middle" font-size="10.2" font-weight="760" fill="var(--teal)">${esc(b.badge)}</text>
-          </g>`
+        ? (() => {
+            const bx = Math.min(W - pad.r - 82, Math.max(pad.l + 82, cx));
+            const by = Math.max(20, yTop - 44);
+            return `<g transform="translate(${bx.toFixed(1)}, ${by.toFixed(1)})">
+              <rect x="-82" y="-11" width="164" height="20" rx="10" fill="var(--tag-bg)" stroke="var(--teal)" stroke-width="1.1"/>
+              <text x="0" y="2.5" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-num)" fill="var(--teal)">${esc(b.badge)}</text>
+            </g>`;
+          })()
         : '';
 
       return `<g class="wf-col" tabindex="0" role="group" data-tip="${esc(b.tip)}" style="animation-delay:${i * 90}ms">
@@ -352,7 +383,7 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
  * Plots all 9 uniform ΔT tiers (bubble radius = tail rate), the 40/60/100 Pareto Breakthrough Star,
  * and the Blind Pooling Danger Point floating above!
  */
-export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, adaptiveRun60, activeDt = 60) {
+export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, adaptiveRun60, activeDt = 60, v13Run60 = null) {
   const W = 600;
   const H = 294;
   const pad = { l: 54, r: 24, t: 30, b: 40 };
@@ -424,21 +455,38 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
     <line x1="${x60.toFixed(1)}" y1="${(y60 - 8).toFixed(1)}" x2="${xNaive.toFixed(1)}" y2="${(yNaive + 8).toFixed(1)}" stroke="var(--loss)" stroke-width="1.6" stroke-dasharray="4 3" />
     <circle cx="${xNaive.toFixed(1)}" cy="${yNaive.toFixed(1)}" r="7" fill="var(--loss)" stroke="var(--surface)" stroke-width="2" />
     <g transform="translate(${(xNaive + 12).toFixed(1)}, ${(yNaive + 4).toFixed(1)})">
-      <rect x="0" y="-13" width="168" height="22" rx="6" fill="var(--surface)" stroke="var(--loss)" stroke-width="1.1" />
-      <text x="8" y="2" font-size="10.5" font-weight="720" fill="var(--loss)">▲ 盲拼暴亏 +¥${naiveLossWan}万 (+${naiveRatePct}%)</text>
+      <rect x="0" y="-13" width="194" height="22" rx="6" fill="var(--surface)" stroke="var(--loss)" stroke-width="1.1" />
+      <text x="9" y="2" font-size="10.4" font-weight="700" font-family="var(--font-num)" fill="var(--loss)">▲ 盲拼暴亏 +¥${naiveLossWan}万 (+${naiveRatePct}%)</text>
     </g>
   </g>`;
 
-  // Primary Online Strategy Marker (adaptive 60′) explicitly plotted on the Pareto stage
-  const adaptiveSvg = adaptiveRun60
+  // Primary Online Champion Marker (V13 60′ or fallback adaptive 60′) explicitly plotted on the Pareto stage
+  const champRun60 = v13Run60 || adaptiveRun60;
+  const adaptiveSvg = champRun60
     ? (() => {
-        const ax = xOf(adaptiveRun60.meanWait ?? r60.meanWait);
-        const ay = yOf(adaptiveRun60.cost / 10000);
+        const ax = xOf(champRun60.meanWait ?? r60.meanWait);
+        const ay = yOf(champRun60.cost / 10000);
+        const isV13 = Boolean(v13Run60);
+        const saveWan = ((r60.cost - champRun60.cost) / 10000).toFixed(2);
         const aTip = esc(
-          `<b>同档默认主策略 adaptive（ΔT=60′）</b><br>严格遵守现行 7 项硬约束，总运费 <b>${fmtMoneyVal(adaptiveRun60.cost)}</b><br>当前档净省 <b>${fmtMoneyVal(adaptiveRun60.savings)}</b>（+${(adaptiveRun60.savingsRate * 100).toFixed(3)}%）`,
+          isV13
+            ? `<b>同档冠军：神经运筹 V13（ΔT=60′ · 严守 7 项硬约束）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，平均等待 <b>${champRun60.meanWait.toFixed(2)} 分</b>（略短于直发 23.62′）<br>同档净省 <b>${fmtMoneyVal(champRun60.savings)}（+${(champRun60.savingsRate * 100).toFixed(3)}%）</b>，不放宽时效即击穿前沿！`
+            : `<b>同档默认主策略 adaptive（ΔT=60′）</b><br>严格遵守现行 7 项硬约束，总运费 <b>${fmtMoneyVal(champRun60.cost)}</b><br>当前档净省 <b>${fmtMoneyVal(champRun60.savings)}</b>（+${(champRun60.savingsRate * 100).toFixed(3)}%）`,
         );
+        const v13Callout = isV13
+          ? (() => {
+              const px = Math.min(W - pad.r - 186, ax + 34);
+              const py = Math.max(pad.t + 16, ay - 22);
+              return `<path d="M${(ax + 7).toFixed(1)} ${(ay - 3).toFixed(1)} L${(px - 8).toFixed(1)} ${py.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}" fill="none" stroke="var(--violet)" stroke-width="1.3" opacity="0.88" />
+                <g transform="translate(${px.toFixed(1)}, ${py.toFixed(1)})">
+                  <rect x="0" y="-12" width="184" height="22" rx="6" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.3" />
+                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--violet)">◆ 同档 V13 60′ −¥${saveWan}万</text>
+                </g>`;
+            })()
+          : '';
         return `<g class="pt-special" tabindex="0" role="group" data-tip="${aTip}">
-          <polygon points="${ax.toFixed(1)},${(ay - 6.5).toFixed(1)} ${(ax + 6.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 6.5).toFixed(1)} ${(ax - 6.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--violet)" stroke="var(--surface)" stroke-width="1.8" />
+          ${v13Callout}
+          <polygon points="${ax.toFixed(1)},${(ay - 7.5).toFixed(1)} ${(ax + 7.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 7.5).toFixed(1)} ${(ax - 7.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--violet)" stroke="var(--surface)" stroke-width="2" />
         </g>`;
       })()
     : '';
@@ -477,7 +525,7 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
     <rect x="${pad.l}" y="${pad.t}" width="${plotW}" height="${plotH}" fill="url(#sweetSpot)" rx="6" />
     ${gridSvg}
     <text x="${pad.l + 8}" y="${H - pad.b - 8}" font-size="10.5" font-weight="650" fill="var(--teal)" opacity="0.88">↙ 理想高效区（等得更短 + 花得更少）</text>
-    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">全网平均每箱等待时长（分钟）→ 气泡大小=尾车率 · ◆ 紫菱=60′主策略</text>
+    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">全网平均每箱等待时长（分钟）→ 气泡=尾车率 · ◆ 紫菱=${v13Run60 ? '同档V13 60′' : '60′主策略'} · ★ 青星=三档换档</text>
     <path d="${areaPath}" fill="url(#paretoArea)" />
     <path d="${linePath}" fill="none" stroke="url(#paretoGlow)" stroke-width="3" class="viz-draw-line" style="--dash-len:1000" />
     ${naiveSvg}
@@ -573,9 +621,10 @@ export function renderLiveSankeyChart(tiers, totalBoxes) {
 }
 
 /** Dual Radial Precision Ring for Forecast Error Reduction (Baseline vs Upstream Signal). */
-export function renderForecastRadial(baselineWmape, upstreamWmape, improved, total, directForecastValWan) {
+export function renderForecastRadial(baselineWmape, upstreamWmape, improved, total, directForecastValWan, v13Wmape60 = null) {
   const bPct = (baselineWmape * 100).toFixed(1);
   const uPct = (upstreamWmape * 100).toFixed(1);
+  const vPct = Number.isFinite(v13Wmape60) ? (v13Wmape60 * 100).toFixed(1) : null;
   const drop = ((1 - upstreamWmape / baselineWmape) * 100).toFixed(0);
   const r = 38;
   const C = 2 * Math.PI * r;
@@ -597,12 +646,13 @@ export function renderForecastRadial(baselineWmape, upstreamWmape, improved, tot
       </svg>
     </div>
     <div class="fr-meta">
-      <span class="fr-kicker">预测价值（当前排车 + 二期上游）</span>
+      <span class="fr-kicker">预测价值（规则消融 + V13 在线 + 二期上游）</span>
       <div class="fr-bars">
         <div><span>仅月台历史 15′</span><b>${bPct}%</b></div>
         <div><span>融合上游流 15′</span><b class="gain">${uPct}%</b></div>
+        ${vPct ? `<div><span>V13 在线短临 60′</span><b class="gain">${vPct}%</b></div>` : ''}
       </div>
-      <p>当前排车速率预测挽回 <b>¥${directForecastValWan} 万</b>；上游流离线 <b>${improved}/${total} 组</b>改善（二期接入）</p>
+      <p>规则消融挽回 <b>¥${directForecastValWan} 万</b>；V13 已在线落地园区级质量守恒脉冲；离线 15′ 上游 <b>${improved}/${total} 组</b>改善。</p>
     </div>
   </div>`;
 }

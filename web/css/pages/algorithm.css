@@ -97,11 +97,12 @@
 .algo-metric strong {
   display: block;
   font-family: var(--font-num);
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 25px;
+  font-weight: 700;
   line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .algo-metric.is-champ strong {
@@ -167,6 +168,9 @@
   width: 100%;
   height: auto;
   display: block;
+  padding: 6px 4px 2px;
+  border-radius: 14px;
+  background: radial-gradient(760px 260px at 50% 0%, color-mix(in srgb, var(--cyan) 5%, transparent), transparent 72%);
 }
 
 .algo-node {
