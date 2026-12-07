@@ -6,7 +6,6 @@ import {
   bindChartTooltips,
   bindSpotlightCards,
   renderCostWaterfallChart,
-  renderForecastRadial,
   renderLiveSankeyChart,
   renderParetoTheaterChart,
 } from '../core/charts.js';
@@ -224,8 +223,6 @@ function buildCockpitHtml(bundle) {
   const online = run('adaptive');
   const naive = run('current');
   const hindsight = run('offline');
-  const fixed = run('guarded');
-  const blind = run('buffered');
   const meanOnline = sim.comparisons.adaptive.meanSavingsRate;
   const bound = bounds.runs.find(r => r.dt === BASE);
   const search = heuristics.windows;
@@ -293,14 +290,14 @@ function buildCockpitHtml(bundle) {
   const kpiUnit = isYuan ? '元' : '万元';
 
   const optionsRows = [
+    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'judge', 'gray'],
     ...(v13 && v13Cur60
-      ? [['固定时限 · 优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档平均省 ${rate(v13.summary.meanSavingsRate, 2)} · 校验通过`, tag('现行约束'), 'simulations']]
+      ? [['固定时限 · 优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档平均省 ${rate(v13.summary.meanSavingsRate, 2)} · 校验通过`, tag('现行约束'), 'simulations', 'current']]
       : []),
-    [`调整时限 · ${levels.join('/')}′ 分档`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows'],
-    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '现行直发规则统一延后 20 分钟', tag('统一放宽', 'amber'), 'overview'],
-    ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'judge'],
+    [`调整时限 · ${levels.join('/')}′ 分档`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('放宽时效 · 单独报告', 'amber'), 'windows', 'amber'],
+    ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '现行直发规则统一延后 20 分钟', tag('统一放宽', 'amber'), 'overview', 'amber'],
   ]
-    .map(([name, money, share, wait, check, scope, hash]) => `<tr><td><a href="#${hash}">${name}</a></td><td>${money}</td><td>${share}</td><td>${wait}</td><td>${check}</td><td>${scope}</td></tr>`)
+    .map(([name, money, share, wait, check, scope, hash, tone]) => `<tr class="option-${tone}"><td><a href="#${hash}">${name}</a></td><td>${money}</td><td>${share}</td><td>${wait}</td><td>${check}</td><td>${scope}</td></tr>`)
     .join('');
 
   const minWaitVal = Math.ceil(lowWait * 10) / 10;
@@ -420,11 +417,11 @@ function buildCockpitHtml(bundle) {
   <div class="summary-viz-grid section">
     <section class="bento-spot panel">
       ${panelHead(
-        '月度运费拆解',
-        '对比逐项降本贡献与盲拼增支',
+        '运费如何变化',
+        '以统一 60 分钟直发为基准，对比调整等待时限与不同拼车策略的运费',
         `<div class="segment" role="tablist" aria-label="瀑布图切换">
-          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">降本拆解</button>
-          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">盲拼反例</button>
+          <button type="button" class="${state.waterfallMode === 'savings' ? 'on' : ''}" data-wf-mode="savings">调整等待时限</button>
+          <button type="button" class="${state.waterfallMode === 'risk' ? 'on' : ''}" data-wf-mode="risk">拼车策略对比</button>
         </div>`,
       )}
       <div id="waterfallHost">${renderCostWaterfallChart(wfModel, state.waterfallMode)}</div>
@@ -513,7 +510,6 @@ function buildCockpitHtml(bundle) {
             <div><small>节约率</small><strong id="sbRateVal">${((sbSaving / direct.cost) * 100).toFixed(2)}%</strong></div>
           </div>
         </div>
-        <div>${renderForecastRadial(upstream.aggregate.baselineWmape, upstream.aggregate.upstreamWmape, improved, upstream.groups.length, wan(blind.cost - fixed.cost), v13Cur60?.wmape)}</div>
       </div>
       <div id="sbSankeyHost">${renderLiveSankeyChart(sbTierSummary, sbRes.boxes)}</div>
     </div>

@@ -236,8 +236,8 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
       ]
     : [
         {
-          label: '8月60′基准',
-          sub: '一刀切统一时限',
+          label: '统一60′直发',
+          sub: '8月运费基准',
           from: yMin,
           to: baseWan,
           topVal: fmtMoneyVal(model.baseCost),
@@ -246,7 +246,7 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           tip: `<b>8月 60 分钟统一直发基准</b><br>全月运费：${fmtMoneyVal(model.baseCost)}<br>均等 ${model.baseMeanWait.toFixed(2)} 分钟，尾车率 ${model.tailRate60}%`,
         },
         {
-          label: '100′ 稀疏线攒满',
+          label: '部分线路延至100′',
           sub: `${model.g100Count}组 · ${fmt(model.t100Delta)}趟`,
           from: baseWan,
           to: baseWan - save100Wan,
@@ -256,7 +256,7 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           tip: `<b>100 分钟攒满档（主力省钱引擎）</b><br>覆盖 ${model.g100Count} 组低载稀疏线，减少 <b>${fmt(Math.abs(model.t100Delta))} 趟</b>尾车<br>单项释放运费 <b>${fmtMoneyVal(model.save100Cost, true)}</b>`,
         },
         {
-          label: '40′ 高频线提速',
+          label: '部分线路缩至40′',
           sub: `${model.g40Count}组 · +${fmt(model.t40Delta)}趟`,
           from: baseWan - save100Wan,
           to: tieredWan,
@@ -266,8 +266,8 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
           tip: `<b>40 分钟极速档（换回等待预算）</b><br>覆盖 ${model.g40Count} 组高频干线，缩短等待以对冲全网平均等待<br>增加发车 ${fmt(model.t40Delta)} 趟，投入 <b>${fmtMoneyVal(model.add40Cost, true)}</b>`,
         },
         {
-          label: '三档换档净账单',
-          sub: '平均等待不增',
+          label: '调整后直发运费',
+          sub: '平均等待不超过基准',
           from: yMin,
           to: tieredWan,
           topVal: fmtMoneyVal(model.tieredCost),
@@ -603,10 +603,9 @@ export function renderLiveSankeyChart(tiers, totalBoxes) {
 
   return `<div class="sankey-card">
     <div class="sankey-head">
-      <span>全网 ${(totalBoxes / 10000).toFixed(1)} 万箱实时分流桑基图（拖动左侧滑块实时形变）</span>
-      <span class="sankey-live-tag">● 动态光流实时重算</span>
+      <span>全网 ${(totalBoxes / 10000).toFixed(1)} 万箱等待时限分流图</span>
     </div>
-    <svg class="sankey-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="三档时限箱量与费用实时流向桑基图">
+    <svg class="sankey-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="不同等待时限的箱量与运费变化分流图">
       <defs>
         <linearGradient id="skSrcGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--cyan)"/><stop offset="100%" stop-color="var(--teal)"/></linearGradient>
         <linearGradient id="skGrad0" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00d8ff" stop-opacity="0.7"/><stop offset="100%" stop-color="#00d8ff" stop-opacity="0.22"/></linearGradient>

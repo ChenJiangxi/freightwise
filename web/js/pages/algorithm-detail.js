@@ -1,4 +1,3 @@
-import { pageHeader } from '../core/shell.js';
 import { panelHead, tag } from '../core/ui.js';
 
 const technical = {
@@ -108,7 +107,7 @@ function makePage(id) {
   return {
     id,
     render() {
-      return `${pageHeader(`${p.label}：在线拼车优化方法拆解。`)}
+      return `<header class="page-head"><div><h1>${p.label}</h1></div></header>
         <section class="method-hero algo-hero">
           <div class="algo-hero-top"><span class="algo-kicker">${p.label}</span><span class="tag">方法模块 ${p.number} / 03</span></div>
           <h2 class="algo-hero-title">${p.title}</h2><p class="algo-hero-sub">${p.intro}</p>

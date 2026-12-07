@@ -597,13 +597,14 @@
   flex-direction: column;
   gap: 12px;
 }
+.sb-left-stack .sb-control-box { flex: 1; }
 
 /* Live Animated Flowing Sankey Stream */
 .sankey-card {
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   padding: 15px 17px 12px;
   border-radius: 14px;
   background: var(--surface-soft);
@@ -1286,6 +1287,9 @@
   white-space: normal;
   line-height: 1.45;
 }
+.summary-options .option-current a { color: var(--tag-ink); }
+.summary-options .option-amber a { color: var(--tag-amber-ink); }
+.summary-options .option-gray a { color: var(--tag-gray-ink); }
 
 .summary-list {
   margin: 10px 0;
