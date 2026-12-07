@@ -209,19 +209,18 @@ export function renderLoadCompositionStrip(bands, total, dt) {
 // 3. #simulations — 9-ΔT × All-Policy Glowing Savings Matrix Heatmap
 // ============================================================================
 export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData, activeDt, champData = null) {
-  const champVer = champData?.meta?.version || 'V13';
   const champPolicy = champData?.meta?.policy || 'neural_or_v13';
   const cols = [
-    { key: 'current', label: '当前库存拼车', sub: '盲拼反例', source: 'sim' },
-    { key: 'buffered', label: '10%门槛无预测', sub: 'buffered', source: 'sim' },
-    { key: 'guarded', label: '固定10%保护', sub: 'guarded', source: 'sim' },
-    { key: 'adaptive', label: '滚动校准', sub: '原主线基线', source: 'sim', star: !champData },
-    { key: 'rollout', label: '前瞻启发', sub: '独立对照', source: 'heur' },
+    { key: 'current', label: '有货就拼', sub: '盲拼反例', source: 'sim' },
+    { key: 'buffered', label: '10%门槛无预测', sub: '关闭预测', source: 'sim' },
+    { key: 'guarded', label: '固定10%保护', sub: '开启预测', source: 'sim' },
+    { key: 'adaptive', label: '滚动基线', sub: '周度校准', source: 'sim', star: !champData },
+    { key: 'rollout', label: '前瞻对照', sub: '对照试验', source: 'heur' },
     ...(champData
-      ? [{ key: champPolicy, label: `神经运筹 ${champVer} ★`, sub: `${champData.summary.multipleOverAdaptive.toFixed(2)}× 主线 · 双认证`, source: 'champ', star: true }]
+      ? [{ key: champPolicy, label: '智能拼车 ★', sub: '同档主解', source: 'champ', star: true }]
       : []),
-    { key: 'offline', label: '事后合法配对', sub: '静态2站参照', source: 'sim' },
-    { key: 'bound', label: '数学证明上限', sub: boundsData?.meta?.walks ? `${Math.round(boundsData.meta.walks / 10000)}万路径` : '计算证书', source: 'bound' },
+    { key: 'offline', label: '事后配对', sub: '静态参照', source: 'sim' },
+    { key: 'bound', label: '理论上限', sub: '数学边界', source: 'bound' },
   ];
 
   const getRun = (col, dt) => {
@@ -310,14 +309,14 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
         <tbody>${bodyRows}</tbody>
       </table>
     </div>
-    <p class="chartfoot">点击任意单元格即可联动切换全页 ΔT 档位与明细策略。队友后续向快照写入更优算法结果时，本矩阵与下方标尺自动同步刷新。</p>
+    <p class="chartfoot">点击任意单元格可联动切换当前等待档位与分析方案。</p>
   </div>`;
 }
 
 // ============================================================================
 // 4. #simulations — Proportional Optimality Gap Ruler (Baseline → Bound)
 // ============================================================================
-export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, boundRun, champRun = null, champVer = 'V13') {
+export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, boundRun, champRun = null) {
   if (!boundRun || !adaptiveRun || !offlineRun) return '';
   const upPct = boundRun.savingsUpperRate * 100;
   const offPct = boundRun.offlineSavingsRate * 100;
@@ -329,15 +328,15 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
 
   const pos = v => Math.max(0, Math.min(100, (Math.max(0, v) / scaleMax) * 100));
   const markers = [
-    { key: 'adaptive', label: '滚动校准 adaptive', sub: '原主线规则', val: adapPct, money: adaptiveRun.savings, tone: 'teal' },
+    { key: 'adaptive', label: '滚动基线', sub: '规则对照', val: adapPct, money: adaptiveRun.savings, tone: 'teal' },
     ...(rollPct !== null
-      ? [{ key: 'rollout', label: '前瞻启发 rollout', sub: '独立对照试验', val: rollPct, money: rolloutRun.savings, tone: 'cyan' }]
+      ? [{ key: 'rollout', label: '前瞻对照', sub: '对比试验', val: rollPct, money: rolloutRun.savings, tone: 'cyan' }]
       : []),
     ...(champPct !== null
-      ? [{ key: 'champ', label: `神经运筹 ${champVer} ★`, sub: '终极冠军双认证', val: champPct, money: champRun.savings, tone: 'emerald' }]
+      ? [{ key: 'champ', label: '智能拼车 ★', sub: '同档主解', val: champPct, money: champRun.savings, tone: 'emerald' }]
       : []),
-    { key: 'offline', label: '事后合法配对', sub: '静态2站参照', val: offPct, money: boundRun.baselineCost - boundRun.offlineCost, tone: 'amber' },
-    { key: 'bound', label: '数学证明上限', sub: '任何合法方案不可逾越', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
+    { key: 'offline', label: '事后配对', sub: '静态参照', val: offPct, money: boundRun.baselineCost - boundRun.offlineCost, tone: 'amber' },
+    { key: 'bound', label: '理论上限', sub: '数学边界', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
   ];
 
   let prevLeft = -99;
@@ -370,30 +369,30 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
   const wUp = pos(upPct);
   const badgeText =
     champPct !== null
-      ? `${champVer} 在线已兑现数学理论上限的 <b>${upPct > 0 ? ((Math.max(0, champPct) / upPct) * 100).toFixed(1) : '0.0'}%</b>${champPct > offPct ? '（已反超静态事后配对！）' : ''}`
-      : `当前在线已捕获事后已知机会的 <b>${offPct > 0 ? ((Math.max(0, adapPct) / offPct) * 100).toFixed(1) : '0.0'}%</b>`;
+      ? `在线实测已达理论上限的 <b>${upPct > 0 ? ((Math.max(0, champPct) / upPct) * 100).toFixed(1) : '0.0'}%</b>`
+      : `当前在线已捕获事后机会的 <b>${offPct > 0 ? ((Math.max(0, adapPct) / offPct) * 100).toFixed(1) : '0.0'}%</b>`;
 
   return `<div class="vz-ruler-card">
     <div class="vz-ruler-head">
-      <div><strong>ΔT = ${dt} 分钟 · 同档算法优化空间标尺</strong><span>直发基准 0% → 在线实测（含 ${champVer} 冠军突破）→ 事后参照 → 数学不可逾越上限</span></div>
+      <div><strong>ΔT = ${dt} 分钟 · 优化空间标尺</strong><span>直发基准 → 在线实测 → 事后参照 → 理论上限</span></div>
       <span class="vz-ruler-badge">${badgeText}</span>
     </div>
     <div class="vz-ruler-axis-labels"><span>0%（直发基准）</span><span>${(scaleMax / 2).toFixed(1)}%</span><span>${scaleMax.toFixed(1)}%</span></div>
     <div class="vz-ruler-stage-slim">
       <div class="vz-ruler-track">
         <div class="vz-ruler-zone-online" style="width:${wOnline.toFixed(2)}%;${bestOnlinePct > 0 ? 'min-width:5px;' : ''}" title="在线实测已兑现净省"></div>
-        <div class="vz-ruler-zone-offline" style="left:${wOnline.toFixed(2)}%;width:${Math.max(0, wOff - wOnline).toFixed(2)}%" title="事后配对可见剩余空间"></div>
-        <div class="vz-ruler-zone-gap" style="left:${wOff.toFixed(2)}%;width:${Math.max(0, wUp - wOff).toFixed(2)}%" title="未定位数学松弛缺口"></div>
-        <div class="vz-ruler-zone-impossible" style="left:${wUp.toFixed(2)}%;width:${Math.max(0, 100 - wUp).toFixed(2)}%" title="数学证明不可达禁区"></div>
+        <div class="vz-ruler-zone-offline" style="left:${wOnline.toFixed(2)}%;width:${Math.max(0, wOff - wOnline).toFixed(2)}%" title="事后配对剩余空间"></div>
+        <div class="vz-ruler-zone-gap" style="left:${wOff.toFixed(2)}%;width:${Math.max(0, wUp - wOff).toFixed(2)}%" title="未定位数学缺口"></div>
+        <div class="vz-ruler-zone-impossible" style="left:${wUp.toFixed(2)}%;width:${Math.max(0, 100 - wUp).toFixed(2)}%" title="理论不可达区"></div>
       </div>
       ${tickHtml}
     </div>
     <div class="vz-milestone-grid ${markers.length >= 5 ? 'has-five' : ''}">${cardsHtml}</div>
     <div class="vz-ruler-foot">
-      <span><i class="vz-swatch vz-r-online"></i>在线实测已兑现（${champVer} 含动态多站与拆装）</span>
+      <span><i class="vz-swatch vz-r-online"></i>在线实测净省</span>
       <span><i class="vz-swatch vz-r-offline"></i>事后静态配对差额</span>
-      <span><i class="vz-swatch vz-r-gap"></i>松弛未定位缺口 (${fmtMoney(boundRun.unlocatedCost)})</span>
-      <span><i class="vz-swatch vz-r-forbid"></i>数学证书证明不可达区 (&gt;${upPct.toFixed(2)}%)</span>
+      <span><i class="vz-swatch vz-r-gap"></i>未定位缺口 (${fmtMoney(boundRun.unlocatedCost)})</span>
+      <span><i class="vz-swatch vz-r-forbid"></i>理论不可达区 (&gt;${upPct.toFixed(2)}%)</span>
     </div>
   </div>`;
 }

@@ -19,7 +19,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s ease;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 216, 255, 0.12), transparent 62%);
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--teal) 5%, transparent), transparent 62%);
 }
 
 .bento-spot:hover::after {
@@ -27,7 +27,7 @@
 }
 
 .bento-spot:hover {
-  border-color: rgba(0, 216, 255, 0.34);
+  border-color: color-mix(in srgb, var(--teal) 24%, var(--line));
   box-shadow: var(--shadow-hover);
 }
 
@@ -45,10 +45,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background:
-    radial-gradient(ellipse 65% 80% at 92% -20%, rgba(0, 216, 255, 0.16), transparent 60%),
-    radial-gradient(ellipse 55% 75% at 4% 115%, rgba(16, 229, 178, 0.14), transparent 60%),
-    var(--surface);
+  background: var(--surface);
 }
 
 .hero-top-row {
@@ -62,16 +59,15 @@
 .summary-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--teal);
-  padding: 4px 11px;
+  font-weight: 660;
+  letter-spacing: 0.06em;
+  color: var(--ink-strong);
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--tag-bg);
-  border: 1px solid rgba(16, 229, 178, 0.3);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
 }
 
 .hero-role-badge {
@@ -112,13 +108,13 @@
 }
 
 .hkpi:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 216, 255, 0.36);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--teal) 26%, var(--line));
 }
 
 .hkpi.primary {
-  background: linear-gradient(135deg, rgba(16, 229, 178, 0.11), rgba(0, 216, 255, 0.06));
-  border-color: rgba(16, 229, 178, 0.32);
+  background: var(--surface-soft);
+  border-color: color-mix(in srgb, var(--teal) 22%, var(--line));
 }
 
 .hkpi-head {
@@ -132,7 +128,7 @@
 
 .hkpi-num {
   display: block;
-  font: 700 clamp(24px, 2.15vw, 31px) / 1.2 var(--font-num);
+  font: 700 clamp(24px, 2.15vw, 30px) / 1.2 var(--font-num);
   letter-spacing: -0.028em;
   margin: 6px 0 3px;
   color: var(--ink-strong);
@@ -140,17 +136,7 @@
 }
 
 .hkpi.primary .hkpi-num {
-  background: linear-gradient(95deg, var(--teal), var(--cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-:root[data-mode="light"] .hkpi.primary .hkpi-num {
-  background: linear-gradient(95deg, var(--teal), var(--cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink-strong);
 }
 
 .hkpi-num em {
@@ -445,15 +431,15 @@
 /* Right: Live 21-Park Interactive Freight Radar (Bright Daylight & Dark Obsidian adaptive) */
 .bento-radar-card {
   position: relative;
-  min-height: 360px;
-  background: #040915;
-  border-color: rgba(0, 216, 255, 0.24);
+  min-height: 330px;
+  background: #0c0c0f;
+  border-color: var(--line);
   display: flex;
   flex-direction: column;
 }
 
 :root[data-mode="light"] .bento-radar-card {
-  background: linear-gradient(155deg, #f3f9ff 0%, #effcf7 55%, #f5f3ff 100%);
+  background: #f4f4f5;
   border-color: var(--line);
 }
 
@@ -462,14 +448,14 @@
 }
 
 :root[data-mode="light"] .radar-btn {
-  color: var(--cyan);
-  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink-strong);
+  background: rgba(255, 255, 255, 0.92);
   border-color: var(--line);
 }
 
 :root[data-mode="light"] .radar-btn:hover {
-  background: var(--cyan);
-  color: #ffffff;
+  background: var(--teal);
+  color: var(--accent-contrast);
 }
 
 :root[data-mode="light"] .radar-overlay-bot {
@@ -516,29 +502,29 @@
 }
 
 .radar-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #10e5b2;
-  animation: fwPulse 2s infinite;
+  background: var(--gain);
 }
 
 .radar-btn {
   font-size: 11.5px;
-  font-weight: 650;
+  font-weight: 600;
   padding: 5px 10px;
   border-radius: 8px;
-  color: #7dd3fc;
-  background: rgba(6, 15, 32, 0.78);
-  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #e4e4e7;
+  background: rgba(17, 17, 20, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   text-decoration: none;
   backdrop-filter: blur(8px);
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
 .radar-btn:hover {
-  background: rgba(0, 216, 255, 0.2);
-  color: #ffffff;
+  background: #fafafa;
+  border-color: #fafafa;
+  color: #09090b;
 }
 
 .radar-overlay-bot {
@@ -546,7 +532,7 @@
   z-index: 2;
   margin-top: auto;
   padding: 12px 16px 14px;
-  background: linear-gradient(180deg, transparent, rgba(4, 9, 21, 0.92) 48%);
+  background: linear-gradient(180deg, transparent, rgba(12, 12, 15, 0.92) 48%);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -559,7 +545,7 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   font-size: 11px;
-  color: #9cb4cf;
+  color: #a1a1aa;
 }
 
 .radar-legend span {
@@ -781,7 +767,7 @@
 
 .sb-range {
   width: 100%;
-  accent-color: #10e5b2;
+  accent-color: var(--teal);
   cursor: pointer;
   height: 6px;
 }

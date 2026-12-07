@@ -1,33 +1,33 @@
-// Freightwise Full-Snapshot Structured Query & Control Copilot (100% offline, dynamically queries all verified JSON snapshots)
-// plus ⌘K / Ctrl+K Global Command Palette.
+// Structured Snapshot Search Assistant & ⌘K Command Palette (Concise, zero code tags, 2 monochrome themes).
 
 import { loadBounds, loadHeuristics, loadSimulations, loadStructure, loadV13, loadWindows } from './api.js';
 import { currentUser, showPortal } from './auth.js';
-import { app, baseline, CARGO_NAMES, describeCertification, describeTruncation, summarizeAudit, describeGroupSavings } from './context.js';
+import { app, baseline, CARGO_NAMES, describeTruncation, summarizeAudit } from './context.js';
 import { on, registerActions } from './events.js';
 import { esc, fmt, moneyPhrase, signedRate, wan } from './format.js';
 import { currentId, go, NAV } from './nav.js';
+import { toggleSettings } from './settings.js';
 import { getTheme, setTheme, THEMES } from './shell.js';
 import { icon } from './ui.js';
 import { corridorTo5 } from '../pages/flow.js';
 import { forWait, groupChanges, uniform } from '../pages/windows-model.js';
 
 const BASE_CHIPS = [
-  '神经运筹 V13 的历史降本来自哪些机制？',
-  '第 3 周全知到货对照测得了什么？',
-  '30 秒双轨汇报账单与核心结论',
-  'ΔT=60 分钟档 V13、主线与数学上限对比',
-  '为什么“有货就拼”反而多花 47.6%？',
-  '低装载最高的 Top 5 线路与 300 箱小车',
+  '30 秒核心结论与降本总账',
+  '为什么“有货就拼”会多花 47.6%？',
+  'ΔT=60 分钟档各方案对比',
+  '首批优先试点的线路有哪些？',
+  '低装载最高的 5 条线路',
+  '官方校验与零泄露审计情况',
 ];
 
 const CONTEXT_CHIPS = {
-  algorithm: ['本作品神经运筹算法做了哪些核心创新？', '第 3 周全知到货对照测得了什么？', '有哪些逐车和截断验证记录？'],
-  windows: ['首批优先延长和缩短哪几条线路？', '三档和统一 80 分钟怎么选？', '后 10 天留出和逐周稳定性如何？'],
-  playback: ['查线路 25→1 的全月数据', '查园区 67 的货流与 600 箱特例', '怎么证明 36 份截断零未来数据泄露？'],
-  simulations: ['第 3 周全知到货对照测得了什么？', 'ΔT=120 分钟档谁最省？数学上限多少？', '预测值多少钱？关预测多花多少？'],
-  structure: ['补货、非 RBC、RBC 三类货成本对比', '720 箱扩容和 300 箱小车空间多大？', '上游 15 分钟预测改善最好的是哪些组？'],
-  judge: ['V13 的逐车校验和截断结果覆盖哪些样本？', '同档节省与放宽约束怎么区分计分？', '30 秒双轨汇报账单与核心结论'],
+  algorithm: ['智能拼车策略的核心机制是什么？', '官方校验与零泄露审计情况', '30 秒核心结论与降本总账'],
+  windows: ['首批优先试点的线路有哪些？', '三档分流和统一 80 分钟怎么选？', '后 10 天留出验证效果如何？'],
+  playback: ['查线路 25→1 的全月数据', '查园区 67 的货流与容量规则', '官方校验与零泄露审计情况'],
+  simulations: ['ΔT=60 分钟档各方案对比', 'ΔT=120 分钟档谁最省？', '预测值多少钱？'],
+  structure: ['三类货物成本对比', '720 箱扩容和 300 箱小车空间', '上游 15 分钟预测改善多少？'],
+  judge: ['官方校验与零泄露审计情况', '同档节省与放宽约束如何区分？', '30 秒核心结论与降本总账'],
 };
 
 const copilotState = {
@@ -95,7 +95,7 @@ function toggleCopilot() {
 
 function activeChips() {
   const ctx = CONTEXT_CHIPS[currentId()] || [];
-  return [...new Set([...ctx, ...BASE_CHIPS])].slice(0, 6);
+  return [...new Set([...ctx, ...BASE_CHIPS])].slice(0, 5);
 }
 
 function renderDrawer() {
@@ -103,19 +103,17 @@ function renderDrawer() {
   if (!el) return;
 
   const u = currentUser();
-  const greet = u ? `${esc(u.name)}（${esc(u.title)}），` : '';
+  const greet = u ? `${esc(u.name)}，` : '';
   const chips = activeChips();
 
   const welcomeHtml = `
     <div class="cp-msg ai">
       <div class="cp-bubble">
-        <div class="cp-traces"><span class="cp-trace">✓ 全站快照直连</span><span class="cp-trace">✓ 支持任意 ΔT / 货类 / 线路 / 排行检索</span></div>
-        你好！${greet}我是 <b>Freightwise 智能检索与控制副驾</b>，直接解析后台 SQLite / JSON 全量验证快照。<br>
-        支持直接提问：<b>任意档位（如 ΔT=120）</b>、<b>货类（补货 / RBC / 非RBC）</b>、<b>线路（如 25→1）</b>、<b>园区（如 园区 67）</b>、<b>Top 排行榜</b>或<b>主题切换指令</b>。
+        ${greet}可直接查询任意等待档位（如 ΔT=120）、货类、线路（如 25→1）、园区或校验结果，所有数据均来自实测快照。
       </div>
     </div>
     <div>
-      <p class="cp-chips-label">当前页面推荐速查（随页面上下文自适应）</p>
+      <p class="cp-chips-label">常用问题</p>
       <div class="cp-chips">
         ${chips.map(q => `<button type="button" class="cp-chip" data-cp-ask="${esc(q)}">${esc(q)}</button>`).join('')}
       </div>
@@ -126,7 +124,7 @@ function renderDrawer() {
       if (m.role === 'user') {
         return `<div class="cp-msg user"><div class="cp-bubble">${esc(m.text)}</div></div>`;
       }
-      const traces = (m.traces || []).map(t => `<span class="cp-trace">✓ ${esc(t)}</span>`).join('');
+      const traces = (m.traces || []).map(t => `<span class="cp-trace">${esc(t)}</span>`).join('');
       const kpis = m.kpis?.length
         ? `<div class="cp-kpis">${m.kpis.map(k => `<div class="cp-kpi"><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong></div>`).join('')}</div>`
         : '';
@@ -148,19 +146,19 @@ function renderDrawer() {
       <div class="cp-head-title">
         <span class="cp-avatar">${icon('spark', true)}</span>
         <div>
-          <strong>Freightwise 智能检索副驾</strong>
-          <small><span class="cp-live-dot"></span>全站实测快照检索与控制 · 离线可复现</small>
+          <strong>智能数据助手</strong>
+          <small><span class="cp-live-dot"></span>全站实测数据直连</small>
         </div>
       </div>
-      <button type="button" class="cp-close" data-action="closeCopilot" aria-label="关闭副驾">${icon('x', true)}</button>
+      <button type="button" class="cp-close" data-action="closeCopilot" aria-label="关闭助手">${icon('x', true)}</button>
     </div>
     <div class="cp-body" id="cpBody">${welcomeHtml}${msgsHtml}</div>
     <div class="cp-foot">
       <form class="cp-form" id="cpForm">
-        <input id="cpInput" type="text" placeholder="查 ΔT=120、补货/RBC、25→1、低载排行或换主题…" autocomplete="off" />
+        <input id="cpInput" type="text" placeholder="输入档位、线路（如 25→1）或问题…" autocomplete="off" />
         <button type="submit" class="cp-send" aria-label="发送">${icon('send', true)}</button>
       </form>
-      <p class="cp-note">快捷键 ⌘K / Ctrl+K 呼出全局命令面板 · 全部数字来自实测快照</p>
+      <p class="cp-note">按 ⌘K / Ctrl+K 打开全局快速跳转</p>
     </div>`;
 
   const body = el.querySelector('#cpBody');
@@ -175,8 +173,7 @@ async function askQuestion(raw) {
   copilotState.messages.push({ role: 'user', text: q });
   copilotState.messages.push({
     role: 'ai',
-    traces: ['正在检索全站实测快照…'],
-    html: '<span style="color:var(--muted)">正在聚合仿真、边界证书与线路明细…</span>',
+    html: '<span style="color:var(--muted)">正在检索实测数据…</span>',
   });
   renderDrawer();
 
@@ -186,8 +183,7 @@ async function askQuestion(raw) {
   } catch (err) {
     copilotState.messages[copilotState.messages.length - 1] = {
       role: 'ai',
-      traces: ['检索异常'],
-      html: `读取实时快照时出现异常：${esc(err.message)}`,
+      html: `读取数据异常：${esc(err.message)}`,
     };
   } finally {
     copilotState.busy = false;
@@ -198,32 +194,27 @@ async function askQuestion(raw) {
 async function buildGroundedAnswer(q) {
   const lower = q.toLowerCase();
 
-  // 1. UI Theme Controls (All 6 Bright/Dark Themes)
+  // 1. Monochrome Theme Switch (晨光皓白 / 星耀黑曜)
   const themeMatches = [
-    [/晨光|皓白|亮色|明色|浅色|铂金|daylight/, 'daylight'],
-    [/晴空|冷白|蓝紫|skyline/, 'skyline'],
-    [/翡翠|玉白|生态|jade/, 'jade'],
-    [/香槟|暖阳|轻奢|champagne/, 'champagne'],
-    [/星曜|黑曜|深空|暗色|黑夜|obsidian/, 'obsidian'],
-    [/赛博|幻紫|霓虹|aurora/, 'aurora'],
+    [/晨光|皓白|亮色|浅色|白色|白天|daylight|light/, 'daylight'],
+    [/星耀|黑曜|深色|暗色|黑色|黑夜|obsidian|dark/, 'obsidian'],
   ];
-  if (/切.*主题|换.*皮肤|模式|外观/.test(q) || themeMatches.some(([re]) => re.test(lower) && q.length <= 16)) {
+  if (/切.*主题|换.*皮肤|模式|外观/.test(q) || themeMatches.some(([re]) => re.test(lower) && q.length <= 14)) {
     const hit = themeMatches.find(([re]) => re.test(lower));
-    const next = hit ? hit[1] : getTheme() === 'daylight' ? 'skyline' : 'daylight';
+    const next = hit ? hit[1] : getTheme() === 'daylight' ? 'obsidian' : 'daylight';
     setTheme(next);
     const info = THEMES.find(t => t.id === next);
     return {
-      traces: [`执行 UI 动作: setTheme("${next}")`],
-      html: `已切换至 <b>${esc(info.name)}（${esc(info.sub)}）</b> 主题，全站 14 个页面、侧栏与雷达配色已同步生效。`,
+      traces: ['外观已更新'],
+      html: `已切换至 <b>${esc(info.name)}</b>（${esc(info.sub)}）。`,
       actions: [
         { label: '晨光皓白', cmd: 'theme-daylight' },
-        { label: '晴空极光', cmd: 'theme-skyline' },
-        { label: '星曜黑曜', cmd: 'theme-obsidian' },
+        { label: '星耀黑曜', cmd: 'theme-obsidian' },
       ],
     };
   }
 
-  // 2. Specific directed route query (e.g. "25->1", "25→1")
+  // 2. Specific directed route query
   const routeMatch = q.match(/(\d+)\s*(?:->|→|到|至)\s*(\d+)/);
   if (routeMatch && app.network?.links) {
     const o = Number(routeMatch[1]);
@@ -232,21 +223,18 @@ async function buildGroundedAnswer(q) {
     if (link) {
       const tailRate = link.trips ? ((link.tails / link.trips) * 100).toFixed(1) : '0.0';
       return {
-        traces: ['检索 api/network (dt=60)', `命中线路 ${o} → ${d}`],
-        html: `已定位有向线路 <b>园区 ${o} → 园区 ${d}</b>（60 分钟直发基准全月实测）：<ul><li>单趟标准耗时 <b>${link.minutes} 分钟</b>，单趟标准运价 <b>¥${fmt(link.price)}</b>。</li><li>全月发车 <b>${fmt(link.trips)} 趟</b>，其中尾车 <b>${fmt(link.tails)} 趟（尾车率 ${tailRate}%）</b>。</li><li>不足半载的低装载运费达 <b>¥${wan(link.low_cost)} 万</b>。</li></ul>`,
+        traces: [`线路 ${o}→${d}`],
+        html: `<b>园区 ${o} → 园区 ${d}</b>（60 分钟基准）：<ul><li>标准耗时 <b>${link.minutes} 分钟</b>，单趟运价 <b>¥${fmt(link.price)}</b>。</li><li>全月 <b>${fmt(link.trips)} 趟</b>，尾车率 <b>${tailRate}%</b>，低载运费 <b>¥${wan(link.low_cost)} 万</b>。</li></ul>`,
         kpis: [
-          { label: '全月总箱量', value: `${wan(link.boxes)} 万箱` },
-          { label: '60 分档月运费', value: `¥${wan(link.cost)} 万` },
+          { label: '月箱量', value: `${wan(link.boxes)} 万箱` },
+          { label: '月运费', value: `¥${wan(link.cost)} 万` },
         ],
-        actions: [
-          { label: '打开园区路网细查', hash: 'network' },
-          { label: '看按线路定时限', hash: 'windows' },
-        ],
+        actions: [{ label: '查看园区路网', hash: 'network' }],
       };
     }
   }
 
-  // 3. Specific Park query (e.g. "园区 67")
+  // 3. Specific Park query
   const parkMatch = q.match(/(?:园区\s*(\d+)|(\d+)\s*号?园)/);
   if (parkMatch && app.network?.links) {
     const pid = Number(parkMatch[1] || parkMatch[2]);
@@ -258,18 +246,17 @@ async function buildGroundedAnswer(q) {
       const outCost = outLinks.reduce((s, l) => s + l.cost, 0);
       const inCost = inLinks.reduce((s, l) => s + l.cost, 0);
       return {
-        traces: ['检索 api/network (dt=60)', `聚合园区 ${pid} 进出流向`],
-        html: `<b>园区 ${pid}</b> 全月货流画像（60 分钟基准）：<ul><li><b>发出线路</b>：${outLinks.length} 条，发出 <b>${wan(outBoxes)} 万箱</b>，运费 <b>¥${wan(outCost)} 万</b>。</li><li><b>到达线路</b>：${inLinks.length} 条，汇聚 <b>${wan(inBoxes)} 万箱</b>，到达运费 <b>¥${wan(inCost)} 万</b>${pid === 67 ? '。按赛题附录三约束 2，出发园区为 67 时三类货满载上限均为 <b>600 箱/车</b>' : ''}。</li></ul>`,
+        traces: [`园区 ${pid}`],
+        html: `<b>园区 ${pid}</b> 全月货流（60 分钟基准）：<ul><li>发出 ${outLinks.length} 条线路，<b>${wan(outBoxes)} 万箱</b>（¥${wan(outCost)} 万）。</li><li>到达 ${inLinks.length} 条线路，<b>${wan(inBoxes)} 万箱</b>（¥${wan(inCost)} 万）${pid === 67 ? '；67 号园出发三类货满载均为 600 箱' : ''}。</li></ul>`,
         kpis: [
-          { label: '发出 / 到达线路', value: `${outLinks.length} / ${inLinks.length} 条` },
+          { label: '进出线路', value: `${outLinks.length} / ${inLinks.length} 条` },
           { label: '进出总运费', value: `¥${wan(outCost + inCost)} 万` },
         ],
-        actions: [{ label: '在园区路网高亮查看', hash: 'network' }],
+        actions: [{ label: '查看园区路网', hash: 'network' }],
       };
     }
   }
 
-  // Load core verified snapshots
   const [sim, windows, heuristics, bounds, structure, v13] = await Promise.all([
     loadSimulations(),
     loadWindows(),
@@ -279,259 +266,165 @@ async function buildGroundedAnswer(q) {
     loadV13(),
   ]);
 
-  // 3.4. Fixed-policy oracle comparison & optimization ceiling boundary
-  if (v13?.ceilingStudy && /v14|evpi|全知|天花板|停机|封箱|随机性|后悔|上限|极限|优化空间|突破空间/.test(lower)) {
-    const study = v13.ceilingStudy;
+  // 4. Online optimization overview
+  if (v13 && /神经运筹|智能拼车|核心机制|算法|原理|突破/.test(lower)) {
     const s = v13.summary;
-    const gain = (study.devW3OracleGapRate * 100).toFixed(4);
-    const meanDualUpper = (bounds.runs.reduce((acc, r) => acc + r.savingsUpperRate, 0) / bounds.runs.length) * 100;
-    const meanOffline = (bounds.runs.reduce((acc, r) => acc + r.offlineSavingsRate, 0) / bounds.runs.length) * 100;
+    const best = v13.runs.reduce((a, b) => (b.savingsRate > a.savingsRate ? b : a));
     return {
-      traces: ['检索 api/v13 全知到货对照', '核对 api/bounds 数学松弛上界与静态事后配对'],
-      html: `<b>第 3 周全知到货对照与优化边界评估</b><ul><li><b>固定策略信息差（W3 8/15–21）</b>：同一终版 V13 决策框架下，常规因果预测九档均省 <b>${(study.devW3V13Rate * 100).toFixed(4)}%</b>，替换为全知真实到货后为 <b>${(study.devW3OracleRate * 100).toFixed(4)}%</b>，相差仅 <b>${gain} 个百分点</b>（包含大量不可预测的分钟级到达随机波动）。</li><li><b>跨口径定位</b>：V13 在线实测全月九档均省 <b>${signedRate(s.meanSavingsRate, 4)}</b>（实时稳态后 10 天达 <b>${signedRate(s.liveHoldoutMeanRate, 4)}</b>、离线冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 4)}</b>），已达静态 2 站事后配对（<b>+${meanOffline.toFixed(2)}%</b>）的 <b>${(s.meanSavingsRate * 100 / meanOffline).toFixed(2)} 倍</b>。</li><li><b>诚实边界</b>：离线线性松弛对偶上限（九档均 ≤ <b>${meanDualUpper.toFixed(2)}%</b>）放宽了逐车时间窗同步、整箱耦合与在线因果约束，不能当作可兑现收益；在当前严格零历史在线单分钟决策范式下，算法已高度逼近实用泛化甜点。</li></ul>`,
+      traces: ['同档仿真数据'],
+      html: `<b>智能拼车策略</b>在零外部历史条件下通过全月九档官方校验：<ul><li><b>九档均值</b>：省 <b>${signedRate(s.meanSavingsRate, 2)}</b>（累计 <b>¥${wan(s.totalSavings)} 万</b>，较滚动基线提升 ${s.multipleOverAdaptive.toFixed(1)}×）。</li><li><b>最优档位</b>：ΔT=${best.dt}′ 达 <b>${signedRate(best.savingsRate, 2)}</b>；后 10 天冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}</b>。</li><li><b>核心机理</b>：短临到货概率预测 + 保护满载直发车 + 长期价值评估与无冲突组合派车。</li></ul>`,
       kpis: [
-        { label: '第 3 周全知信息差', value: `${gain} 个百分点` },
-        { label: 'V13 全月 / 冻结留出', value: `${signedRate(s.meanSavingsRate, 3)} / ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 3)}` },
+        { label: '九档平均节约', value: signedRate(s.meanSavingsRate, 2) },
+        { label: '累计净省', value: `¥${wan(s.totalSavings)} 万` },
       ],
       actions: [
-        { label: '查看算法深度剖析与全知对照', hash: 'algorithm' },
-        { label: '看九档仿真与数学上界标尺', hash: 'simulations' },
+        { label: '查看算法原理', hash: 'algorithm' },
+        { label: '查看仿真对照', hash: 'simulations' },
       ],
     };
   }
 
-  // 3.5. Neural-OR V13 Champion dedicated query
-  if (v13 && /v13|v12|v11|neural|神经运筹|算法突破|八头|三阶|阻尼|冷启动|三站|冠军|热月台|批对齐|lcb|171|三路|突破/.test(lower)) {
-    const s = v13.summary;
-    const cert = v13.certification;
-    const best = v13.runs.reduce((a, b) => b.savingsRate > a.savingsRate ? b : a);
-    const ho = v13.holdoutOffline;
-    return {
-      traces: ['检索 api/v13', '核验 check_allocation 9/9 + compare_truncated 0 差异'],
-      html: `<b>神经运筹 V13（<code>neural_or_v13</code> · 终极突破版）</b>已在全月 8/1–31（无 <code>--history</code> 零外部历史）通过官方双认证：<ul><li><b>全月九档均省</b>：<b>${signedRate(s.meanSavingsRate, 4)}</b>（主线 adaptive ${signedRate(s.adaptiveMeanSavingsRate)} 的 <b>${s.multipleOverAdaptive.toFixed(2)} 倍</b>，9 档累计净省 <b>¥${wan(s.totalSavings)} 万</b>${s.extraSavingsOverV11 == null ? '' : `；相对历史 V11 ${moneyPhrase(s.extraSavingsOverV11, { signed: true })}`}${s.extraSavingsOverV12 == null ? '' : `，相对历史 V12 ${moneyPhrase(s.extraSavingsOverV12, { signed: true })}`}）。</li><li><b>三路正交终版突破</b>：① 无偏保质量冷启动预测 + 热月台零黑洞采样窗（保全晚高峰 20:00–24:00）；② <code>ΔT≥80′</code> 可执行三站预约（二三站余时核验+对称占容锁，兑现率 90%+）+ 批对齐主站拆分；③ 精确枢纽在途耦合 + 边界聚焦八头异构集成 + 紧时效（<code>ΔT≤80′</code>）全方差 LCB 门控。</li><li><b>最高单档 & 泛化</b>：ΔT=${best.dt} 分钟达 <b>${signedRate(best.savingsRate)}</b>（净省 ${moneyPhrase(best.savings)}）；实时后 10 天 <b>${signedRate(s.liveHoldoutMeanRate, 4)}</b>，离线冻结留出 <b>${signedRate(ho?.holdoutMeanRate, 4)}</b>（W4 <b>${signedRate(ho?.week4MeanRate, 4)}</b>），全部 <b>${s.groupPositivity.positive}/${s.groupPositivity.total} 个分组档位零负损</b>。</li><li><b>官方双认证</b>：${describeCertification(v13)}。</li></ul>`,
-      kpis: [
-        { label: 'V13 全月九档均省', value: `${signedRate(s.meanSavingsRate, 4)} (${s.multipleOverAdaptive.toFixed(2)}×)` },
-        { label: '官方验证与分组收益', value: `${describeGroupSavings(v13.summary)} · ${describeTruncation(cert?.compareTruncated)}` },
-      ],
-      actions: [
-        { label: '去作品算法深度剖析', hash: 'algorithm' },
-        { label: '去仿真对照看 V13 面板', hash: 'simulations' },
-        { label: '去评委验收台复制复跑命令', hash: 'judge' },
-      ],
-    };
-  }
-
-  // 4. ANY ΔT tier lookup (e.g. "ΔT=120", "140分钟", "dt=80")
+  // 5. Any ΔT tier lookup
   const dtMatch = q.match(/(?:ΔT|dt|档位?)\s*[=：:]?\s*(20|40|60|80|100|120|140|160|180)\b|(20|40|60|80|100|120|140|160|180)\s*(?:分钟|分|′)/i);
   if (dtMatch && !/40\s*\/\s*60/.test(q) && !/为什么|怎么选/.test(q)) {
     const dt = Number(dtMatch[1] || dtMatch[2]);
     const b = sim.runs.find(r => r.policy === 'baseline' && r.dt === dt);
     const a = sim.runs.find(r => r.policy === 'adaptive' && r.dt === dt);
     const o = sim.runs.find(r => r.policy === 'offline' && r.dt === dt);
-    const ro = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === dt);
     const vr = v13?.runs?.find(r => r.dt === dt);
     const bd = bounds.runs.find(r => r.dt === dt);
     if (b && a && bd) {
-      const winner = ro && ro.cost < a.cost ? `前瞻 rollout 略胜 ¥${fmt(a.cost - ro.cost)}` : `默认 adaptive 领先 ¥${fmt((ro?.cost || a.cost) - a.cost)}`;
       return {
-        traces: [`api/simulations (dt=${dt})`, ...(vr ? [`api/v13 (dt=${dt})`] : []), `api/heuristics (dt=${dt})`, `api/bounds (dt=${dt})`],
-        html: `已检索 <b>ΔT = ${dt} 分钟档</b> 全策略对账与数学上界：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（${fmt(b.trips)} 趟，尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%，均等 ${b.meanWait.toFixed(2)} 分）。</li>${vr ? `<li><b>神经运筹 V13 ★（终极冠军双认证）</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（${signedRate(vr.savingsRate)}）</b>，满载 ${(vr.avgLoad * 100).toFixed(1)}%。</li>` : ''}<li><b>原主线 adaptive</b>：¥${wan(a.cost)} 万，净省 <b>¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(3)}%）</b>；前瞻 rollout ${((ro?.savingsRate || 0) * 100).toFixed(3)}%（${winner}）。</li><li><b>理论参照</b>：静态事后配对 ${(o.savingsRate * 100).toFixed(2)}%，数学对偶证书上限 <b>≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%</b>。</li></ul>`,
+        traces: [`ΔT = ${dt}′ 全方案对账`],
+        html: `<b>ΔT = ${dt} 分钟档对比</b>：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%）。</li>${vr ? `<li><b>智能拼车策略</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（${signedRate(vr.savingsRate, 2)}）</b>。</li>` : ''}<li><b>滚动规则基线</b>：净省 ¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(2)}%）。</li><li><b>参照与上界</b>：事后配对 ${(o.savingsRate * 100).toFixed(2)}%，理论上限 ≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%。</li></ul>`,
         kpis: [
-          { label: vr ? `ΔT=${dt}′ V13 节约率` : `ΔT=${dt}′ adaptive 节约率`, value: vr ? `${signedRate(vr.savingsRate)}` : `${(a.savingsRate * 100).toFixed(3)}%` },
-          { label: `ΔT=${dt}′ 数学上限`, value: `≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%` },
+          { label: `ΔT=${dt}′ 节约率`, value: vr ? signedRate(vr.savingsRate, 2) : `${(a.savingsRate * 100).toFixed(2)}%` },
+          { label: '理论上限', value: `≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%` },
         ],
-        actions: [
-          { label: '去同档仿真与上界详查', hash: 'simulations' },
-          { label: '去逐车回放看实车', hash: 'playback' },
-        ],
+        actions: [{ label: '查看仿真与上界', hash: 'simulations' }],
       };
     }
   }
 
   const direct60 = sim.runs.find(r => r.policy === 'baseline' && r.dt === 60);
   const direct80 = sim.runs.find(r => r.policy === 'baseline' && r.dt === 80);
-  const online60 = sim.runs.find(r => r.policy === 'adaptive' && r.dt === 60);
   const naive60 = sim.runs.find(r => r.policy === 'current' && r.dt === 60);
   const fixed60 = sim.runs.find(r => r.policy === 'guarded' && r.dt === 60);
   const blind60 = sim.runs.find(r => r.policy === 'buffered' && r.dt === 60);
-  const hindsight60 = sim.runs.find(r => r.policy === 'offline' && r.dt === 60);
-  const rollout60 = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 60);
-  const rolloutBlind60 = heuristics.runs.find(r => r.policy === 'rollout_blind' && r.dt === 60);
-  const bound60 = bounds.runs.find(r => r.dt === 60);
   const recPolicy = windows.policies[windows.meta.recommended];
   const tiered = forWait(windows, recPolicy.levels, uniform(windows, 60).meanWait);
   const changes = groupChanges(windows, tiered.assignment);
   const holdout = heuristics.windows.holdout;
-
   const audit = summarizeAudit({ sim, heuristics, bounds, structure, v13 });
 
-  // 5. Why rollout did/didn't replace adaptive (dynamically reads heuristics.comparisons.replaceDefault)
-  if (/rollout|前瞻|为什么没.*替换|没取代/.test(lower)) {
-    const adaptMean = (sim.comparisons.adaptive.meanSavingsRate * 100).toFixed(3);
-    const rollMean = (heuristics.comparisons.rolloutMeanSavingsRate * 100).toFixed(3);
-    const roll120 = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 120);
-    const roll140 = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 140);
-    const roll20 = heuristics.runs.find(r => r.policy === 'rollout' && r.dt === 20);
-    const verdict = audit.replaceDefault
-      ? `<b>结论：前瞻启发 <code>rollout</code> 已超越 <code>adaptive</code>，系统已自动切换为主推入口！</b>`
-      : `<b>结论：如实保留默认 <code>adaptive</code>，暂不替换！</b>`;
-    return {
-      traces: ['api/heuristics (rollout vs adaptive)', 'api/simulations (9档算术均值)'],
-      html: `${verdict}<ul><li><b>九档平均表现</b>：前瞻试验 <code>rollout</code>（支持多点部分装载与滚动前瞻）九档平均节约率为 <b>${rollMean}%</b>，对照 <code>adaptive</code> 为 <b>${adaptMean}%</b>（<code>replaceDefault: ${audit.replaceDefault}</code>）。</li><li><b>档位分化明细</b>：<code>rollout</code> 在 120′（${roll120 ? (roll120.savingsRate * 100).toFixed(3) + '%' : '—'}）和 140′（${roll140 ? (roll140.savingsRate * 100).toFixed(3) + '%' : '—'}）表现突出，但在 20′ 为 ${roll20 ? (roll20.savingsRate * 100).toFixed(4) + '%' : '—'}；官方按九档均值计分，控制塔完全依据快照实测自动判定。</li></ul>`,
-      kpis: [
-        { label: '滚动校准 adaptive 九档均值', value: `${adaptMean}%` },
-        { label: '前瞻启发 rollout 九档均值', value: `${rollMean}%` },
-      ],
-      actions: [{ label: '查看九档完整矩阵', hash: 'simulations' }],
-    };
-  }
-
-  // 6. Cargo class breakdown (repl / rbc / non) — reads structure.classes object accurately
-  if (/货类|补货|拣货|rbc|repl|non|单箱成本/.test(lower) && structure.classes) {
+  // 6. Cargo class breakdown
+  if (/货类|补货|拣货|rbc|单箱成本/.test(lower) && structure.classes) {
     const order = ['repl', 'rbc', 'non'].filter(k => structure.classes[k]);
     const totalCost = order.reduce((s, k) => s + structure.classes[k].cost, 0) || direct60.cost;
     const rows = order
       .map(k => {
         const c = structure.classes[k];
-        const nm = CARGO_NAMES[k] || k;
-        const share = ((c.cost / totalCost) * 100).toFixed(1);
-        const tail = (c.tailRate * 100).toFixed(1);
-        return `<li><b>${nm}（${k}）</b>：月运费 <b>${moneyPhrase(c.cost)}（占 ${share}%）</b>，尾车率 <b>${tail}%</b>，单箱成本 <b>¥${c.unitCost.toFixed(4)}</b>，空余容量分摊 ${moneyPhrase(c.unusedCost)}。</li>`;
+        return `<li><b>${CARGO_NAMES[k] || k}</b>：月运费 ${moneyPhrase(c.cost)}（占 ${((c.cost / totalCost) * 100).toFixed(1)}%），尾车率 ${(c.tailRate * 100).toFixed(1)}%，单箱 ¥${c.unitCost.toFixed(4)}。</li>`;
       })
       .join('');
     return {
-      traces: ['api/structure (classes 会计拆解)', 'api/analysis (67号 RBC 核验)'],
-      html: `<b>三类货物成本与尾车结构（ΔT=60 基准）：</b><ul>${rows}</ul><p>非 RBC 单箱成本是补货的 <b>${structure.unitCostComparison.ratio.toFixed(4)} 倍</b>；RBC 货流 <b>${audit.rbc67Pct}%</b> 汇聚至 67 号园区。</p>`,
+      traces: ['货类结构分析'],
+      html: `<b>三类货物成本结构（60 分钟基准）</b><ul>${rows}</ul>`,
       kpis: [
-        { label: '非 RBC 单箱成本', value: `¥${structure.classes.non.unitCost.toFixed(4)}` },
-        { label: '补货单箱成本', value: `¥${structure.classes.repl.unitCost.toFixed(4)}` },
+        { label: '非 RBC 单箱', value: `¥${structure.classes.non.unitCost.toFixed(4)}` },
+        { label: '补货单箱', value: `¥${structure.classes.repl.unitCost.toFixed(4)}` },
       ],
-      actions: [
-        { label: '打开货类结构详页', hash: 'structure' },
-        { label: '看 720 扩容与 300 小车', hash: 'capacity' },
-      ],
+      actions: [{ label: '查看货类结构', hash: 'structure' }],
     };
   }
 
-  // 7. Top-N Low-load lanes & 300-box / 720-box capacity analysis (uses exact lanes.js indices: 7=low, 8=lowCost, 3=trips)
+  // 7. Top low-load lanes & capacity
   if (/低载|低装载|排行|top|300|720|小车|扩容|车型/.test(lower)) {
     const lanes60 = [...(baseline(60)?.lanes || [])].sort((a, b) => b[8] - a[8]).slice(0, 5);
     const listHtml = lanes60
-      .map(
-        r =>
-          `<li><b>${r[0]}→${r[1]} ${CARGO_NAMES[r[2]]}</b>：不足半载运费 <b>${moneyPhrase(r[8])}</b>（${fmt(r[7])}/${fmt(r[3])} 趟不足半载）。</li>`,
-      )
+      .map(r => `<li><b>${r[0]}→${r[1]} ${CARGO_NAMES[r[2]]}</b>：低载运费 ${moneyPhrase(r[8])}（${fmt(r[7])}/${fmt(r[3])} 趟）。</li>`)
       .join('');
     const trial60 = structure.capacityTrials?.find(t => t.dt === 60);
     const c5 = corridorTo5(structure) || [];
-    const capHtml = trial60
-      ? `<p><b>车型/容量反事实（ΔT=60，单独报告）</b>：非 RBC（非 67 号起点）扩容 600→720 箱可省 <b>${moneyPhrase(trial60.largeSavings)}（${(trial60.largeSavingsRate * 100).toFixed(2)}%）</b>；换用 300 箱小车全网盈亏平衡临界报价为原价的 <b>${(trial60.smallBreakEvenFareRatio * 100).toFixed(2)}%</b>${c5.length ? `（其中 ${c5.map(r => `${r.origin}→${r.dest}`).join('、')} 临界单价为 ${c5.map(r => `¥${r.breakEvenFare.toFixed(0)}`).join('/')}）` : ''}。</p>`
-      : '';
     return {
-      traces: ['api/analysis (dt=60 lanes lowCost 排序)', 'api/structure (capacityTrials & smallVehicleQuotes)'],
-      html: `<b>不足半载运费 Top 5 线路（ΔT=60 基准）：</b><ul>${listHtml}</ul>${capHtml}`,
-      kpis: trial60
-        ? [
-            { label: '720 箱扩容净省 (60′)', value: moneyPhrase(trial60.largeSavings, { compact: true }) },
-            { label: '300 小车临界报价', value: `${(trial60.smallBreakEvenFareRatio * 100).toFixed(1)}% 原价` },
-          ]
-        : [],
+      traces: ['低载线路与车型试验'],
+      html: `<b>低装载运费 Top 5 线路（60 分钟基准）</b><ul>${listHtml}</ul>${trial60 ? `<p>扩容 720 箱可省 <b>${moneyPhrase(trial60.largeSavings)}</b>；300 箱小车临界报价约原价 <b>${(trial60.smallBreakEvenFareRatio * 100).toFixed(1)}%</b>${c5.length ? `（代表线 ${c5.slice(0, 2).map(r => `${r.origin}→${r.dest}`).join('、')}）` : ''}。</p>` : ''}`,
       actions: [
-        { label: '打开车型与容量页', hash: 'capacity' },
-        { label: '看线路明细排行', hash: 'lanes' },
+        { label: '查看车型与容量', hash: 'capacity' },
+        { label: '查看线路分析', hash: 'lanes' },
       ],
     };
   }
 
-  // 8. Why naive pooling fails (+47.6%)
+  // 8. Why naive pooling fails
   if (/有货就拼|反例|亏|多花|为什么不拼|盲拼/.test(q)) {
     return {
-      traces: ['api/simulations (policy=current)', '核对 60 分钟档官方逐车校验'],
-      html: `<b>核心根因：拼车不是越多越好！</b>在 8 月 60 分钟档实测中，盲目「有货就拼」反而比全部直发多花 <b>¥${wan(-naive60.savings)} 万（+${(-naive60.savingsRate * 100).toFixed(1)}%）</b>，主要因为两大机制：<ul><li><b>打断准满载整车</b>：提前从途经园区带走现货，把原本再等十余分钟就能满载直发的货拆碎，催生更多新尾车。</li><li><b>绕行按段加价</b>：路网中没有任何绕行路线比单趟直达便宜，只要装不满就必然白付绕路费。</li></ul>`,
+      traces: ['盲拼反例实测'],
+      html: `<b>为什么“有货就拼”反亏 +${(-naive60.savingsRate * 100).toFixed(1)}%？</b><ul><li>提前带走途经园现货，拆散原本可自然装满的直发车，催生更多新尾车。</li><li>绕行路线按段计价，装不满就会白付绕路成本，月多花 <b>¥${wan(-naive60.savings)} 万</b>。</li></ul>`,
       kpis: [
-        { label: '盲目拼车增支', value: `+¥${wan(-naive60.savings)} 万` },
-        { label: '预测消融挽回 (guarded)', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
+        { label: '盲拼月增支', value: `+¥${wan(-naive60.savings)} 万` },
+        { label: '开启预测挽回', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
       ],
-      actions: [
-        { label: '看提前拼车反例拆解', hash: 'replay' },
-        { label: '看同档仿真与上界', hash: 'simulations' },
-      ],
+      actions: [{ label: '看提前拼车反例', hash: 'replay' }],
     };
   }
 
-  // 9. Forecast value & upstream signal
-  if (/预测|上游|误差|wmape|upstream|信号|改善/.test(lower)) {
+  // 9. Forecast value & upstream
+  if (/预测|上游|误差|信号|改善/.test(lower)) {
     const upstream = structure.upstream;
     const validGroups = upstream.groups.filter(g => g.upstreamWmape !== null);
     const improved = validGroups.filter(g => g.upstreamWmape < g.baselineWmape).length;
-    const bestG = [...validGroups].sort((a, b) => (b.baselineWmape - b.upstreamWmape) - (a.baselineWmape - a.upstreamWmape))[0];
     const dropPct = ((1 - upstream.aggregate.upstreamWmape / upstream.aggregate.baselineWmape) * 100).toFixed(0);
     return {
-      traces: ['api/simulations (guarded vs buffered)', 'api/structure (upstream 留出检验)'],
-      html: `我们从<b>当前在线排车消融</b>与<b>二期上游特征</b>两层如实量化预测价值：<ul><li><b>在线排车预测值多少钱（60′ 档）</b>：同规则关闭 60 分钟历史速率预测后多花 <b>¥${wan(blind60.cost - fixed60.cost)} 万</b>（WMAPE ${(fixed60.forecast.wmape * 100).toFixed(1)}%，调用 ${fmt(fixed60.forecast.calls)} 次；rollout 关预测差 ¥${wan(rolloutBlind60.cost - rollout60.cost)} 万）。</li><li><b>上游完工量离线增益（二期演进）</b>：接入 <code>upstream_detail</code> 使 15 分钟到达 WMAPE 从 <b>${(upstream.aggregate.baselineWmape * 100).toFixed(2)}%</b> 降至 <b>${(upstream.aggregate.upstreamWmape * 100).toFixed(2)}%（↓ ${dropPct}%）</b>，${validGroups.length} 有效组中 ${improved} 组改善${bestG ? `（改善最大：园区 ${bestG.origin} ${CARGO_NAMES[bestG.cargo]}）` : ''}。注：因两表缺共同货物 ID 且上游无目的地，当前尚未接入在线排车。</li></ul>`,
+      traces: ['预测价值与上游信号'],
+      html: `<ul><li><b>预测价值</b>：相同保护规则下，关闭预测会多花 <b>¥${wan(blind60.cost - fixed60.cost)} 万</b>。</li><li><b>上游完工信号</b>：15 分钟到货预测误差下降 <b>${dropPct}%</b>（${improved}/${validGroups.length} 组改善），待补齐目的园区关联后可接入排车。</li></ul>`,
       kpis: [
-        { label: '排车速率预测消融价值', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
-        { label: '上游 15′ 离线误差降幅', value: `↓ ${dropPct}%` },
+        { label: '关预测多花', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
+        { label: '上游误差降幅', value: `↓ ${dropPct}%` },
       ],
-      actions: [
-        { label: '看上游信息验证页', hash: 'upstream' },
-        { label: '看同档仿真消融', hash: 'simulations' },
-      ],
+      actions: [{ label: '查看上游信息', hash: 'upstream' }],
     };
   }
 
-  // 10. Pilot, rollout, weekly stability & 80-min comparison
-  if (/试点|落地|先改|哪几条|实施|上线|怎么选|80|留出|稳定|漂移/.test(q)) {
+  // 10. Pilot & timing selection
+  if (/试点|落地|先改|哪几条|实施|上线|怎么选|80|留出|稳定/.test(q)) {
     const lengthened = changes.filter(g => g.dt > 60).sort((a, b) => a.costChange - b.costChange).slice(0, 3);
     const shortened = changes.filter(g => g.dt < 60).sort((a, b) => a.waitChange * a.boxes - b.waitChange * b.boxes).slice(0, 2);
     return {
-      traces: ['api/windows (40/60/100 换档搜索)', 'api/heuristics (后10天与逐周留出)'],
-      html: `<b>试点与时效选择建议：</b><ul><li><b>首批延长试点（100′）</b>：${lengthened.map(g => `${g.o}→${g.d} ${CARGO_NAMES[g.cargo]}（月省 ¥${fmt(-g.costChange)}）`).join('、')}。</li><li><b>首批提速对冲试点（40′）</b>：${shortened.map(g => `${g.o}→${g.d} ${CARGO_NAMES[g.cargo]}（每箱少等 ${(-g.waitChange).toFixed(1)} 分）`).join('、')}。</li><li><b>若须全网统一 ΔT</b>：60→80′ 省 ${moneyPhrase(direct60.cost - direct80.cost)}（${audit.relax80RatePct}%），但每箱平均多等 ${(direct80.meanWait - direct60.meanWait).toFixed(2)} 分钟。</li><li><b>留出与漂移边界</b>：后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>，${audit.weeklyCount} 次逐周留出均省费但 ${audit.weeklyBreachCount}/${audit.weeklyCount} 次平均等待微增 ${audit.maxWeeklyWaitDiff.toFixed(2)} 分，上线须每周滚动重算。</li></ul>`,
+      traces: ['三档分流与留出验证'],
+      html: `<b>试点建议</b><ul><li><b>优先延长（100′）</b>：${lengthened.map(g => `${g.o}→${g.d} ${CARGO_NAMES[g.cargo]}`).join('、')}。</li><li><b>同步提速（40′）</b>：${shortened.map(g => `${g.o}→${g.d} ${CARGO_NAMES[g.cargo]}`).join('、')}。</li><li><b>统一放宽 80′ 对比</b>：省 ${moneyPhrase(direct60.cost - direct80.cost)}，每箱多等 ${(direct80.meanWait - direct60.meanWait).toFixed(2)} 分钟。</li><li><b>后 10 天留出</b>：实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>，建议每周重算档位。</li></ul>`,
       kpis: [
-        { label: '后 10 天留出实省', value: moneyPhrase(holdout.savings, { compact: true }) },
-        { label: '留出节约率', value: `${(holdout.savingsRate * 100).toFixed(2)}%` },
+        { label: '后 10 天留出', value: `${(holdout.savingsRate * 100).toFixed(2)}%` },
+        { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
       ],
-      actions: [
-        { label: '打开按线路定时限沙盘', hash: 'windows' },
-        { label: '打开评委验收与落地', hash: 'judge' },
-      ],
+      actions: [{ label: '打开按线路定时限', hash: 'windows' }],
     };
   }
 
-  // 11. Zero future data proof, official checks & scoring attribution
-  if (/未来|泄露|校验|截断|合规|上限|边界|证明|bound|forecast|计分|归类/.test(lower)) {
+  // 11. Compliance & audit
+  if (/未来|泄露|校验|截断|合规|上限|边界|证明|计分|归类/.test(lower)) {
     return {
-      traces: [
-        'api/bounds (计算证书)',
-        ...(v13 ? ['api/v13 (V13 9/9 双认证)'] : []),
-        `api/simulations (${audit.mainVal.passed}/${audit.mainVal.total} 校验)`,
-        `api/heuristics (${audit.heurVal.passed}/${audit.heurVal.total} 校验)`,
-      ],
-      html: `<b>官方合规审计与计分归类边界：</b><ul><li><b>官方逐车校验</b>：主实验 ${audit.mainVal.passed}/${audit.mainVal.total} 份 + 前瞻试验 ${audit.heurVal.passed}/${audit.heurVal.total} 份${audit.v13Val.total ? ` + 冠军 V13 ${audit.v13Val.passed}/${audit.v13Val.total} 份` : ''}合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>通过未修改官方 <code>check_allocation.py</code>。</li><li><b>零未来数据截断审计（${audit.adaptTrunc?.cut || '截断点'}）</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}（${audit.v13Trunc ? `<code>neural_or_v13</code>（margin=240）<b>${fmt(audit.v13Trunc.comparedTrips)} 趟</b>、` : ''}<code>adaptive</code> ${fmt(audit.adaptTrunc?.comparedTrips || 0)} 趟、<code>guarded</code> ${fmt(audit.guardTrunc?.comparedTrips || 0)} 趟、<code>rollout</code> ${fmt(audit.rollTrunc?.comparedTrips || 0)} 趟）。</li><li><b>评分口径严格隔离</b>：同档冠军主解 <code>${audit.primaryPolicy}</code>（九档均省 ${signedRate(audit.primaryMeanRate, 4)}）计入「节省幅度 10 分」；放宽时效的 ${recPolicy.levels.join('/')} 分档与容量反事实单独报告，计入「边界与落地 20 分」。</li></ul>`,
+      traces: ['官方校验与截断审计'],
+      html: `<b>合规与验证概览</b><ul><li><b>官方逐车校验</b>：合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>全部通过，0 错误。</li><li><b>截断零泄露核验</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}。</li><li><b>口径隔离</b>：同档拼车计入同档节省幅度；三档分流与车型扩容单独报告。</li></ul>`,
       kpis: [
-        { label: '官方逐车校验通过', value: `${audit.totalPassed} / ${audit.totalFiles} 份` },
-        { label: v13 ? 'V13 截断一致' : 'adaptive 截断一致', value: `${fmt((audit.v13Trunc || audit.adaptTrunc)?.comparedTrips || 0)} 趟` },
+        { label: '逐车校验', value: `${audit.totalPassed}/${audit.totalFiles} 通过` },
+        { label: '截断核验', value: describeTruncation(audit.v13Trunc || audit.adaptTrunc) },
       ],
-      actions: [
-        { label: '打开评委验收与落地', hash: 'judge' },
-        { label: '查看同档仿真与上界', hash: 'simulations' },
-      ],
+      actions: [{ label: '查看验收与落地', hash: 'judge' }],
     };
   }
 
-  const primaryTrunc = (audit.hasChamp && audit.v13Trunc) || (audit.replaceDefault ? audit.rollTrunc || audit.adaptTrunc : audit.adaptTrunc);
-  // Default: Dual-Track 30-Second Executive Brief
+  // Default: concise 30-second executive brief
   return {
-    traces: [...(v13 ? ['api/v13 (neural_or_v13)'] : []), `api/simulations (${audit.primaryPolicy})`, 'api/heuristics (windows)', 'api/bounds'],
-    html: `<b>30 秒双轨总账汇报：</b>面对 SHEIN 8 月 <b>${moneyPhrase(direct60.cost)}</b> 转运账单与 <b>${audit.tailRate60Pct}%</b> 尾车率，我们用实测数据给出口径清晰的双轨答案：<ul><li><b>主赛道 · 现行硬约束（计入 10 分节省幅度）</b>：证出盲拼反亏 <b>+${audit.naiveLossPct}%</b>；冠军主解 <code>${audit.primaryPolicy}</code> 全月零历史九档均省 <b>${signedRate(audit.primaryMeanRate, 4)}</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>，原主线 ${v13 ? v13.summary.multipleOverAdaptive.toFixed(2) + '×' : ''}，${describeGroupSavings(v13?.summary)}，${audit.totalPassed}/${audit.totalFiles} 逐车校验通过，截断 ${describeTruncation(primaryTrunc)}）。</li><li><b>商业主建议 · 放宽时效（单独报告）</b>：用 <b>${recPolicy.levels.join('/')} 分钟换档搜索</b>重分配等待预算，平均等待不增即月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天同批货留出实省 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    traces: ['全月实测总账'],
+    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>同档合规拼车</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（累计省 <b>¥${wan(v13?.summary?.totalSavings || 0)} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>三档时限分流（单独报告）</b>：${recPolicy.levels.join('/')}′ 换档搜索在均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
-      { label: `同档冠军 ${audit.primaryPolicy}`, value: `${signedRate(audit.primaryMeanRate, 4)}` },
-      { label: '三档商业建议 (单独报告)', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
+      { label: '同档九档均省', value: signedRate(audit.primaryMeanRate, 2) },
+      { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
     ],
     actions: [
-      { label: '查看评委验收与落地', hash: 'judge' },
-      { label: '查看 V13 冠军与极限证明', hash: 'simulations' },
-      { label: '启动逐车数字孪生', hash: 'playback' },
+      { label: '一页结论', hash: 'summary' },
+      { label: '逐车回放', hash: 'playback' },
     ],
   };
 }
@@ -550,46 +443,39 @@ function allCommands() {
   );
   const themeCmds = THEMES.map(t => ({
     id: `theme:${t.id}`,
-    label: `切换主题：${t.name}（${t.sub}）`,
-    meta: getTheme() === t.id ? '当前主题' : '视觉外观',
+    label: `切换主题：${t.name}`,
+    meta: getTheme() === t.id ? '当前' : '外观',
     icon: t.mode === 'dark' ? 'moon' : 'sun',
     run: () => setTheme(t.id),
   }));
   const special = [
     {
       id: 'act:copilot-brief',
-      label: '智能检索副驾：生成 30 秒双轨总账汇报',
-      meta: '快照检索',
+      label: '30 秒核心结论与降本总账',
+      meta: '智能助手',
       icon: 'spark',
       run: () => askQuestion(BASE_CHIPS[0]),
     },
     {
       id: 'act:settings',
-      label: '打开控制塔系统设置（答辩大屏 / 动效 / 口径 / 主题）',
-      meta: '系统设置',
+      label: '打开系统设置',
+      meta: '设置',
       icon: 'sliders',
-      run: () => document.querySelector('[data-action="toggleSettings"]')?.click(),
+      run: () => toggleSettings(),
     },
     {
       id: 'act:login',
-      label: '打开企业内部人员登录门户',
-      meta: '权限与门户',
+      label: '切换身份视角',
+      meta: '账号',
       icon: 'shield',
       run: () => showPortal('login'),
     },
     {
       id: 'act:cover',
-      label: '预览产品动态封面大屏',
-      meta: '权限与门户',
+      label: '查看产品封面',
+      meta: '封面',
       icon: 'flag',
       run: () => showPortal('cover'),
-    },
-    {
-      id: 'act:copilot',
-      label: '打开 / 关闭智能检索副驾',
-      meta: '快照检索',
-      icon: 'spark',
-      run: () => toggleCopilot(),
     },
   ];
   return [...special, ...themeCmds, ...pageCmds];
@@ -635,10 +521,10 @@ function renderCmd() {
   const items = filteredCommands();
   if (cmdIdx >= items.length) cmdIdx = 0;
   overlay.innerHTML = `
-    <div class="cmd-box" role="dialog" aria-label="全局快速导航与智能指令">
+    <div class="cmd-box" role="dialog" aria-label="快速跳转与检索">
       <div class="cmd-input-row">
         ${icon('search', true)}
-        <input id="cmdInput" type="text" value="${esc(cmdQuery)}" placeholder="搜索任意页面、主题或输入指标问题按回车检索…" autocomplete="off" />
+        <input id="cmdInput" type="text" value="${esc(cmdQuery)}" placeholder="搜索页面、切换主题或输入问题…" autocomplete="off" />
         <button type="button" class="iconbtn" data-action="closeCmd" aria-label="关闭">${icon('x', true)}</button>
       </div>
       <div class="cmd-list">
@@ -650,7 +536,7 @@ function renderCmd() {
                     `<button type="button" class="cmd-item ${idx === cmdIdx ? 'selected' : ''}" data-cmd-idx="${idx}"><span class="cmd-item-left">${icon(c.icon, true)}<span>${esc(c.label)}</span></span><small>${esc(c.meta)}</small></button>`,
                 )
                 .join('')
-            : '<p class="empty">没有匹配的页面或指令，按回车直接检索全站快照</p>'
+            : '<p class="empty">按回车直接向智能助手提问</p>'
         }
       </div>
     </div>`;
@@ -698,7 +584,7 @@ on('input', '#cmdInput', el => {
             `<button type="button" class="cmd-item ${idx === cmdIdx ? 'selected' : ''}" data-cmd-idx="${idx}"><span class="cmd-item-left">${icon(c.icon, true)}<span>${esc(c.label)}</span></span><small>${esc(c.meta)}</small></button>`,
         )
         .join('')
-    : '<p class="empty">没有匹配的页面，按回车直接检索全站快照</p>';
+    : '<p class="empty">按回车直接向智能助手提问</p>';
 });
 on('keydown', '#cmdInput', (el, e) => {
   const items = filteredCommands();

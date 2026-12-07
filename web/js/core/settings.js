@@ -1,6 +1,6 @@
-// Control-Tower Global Settings Studio (Slide-over Drawer, persistent in localStorage, live-applied across CSS, Canvas & Pages).
+// Global Settings Slide-Over Drawer (2 monochrome themes, display density, motion, currency & default ΔT).
 
-import { logoutUser, showPortal } from './auth.js';
+import { showPortal } from './auth.js';
 import { on, registerActions } from './events.js';
 import { esc } from './format.js';
 import { getTheme, setTheme, THEMES } from './shell.js';
@@ -9,11 +9,11 @@ import { icon } from './ui.js';
 const SETTINGS_KEY = 'fw_settings_v1';
 
 export const DEFAULT_SETTINGS = {
-  density: 'standard', // 'presentation' | 'standard' | 'compact'
-  motion: 'vivid', // 'vivid' | 'balanced' | 'reduced'
+  density: 'standard',
+  motion: 'balanced',
   spotlight: true,
   skipPortal: false,
-  currencyUnit: 'wan', // 'wan' | 'yuan'
+  currencyUnit: 'wan',
   defaultDt: 60,
 };
 
@@ -40,7 +40,7 @@ export function saveSettings(patch) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(current));
   } catch {
-    // Ignore storage errors in sandboxed iframes.
+    // Ignore storage errors.
   }
   applySettingsToDom();
   window.dispatchEvent(new CustomEvent('fw-settings-change', { detail: { ...current } }));
@@ -63,7 +63,7 @@ export function resetSettings() {
 export function applySettingsToDom() {
   const root = document.documentElement;
   root.dataset.density = current.density || 'standard';
-  root.dataset.motion = current.motion || 'vivid';
+  root.dataset.motion = current.motion || 'balanced';
   root.dataset.spotlight = current.spotlight ? 'on' : 'off';
   root.dataset.currency = current.currencyUnit || 'wan';
 }
@@ -87,9 +87,10 @@ export function initSettings() {
   window.addEventListener('fw-theme-change', () => {
     if (drawerOpen) renderSettingsDrawer();
   });
+  window.addEventListener('fw-open-settings', () => openSettings());
 }
 
-function openSettings() {
+export function openSettings() {
   lastFocusBeforeSettings = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   drawerOpen = true;
   document.body.classList.add('settings-open');
@@ -117,7 +118,7 @@ export function closeSettings() {
   lastFocusBeforeSettings = null;
 }
 
-function toggleSettings() {
+export function toggleSettings() {
   if (drawerOpen) closeSettings();
   else openSettings();
 }
@@ -132,8 +133,8 @@ function renderSettingsDrawer() {
       <div class="set-head-title">
         <span class="set-avatar">${icon('sliders', true)}</span>
         <div>
-          <strong>控制塔系统设置</strong>
-          <small>实时生效 · 本地持久化配置</small>
+          <strong>系统设置</strong>
+          <small>实时生效 · 本地保存</small>
         </div>
       </div>
       <button type="button" class="cp-close" data-action="closeSettings" aria-label="关闭设置">${icon('x', true)}</button>
@@ -141,7 +142,7 @@ function renderSettingsDrawer() {
 
     <div class="set-body">
       <section class="set-group">
-        <div class="set-group-title">视觉主题皮肤（4 明亮通透 · 2 深空大屏）</div>
+        <div class="set-group-title">外观主题（黑白双色）</div>
         <div class="set-theme-grid">
           ${THEMES.map(
             t => `<button type="button" class="set-theme-card ${t.id === activeTheme ? 'active' : ''}" data-set-theme="${t.id}">
@@ -153,39 +154,39 @@ function renderSettingsDrawer() {
       </section>
 
       <section class="set-group">
-        <div class="set-group-title">展示密度与答辩大屏缩放</div>
-        <div class="set-seg" role="radiogroup" aria-label="展示密度">
-          <button type="button" class="${current.density === 'presentation' ? 'on' : ''}" data-setting-density="presentation">答辩大屏<small>大字号高冲击</small></button>
-          <button type="button" class="${current.density === 'standard' ? 'on' : ''}" data-setting-density="standard">标准指挥舱<small>均衡默认</small></button>
-          <button type="button" class="${current.density === 'compact' ? 'on' : ''}" data-setting-density="compact">高密分析<small>同屏更多指标</small></button>
+        <div class="set-group-title">排版密度</div>
+        <div class="set-seg" role="radiogroup" aria-label="排版密度">
+          <button type="button" class="${current.density === 'presentation' ? 'on' : ''}" data-setting-density="presentation">演示大屏<small>大字号</small></button>
+          <button type="button" class="${current.density === 'standard' ? 'on' : ''}" data-setting-density="standard">标准<small>默认</small></button>
+          <button type="button" class="${current.density === 'compact' ? 'on' : ''}" data-setting-density="compact">紧凑<small>高密度</small></button>
         </div>
       </section>
 
       <section class="set-group">
-        <div class="set-group-title">可视化动效与粒子流光强度</div>
+        <div class="set-group-title">动效强度</div>
         <div class="set-seg" role="radiogroup" aria-label="动效强度">
-          <button type="button" class="${current.motion === 'vivid' ? 'on' : ''}" data-setting-motion="vivid">满血极光<small>100% 粒子流</small></button>
-          <button type="button" class="${current.motion === 'balanced' ? 'on' : ''}" data-setting-motion="balanced">柔和流畅<small>低耗能 60%</small></button>
-          <button type="button" class="${current.motion === 'reduced' ? 'on' : ''}" data-setting-motion="reduced">静默护眼<small>零动画模式</small></button>
+          <button type="button" class="${current.motion === 'vivid' ? 'on' : ''}" data-setting-motion="vivid">完整<small>动态效果</small></button>
+          <button type="button" class="${current.motion === 'balanced' ? 'on' : ''}" data-setting-motion="balanced">柔和<small>默认</small></button>
+          <button type="button" class="${current.motion === 'reduced' ? 'on' : ''}" data-setting-motion="reduced">精简<small>无动画</small></button>
         </div>
       </section>
 
       <section class="set-group">
-        <div class="set-group-title">数据口径与默认演示档位</div>
+        <div class="set-group-title">指标口径</div>
         <div class="set-row">
           <div>
-            <b>货币展示口径</b>
-            <small>实时切换瀑布流与决策沙盘金额单位</small>
+            <b>金额单位</b>
+            <small>切换图表与沙盘金额显示</small>
           </div>
           <div class="set-mini-seg">
             <button type="button" class="${current.currencyUnit === 'wan' ? 'on' : ''}" data-setting-unit="wan">万元</button>
-            <button type="button" class="${current.currencyUnit === 'yuan' ? 'on' : ''}" data-setting-unit="yuan">精确到元</button>
+            <button type="button" class="${current.currencyUnit === 'yuan' ? 'on' : ''}" data-setting-unit="yuan">元</button>
           </div>
         </div>
         <div class="set-row">
           <div>
-            <b>默认锁定 ΔT 档位</b>
-            <small>一页结论与前沿剧场初始聚焦时限档</small>
+            <b>默认等待档位</b>
+            <small>初始展示的 ΔT 档位</small>
           </div>
           <div class="set-mini-seg">
             ${[40, 60, 80, 100]
@@ -198,31 +199,23 @@ function renderSettingsDrawer() {
       </section>
 
       <section class="set-group">
-        <div class="set-group-title">交互体验与门户访问策略</div>
+        <div class="set-group-title">访问偏好</div>
         <label class="set-toggle-row">
           <div>
-            <b>卡片光标追踪聚光灯（Spotlight）</b>
-            <small>鼠标掠过 Bento 面板时呈现液态光晕高光</small>
-          </div>
-          <input type="checkbox" data-setting-toggle="spotlight" ${current.spotlight ? 'checked' : ''} />
-        </label>
-        <label class="set-toggle-row">
-          <div>
-            <b>评委免拦直通模式</b>
-            <small>开启后新开标签页自动跳过封面与登录页直达主控台</small>
+            <b>跳过封面直达主界面</b>
+            <small>下次打开直接进入一页结论</small>
           </div>
           <input type="checkbox" data-setting-toggle="skipPortal" ${current.skipPortal ? 'checked' : ''} />
         </label>
         <div class="set-quick-links">
-          <button type="button" class="btn" data-setting-action="previewCover">✦ 预览动态封面</button>
-          <button type="button" class="btn" data-setting-action="previewLogin">🔐 切换内部登录</button>
+          <button type="button" class="btn" data-setting-action="previewCover">产品封面</button>
+          <button type="button" class="btn" data-setting-action="previewLogin">切换登录</button>
         </div>
       </section>
     </div>
 
     <div class="set-foot">
-      <button type="button" class="btn" data-setting-action="exportConfig">${icon('download', true)}导出配置 JSON</button>
-      <button type="button" class="btn" data-setting-action="resetAll">恢复默认设置</button>
+      <button type="button" class="btn" data-setting-action="resetAll">恢复默认</button>
     </div>`;
 }
 
@@ -251,12 +244,5 @@ on('click', '[data-setting-action]', el => {
     showPortal('login');
   } else if (act === 'resetAll') {
     resetSettings();
-  } else if (act === 'exportConfig') {
-    const payload = { theme: getTheme(), ...current, exportedAt: new Date().toISOString() };
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-    a.download = 'freightwise_control_tower_settings.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 });

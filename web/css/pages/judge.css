@@ -6,10 +6,7 @@
   grid-template-columns: minmax(0, 1.3fr) auto;
   gap: 20px;
   align-items: center;
-  background:
-    radial-gradient(ellipse 60% 90% at 95% 0%, rgba(0, 216, 255, 0.14), transparent 60%),
-    radial-gradient(ellipse 50% 80% at 0% 100%, rgba(16, 229, 178, 0.12), transparent 60%),
-    var(--surface);
+  background: var(--surface);
 }
 
 .judge-banner h2 {
@@ -41,10 +38,7 @@
 
 .judge-score-ring strong {
   font: 800 32px/1.15 var(--font-num);
-  background: linear-gradient(120deg, var(--teal), var(--cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink-strong);
 }
 
 .judge-score-ring span {

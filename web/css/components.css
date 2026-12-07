@@ -34,19 +34,20 @@
 .btn:hover,
 .sel:hover {
   border-color: var(--teal);
-  box-shadow: 0 0 0 3px rgba(16, 185, 158, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 8%, transparent);
 }
 
 .btn.primary {
-  background: linear-gradient(135deg, #076c60, #0284c7);
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 4px 14px rgba(5, 133, 116, 0.25);
+  background: var(--teal);
+  color: var(--accent-contrast);
+  border-color: var(--teal);
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.14);
 }
 
 .btn.primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.32);
+  opacity: 0.9;
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.18);
 }
 
 .btn:disabled {
@@ -240,14 +241,14 @@
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--teal), var(--cyan));
-  opacity: 0.72;
+  height: 2px;
+  background: var(--teal);
+  opacity: 0.18;
 }
 
 .kpi:hover {
-  transform: translateY(-2px);
-  border-color: rgba(16, 185, 158, 0.36);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--teal) 28%, var(--line));
   box-shadow: var(--shadow-hover);
 }
 

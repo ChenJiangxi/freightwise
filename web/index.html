@@ -3,33 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#073d38">
-  <title>Freightwise · SHEIN 智联履约决策控制塔</title>
+  <meta name="theme-color" content="#ffffff">
+  <title>Freightwise · 园区转运决策平台</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&family=Source+Serif+4:opsz,wght@8..60,600..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&family=Source+Serif+4:opsz,wght@8..60,600..800&display=swap">
   <script>
     (function(){
-      var map={daylight:'daylight',skyline:'skyline',jade:'jade',champagne:'champagne',obsidian:'obsidian',aurora:'aurora',light:'daylight',platinum:'daylight',dark:'obsidian',gilded:'obsidian'};
-      var darkSet={obsidian:1,aurora:1};
+      var darkMap={obsidian:1,aurora:1,dark:1,gilded:1};
       var root=document.documentElement;
       try{
         var raw=localStorage.getItem('fw_theme_v5');
-        var t=map[raw]||'daylight';
+        var isDark=Boolean(darkMap[raw]);
+        var t=isDark?'obsidian':'daylight';
         root.dataset.theme=t;
-        root.dataset.mode=darkSet[t]?'dark':'light';
+        root.dataset.mode=isDark?'dark':'light';
         var sRaw=localStorage.getItem('fw_settings_v1');
         var s=sRaw?JSON.parse(sRaw):{};
         root.dataset.density=s.density||'standard';
-        root.dataset.motion=s.motion||'vivid';
+        root.dataset.motion=s.motion||'balanced';
         root.dataset.spotlight=s.spotlight===false?'off':'on';
         root.dataset.currency=s.currencyUnit||'wan';
       }catch(e){
         root.dataset.theme='daylight';
         root.dataset.mode='light';
         root.dataset.density='standard';
-        root.dataset.motion='vivid';
+        root.dataset.motion='balanced';
         root.dataset.spotlight='on';
         root.dataset.currency='wan';
       }

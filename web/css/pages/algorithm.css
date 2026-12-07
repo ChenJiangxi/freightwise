@@ -6,22 +6,20 @@
 .algo-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  padding: 28px 30px 24px;
-  background:
-    radial-gradient(640px 260px at 94% 4%, color-mix(in srgb, var(--teal) 15%, transparent), transparent 64%),
-    radial-gradient(500px 220px at 6% 96%, color-mix(in srgb, var(--violet) 12%, transparent), transparent 64%),
-    var(--surface);
+  border-radius: 16px;
+  padding: 24px 26px 22px;
+  background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow);
 }
 
 .algo-hero::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--teal), var(--cyan), var(--violet));
+  height: 2px;
+  background: var(--teal);
+  opacity: 0.25;
 }
 
 .algo-hero-top {
@@ -83,8 +81,8 @@
 }
 
 .algo-metric.is-champ {
-  border-color: color-mix(in srgb, #10b981 46%, var(--line));
-  background: color-mix(in srgb, #10b981 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--teal) 28%, var(--line));
+  background: var(--surface-soft);
 }
 
 .algo-metric small {
@@ -106,7 +104,7 @@
 }
 
 .algo-metric.is-champ strong {
-  color: #059669;
+  color: var(--gain);
 }
 
 .algo-metric span {
@@ -158,10 +156,13 @@
 }
 
 .algo-arch-tab.on {
-  border-color: #059669;
-  background: color-mix(in srgb, #10b981 11%, var(--surface));
-  color: var(--ink-strong);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.12);
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--accent-contrast);
+}
+
+.algo-arch-tab.on b {
+  color: var(--accent-contrast);
 }
 
 .algo-arch-svg {
@@ -169,8 +170,8 @@
   height: auto;
   display: block;
   padding: 6px 4px 2px;
-  border-radius: 14px;
-  background: radial-gradient(760px 260px at 50% 0%, color-mix(in srgb, var(--cyan) 5%, transparent), transparent 72%);
+  border-radius: 12px;
+  background: transparent;
 }
 
 .algo-node {
@@ -180,13 +181,12 @@
 
 .algo-node:hover .algo-node-bg {
   stroke: var(--teal);
-  stroke-width: 2.3;
+  stroke-width: 2;
 }
 
 .algo-node.is-active .algo-node-bg {
-  stroke: #059669;
-  stroke-width: 2.6;
-  filter: drop-shadow(0 8px 18px rgba(5, 150, 105, 0.2));
+  stroke: var(--teal);
+  stroke-width: 2.4;
 }
 
 .algo-flow-dash {
@@ -324,7 +324,7 @@
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
-  color: #fff;
+  color: var(--accent-contrast);
   background: var(--teal);
 }
 
@@ -433,9 +433,9 @@
 }
 
 .algo-step-pill.on {
-  border-color: #059669;
-  background: color-mix(in srgb, #10b981 10%, var(--surface));
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.14);
+  border-color: var(--teal);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .algo-step-pill small {
@@ -447,7 +447,7 @@
 }
 
 .algo-step-pill.on small {
-  color: #059669;
+  color: var(--ink-strong);
 }
 
 .algo-step-pill b {

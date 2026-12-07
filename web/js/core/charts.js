@@ -170,67 +170,67 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
         },
         {
           label: '盲目拼车',
-          sub: `+${model.naiveRatePct}% 陷阱`,
+          sub: `+${model.naiveRatePct}%`,
           from: baseWan,
           to: naiveWan,
           topVal: fmtMoneyVal(model.naiveCost - model.baseCost, true),
           kind: 'loss',
           bridgeTo: naiveWan,
-          tip: `<b>反例警示：盲目“有货就拼” (current)</b><br>增支：<b>${fmtMoneyVal(model.naiveCost - model.baseCost, true)}（+${model.naiveRatePct}%）</b>，总成本升至 ${fmtMoneyVal(model.naiveCost)}`,
+          tip: `<b>反例：有货就拼</b><br>月增支 <b>${fmtMoneyVal(model.naiveCost - model.baseCost, true)}（+${model.naiveRatePct}%）</b>`,
         },
         {
           label: '10%门槛',
-          sub: '无预测 buffered',
+          sub: '关闭预测',
           from: naiveWan,
           to: bufferedWan,
           topVal: fmtMoneyVal(model.bufferedCost - model.naiveCost, true),
           kind: 'tradeoff',
           bridgeTo: bufferedWan,
-          tip: `<b>仅加 10% 费用保护门槛（关预测 buffered）</b><br>相对盲拼少亏 ${fmtMoneyVal(model.naiveCost - model.bufferedCost)}，但无预测仍高达 ${fmtMoneyVal(model.bufferedCost)}`,
+          tip: `<b>加 10% 门槛（关闭预测）</b><br>相对盲拼少亏 ${fmtMoneyVal(model.naiveCost - model.bufferedCost)}，总成本 ${fmtMoneyVal(model.bufferedCost)}`,
         },
         {
-          label: '开速率预测',
-          sub: '消融救回',
+          label: '开启预测',
+          sub: '消融挽回',
           from: bufferedWan,
           to: guardedWan,
           topVal: fmtMoneyVal(model.guardedCost - model.bufferedCost, true),
           kind: 'gain',
           bridgeTo: guardedWan,
-          tip: `<b>开启 60′ 历史速率预测（guarded vs buffered）</b><br>纯预测消融直接挽回 <b>${fmtMoneyVal(model.forecastRescueCost)}</b>，成本骤降至 ${fmtMoneyVal(model.guardedCost)}`,
+          tip: `<b>开启短时预测</b><br>直接挽回 <b>${fmtMoneyVal(model.forecastRescueCost)}</b>，成本降至 ${fmtMoneyVal(model.guardedCost)}`,
         },
         ...(hasV13
           ? [
               {
-                label: '神经运筹跃迁',
-                sub: 'V13 三路突破',
+                label: '智能优化',
+                sub: '在途与组合',
                 from: guardedWan,
                 to: v13Wan,
                 topVal: fmtMoneyVal(model.v13Cost - model.guardedCost, true),
                 kind: 'gain',
                 bridgeTo: v13Wan,
-                tip: `<b>规则保护 → 神经运筹 V13 终版跃迁</b><br>叠加无偏冷启动短临预测、在途装货与精确耦合八头价值网络，60′ 档再降本 <b>${fmtMoneyVal(model.guardedCost - model.v13Cost)}</b>`,
+                tip: `<b>在线拼车优化跃迁</b><br>60′ 档进一步降本 <b>${fmtMoneyVal(model.guardedCost - model.v13Cost)}</b>`,
               },
               {
-                label: 'V13 终版',
-                sub: `9档均省+${model.v13MeanPct}%`,
+                label: '智能拼车',
+                sub: `9档均省+${Number(model.v13MeanPct).toFixed(2)}%`,
                 from: yMin,
                 to: v13Wan,
                 topVal: fmtMoneyVal(model.v13Cost),
-                badge: `60′ 净省 ${fmtMoneyVal(model.v13Save)} (−${model.v13RatePct}%)`,
+                badge: `60′ 净省 ${fmtMoneyVal(model.v13Save)}`,
                 kind: 'final',
-                tip: `<b>同档冠军主策略 neural_or_v13（零外部历史 · 官方双认证）</b><br>60′ 档总运费 ${fmtMoneyVal(model.v13Cost)}，净省 <b>${fmtMoneyVal(model.v13Save)}（−${model.v13RatePct}%）</b>；九档均省 <b>+${model.v13MeanPct}%</b>（原主线 ${model.meanOnlinePct}% 的 5.33×）`,
+                tip: `<b>同档智能拼车</b><br>60′ 总运费 ${fmtMoneyVal(model.v13Cost)}，净省 <b>${fmtMoneyVal(model.v13Save)}（−${model.v13RatePct}%）</b>；九档均省 +${Number(model.v13MeanPct).toFixed(2)}%`,
               },
             ]
           : [
               {
-                label: '滚动主策略',
+                label: '滚动校准',
                 sub: `九档均省${model.meanOnlinePct}%`,
                 from: yMin,
                 to: adaptiveWan,
                 topVal: fmtMoneyVal(model.adaptiveCost),
                 badge: `60′ 净省 ${fmtMoneyVal(model.adaptiveSave)}`,
                 kind: 'final',
-                tip: `<b>默认参赛主策略 adaptive（周滚动校准防过拟合）</b><br>相对固定 guarded 仅微调 ${fmtMoneyVal(model.adaptiveCost - model.guardedCost, true)}，全九档零负节省、均省 <b>${model.meanOnlinePct}%</b>`,
+                tip: `<b>滚动校准策略</b><br>九档均省 <b>${model.meanOnlinePct}%</b>`,
               },
             ]),
       ]
@@ -470,23 +470,23 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
         const saveWan = ((r60.cost - champRun60.cost) / 10000).toFixed(2);
         const aTip = esc(
           isV13
-            ? `<b>同档冠军：神经运筹 V13（ΔT=60′ · 严守 7 项硬约束）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，平均等待 <b>${champRun60.meanWait.toFixed(2)} 分</b>（略短于直发 23.62′）<br>同档净省 <b>${fmtMoneyVal(champRun60.savings)}（+${(champRun60.savingsRate * 100).toFixed(3)}%）</b>，不放宽时效即击穿前沿！`
-            : `<b>同档默认主策略 adaptive（ΔT=60′）</b><br>严格遵守现行 7 项硬约束，总运费 <b>${fmtMoneyVal(champRun60.cost)}</b><br>当前档净省 <b>${fmtMoneyVal(champRun60.savings)}</b>（+${(champRun60.savingsRate * 100).toFixed(3)}%）`,
+            ? `<b>同档智能拼车（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，平均等待 <b>${champRun60.meanWait.toFixed(2)} 分</b><br>同档净省 <b>${fmtMoneyVal(champRun60.savings)}（+${(champRun60.savingsRate * 100).toFixed(2)}%）</b>`
+            : `<b>同档滚动策略（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，净省 <b>${fmtMoneyVal(champRun60.savings)}</b>`,
         );
         const v13Callout = isV13
           ? (() => {
-              const px = Math.min(W - pad.r - 186, ax + 34);
+              const px = Math.min(W - pad.r - 178, ax + 34);
               const py = Math.max(pad.t + 16, ay - 22);
-              return `<path d="M${(ax + 7).toFixed(1)} ${(ay - 3).toFixed(1)} L${(px - 8).toFixed(1)} ${py.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}" fill="none" stroke="var(--violet)" stroke-width="1.3" opacity="0.88" />
+              return `<path d="M${(ax + 7).toFixed(1)} ${(ay - 3).toFixed(1)} L${(px - 8).toFixed(1)} ${py.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}" fill="none" stroke="var(--gain)" stroke-width="1.3" opacity="0.88" />
                 <g transform="translate(${px.toFixed(1)}, ${py.toFixed(1)})">
-                  <rect x="0" y="-12" width="184" height="22" rx="6" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.3" />
-                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--violet)">◆ 同档 V13 60′ −¥${saveWan}万</text>
+                  <rect x="0" y="-12" width="176" height="22" rx="6" fill="var(--surface)" stroke="var(--gain)" stroke-width="1.2" />
+                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--gain)">◆ 同档拼车 60′ −¥${saveWan}万</text>
                 </g>`;
             })()
           : '';
         return `<g class="pt-special" tabindex="0" role="group" data-tip="${aTip}">
           ${v13Callout}
-          <polygon points="${ax.toFixed(1)},${(ay - 7.5).toFixed(1)} ${(ax + 7.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 7.5).toFixed(1)} ${(ax - 7.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--violet)" stroke="var(--surface)" stroke-width="2" />
+          <polygon points="${ax.toFixed(1)},${(ay - 7.5).toFixed(1)} ${(ax + 7.5).toFixed(1)},${ay.toFixed(1)} ${ax.toFixed(1)},${(ay + 7.5).toFixed(1)} ${(ax - 7.5).toFixed(1)},${ay.toFixed(1)}" fill="var(--gain)" stroke="var(--surface)" stroke-width="2" />
         </g>`;
       })()
     : '';
@@ -509,23 +509,22 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
   return `<svg class="pareto-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="时效与成本二维帕累托前沿剧场">
     <defs>
       <linearGradient id="paretoGlow" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#f59e0b"/>
-        <stop offset="45%" stop-color="#00d8ff"/>
-        <stop offset="100%" stop-color="#10e5b2"/>
+        <stop offset="0%" stop-color="var(--muted)"/>
+        <stop offset="100%" stop-color="var(--teal)"/>
       </linearGradient>
       <linearGradient id="paretoArea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#00d8ff" stop-opacity="0.22"/>
-        <stop offset="100%" stop-color="#10e5b2" stop-opacity="0.01"/>
+        <stop offset="0%" stop-color="var(--teal)" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="var(--teal)" stop-opacity="0.01"/>
       </linearGradient>
       <radialGradient id="sweetSpot" cx="0%" cy="100%" r="75%">
-        <stop offset="0%" stop-color="#10e5b2" stop-opacity="0.14"/>
-        <stop offset="100%" stop-color="#10e5b2" stop-opacity="0"/>
+        <stop offset="0%" stop-color="var(--gain)" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="var(--gain)" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <rect x="${pad.l}" y="${pad.t}" width="${plotW}" height="${plotH}" fill="url(#sweetSpot)" rx="6" />
     ${gridSvg}
-    <text x="${pad.l + 8}" y="${H - pad.b - 8}" font-size="10.5" font-weight="650" fill="var(--teal)" opacity="0.88">↙ 理想高效区（等得更短 + 花得更少）</text>
-    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">全网平均每箱等待时长（分钟）→ 气泡=尾车率 · ◆ 紫菱=${v13Run60 ? '同档V13 60′' : '60′主策略'} · ★ 青星=三档换档</text>
+    <text x="${pad.l + 8}" y="${H - pad.b - 8}" font-size="10.5" font-weight="650" fill="var(--muted)">↙ 更短等待 · 更低运费</text>
+    <text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">平均等待（分钟）· 气泡大小 = 尾车率 · ◆ 同档拼车 · ★ 三档分流</text>
     <path d="${areaPath}" fill="url(#paretoArea)" />
     <path d="${linePath}" fill="none" stroke="url(#paretoGlow)" stroke-width="3" class="viz-draw-line" style="--dash-len:1000" />
     ${naiveSvg}
@@ -646,13 +645,13 @@ export function renderForecastRadial(baselineWmape, upstreamWmape, improved, tot
       </svg>
     </div>
     <div class="fr-meta">
-      <span class="fr-kicker">预测价值（规则消融 + V13 在线 + 二期上游）</span>
+      <span class="fr-kicker">预测准确度与收益</span>
       <div class="fr-bars">
-        <div><span>仅月台历史 15′</span><b>${bPct}%</b></div>
-        <div><span>融合上游流 15′</span><b class="gain">${uPct}%</b></div>
-        ${vPct ? `<div><span>V13 在线短临 60′</span><b class="gain">${vPct}%</b></div>` : ''}
+        <div><span>月台历史 15′</span><b>${bPct}%</b></div>
+        <div><span>融合上游 15′</span><b class="gain">${uPct}%</b></div>
+        ${vPct ? `<div><span>在线短临 60′</span><b class="gain">${vPct}%</b></div>` : ''}
       </div>
-      <p>规则消融挽回 <b>¥${directForecastValWan} 万</b>；V13 已在线落地园区级质量守恒脉冲；离线 15′ 上游 <b>${improved}/${total} 组</b>改善。</p>
+      <p>关闭预测多花 <b>¥${directForecastValWan} 万</b>；上游信号使 <b>${improved}/${total} 组</b>预测误差下降。</p>
     </div>
   </div>`;
 }

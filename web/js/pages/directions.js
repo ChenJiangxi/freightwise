@@ -77,14 +77,14 @@ function content(sim, flow, windows, v13) {
   ${card(
     v13 && v13Cur
       ? {
-          badge: tag('同档终极冠军 · 官方双认证'),
+          badge: tag('同档合规 · 校验通过'),
           icon: 'truck',
-          title: '以在线神经运筹 V13 替代静态规则做跨园拼车',
-          value: `${(v13.summary.meanSavingsRate * 100).toFixed(4)}<small>% 九档平均净节约率（主线 ${v13.summary.multipleOverAdaptive.toFixed(2)}×）</small>`,
-          text: `盲目“有货就拼”在 ${CASE_DT}′ 档暴亏 +${pct(blind.cost - a.cost, a.cost, 2)}，原滚动校准仅省 ${wan(online.savings)} 万元；终版 V13 在零外部历史下 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 3)}），9 档累计净省 ¥${wan(v13.summary.totalSavings)} 万且 ${describeGroupSavings(v13.summary)}。`,
-          how: '融合无偏保质量冷启动与热月台零黑洞采样、ΔT≥80′ 可执行三站预约与批对齐拆分、精确在途耦合阻尼三阶八头集成与紧时效 LCB 门控，单分钟精确 MWIS 去冲突发车。',
-          limits: `${describeCertification(v13)}；离线 8/22 冻结留出达 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 3)}，跨月正式上线仍需持续监控单日货流漂移。`,
-          actions: `<a class="btn primary" href="#algorithm">深度剖析 V13</a><button type="button" class="btn" data-direction="simulation">看策略仿真</button>${textButton('看提前拼车反例', 'data-direction="case"')}`,
+          title: '以在线智能拼车替代静态规则',
+          value: `${(v13.summary.meanSavingsRate * 100).toFixed(2)}<small>% 九档平均节约率</small>`,
+          text: `盲目“有货就拼”在 ${CASE_DT}′ 档增支 +${pct(blind.cost - a.cost, a.cost, 1)}；在线智能拼车在 60′ 档省 ${wan(v13Cur.savings)} 万元（${signedRate(v13Cur.savingsRate, 2)}），九档累计省 ¥${wan(v13.summary.totalSavings)} 万。`,
+          how: '结合短临到货预测、自然满载车保护与同分钟无冲突组合，在现行约束下自动识别高收益顺路拼车。',
+          limits: `9/9 档通过官方逐车与截断校验；离线留出验证省 ${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}，上线后需持续监控日度货流变化。`,
+          actions: `<a class="btn primary" href="#algorithm">查看算法原理</a><button type="button" class="btn" data-direction="simulation">看仿真对照</button>${textButton('看盲拼反例', 'data-direction="case"')}`,
         }
       : {
           badge: tag('同档仿真已验证'),
