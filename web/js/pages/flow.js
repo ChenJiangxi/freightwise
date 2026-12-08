@@ -151,7 +151,7 @@ function upstreamContent() {
 
   const conclusionCard = u?.available
     ? `<section class="exec-lead" aria-label="预测效果结论">
-        ${panelHead('预测效果结论', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`, tag('预测验证'))}
+        ${panelHead('预测效果结论', `全网 ${u.groups.length} 个起点园区×货类组 · ${fmt(a.calls)} 个 15 分钟留出窗口`)}
         <p class="explain">在严格时间留出验证中，加入上游完工量后，15 分钟到货预测误差（WMAPE）从 <b>${pct(a.baselineWmape, 1, 2)}</b> 降至 <b>${pct(a.upstreamWmape, 1, 2)}</b>（相对下降 <b>${pct(a.relativeErrorReduction, 1, 2)}</b>），在 <b>${improved}/${u.groups.length} 组</b>误差下降，且去除共同日内周期后仍存在真实领先相关性。</p>
       </section>`
     : '';

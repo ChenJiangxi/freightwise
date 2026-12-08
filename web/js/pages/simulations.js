@@ -93,9 +93,9 @@ function content() {
     })
     .join('');
 
-  return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span>${textButton(`官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过 · 截断 0 差异`, 'data-sim="validation"')}</div>
+  return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span></div>
   <section class="exec-lead" aria-label="验证结论">
-    ${panelHead('验证结论', '对比现行直发基准与优化方法在全部 9 个时限档位的实测表现', tag('验证结论'))}
+    ${panelHead('验证结论', '对比现行直发基准与优化方法在全部 9 个时限档位的实测表现')}
     <p class="explain">在固定等待时限（<b>ΔT = 20–180 分钟</b>）下，优化方法 9 档全部净省，平均节约率 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 <b>${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元</b>）；全部结果通过官方逐车校验（<b>${audit.totalPassed}/${audit.totalFiles}</b>）与截断重跑核验（<b>0 差异</b>），后 10 天样本外留出与四周独立切分均稳定为正。</p>
   </section>
   <section class="kpis">
