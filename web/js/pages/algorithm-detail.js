@@ -147,7 +147,7 @@ function makePage(id) {
     render() {
       return `<header class="page-head"><div><h1>${p.label}</h1></div></header>
         <section class="method-hero algo-hero">
-          <div class="algo-hero-top"><span class="algo-kicker">${p.label}</span><span class="tag">方法模块 ${p.number} / 03</span></div>
+          <div class="algo-hero-top"><span class="algo-kicker">短临预测与反事实价值协同驱动的在线智能优化算法</span><span class="tag">模块 ${p.number} / 03</span></div>
           <h2 class="algo-hero-title">${p.title}</h2><p class="algo-hero-sub">${p.intro}</p>
           <div class="method-question"><small>要回答的问题</small><strong>${p.question}</strong></div>
         </section>

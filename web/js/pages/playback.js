@@ -12,7 +12,7 @@ import { render } from '../core/router.js';
 import { getSettings } from '../core/settings.js';
 import { icon, options } from '../core/ui.js';
 
-const POLICIES = { baseline: '当前业务（全部直发）', adaptive: '优化方法（智能拼车）' };
+const POLICIES = { baseline: '当前业务（全部直发）', adaptive: '滚动校准拼车（对照仿真）' };
 const LAST_MINUTE = 1439;
 const SPEEDS = [1, 5, 10, 30, 60];
 

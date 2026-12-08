@@ -26,7 +26,7 @@ export const NAV = [
     title: '量化验证',
     pages: [
       { id: 'upstream', label: '预测效果验证', icon: 'trend' },
-      { id: 'simulations', label: '优化方法验证', icon: 'bars' },
+      { id: 'simulations', label: '优化算法验证', icon: 'bars' },
       { id: 'playback', label: '逐车动态仿真', icon: 'replay' },
     ],
   },

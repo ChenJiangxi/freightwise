@@ -193,7 +193,7 @@ function renderPortal() {
     </header>
 
     <section class="cover-center">
-      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>园区转运分析、优化与仿真</div>
+      <div class="cover-eyebrow"><span class="cover-eyebrow-dot"></span>短临预测与反事实价值协同驱动的在线智能优化算法</div>
       <h1 class="cover-h1">
         拼一车，省一程？
         <span class="shimmer">基于真实数据的园区转运降本方案</span>
@@ -217,7 +217,7 @@ function renderPortal() {
         <p>15 分钟到货预测误差降幅</p>
       </article>
       <article class="cover-pillar">
-        <small>固定时限 · 优化方法</small>
+        <small>固定时限 · 在线智能优化算法</small>
         <strong class="amber" id="cmChecks">↓ ${m.onlineMean}</strong>
         <p id="cmOnline">九档平均降本 · 平均月降 ¥${m.onlineSaveWan} 万</p>
       </article>

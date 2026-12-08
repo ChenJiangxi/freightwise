@@ -1,6 +1,8 @@
 // Data loaded at start-up and state shared between pages.
 
 export const CARGO_NAMES = { repl: '补货', non: '非 RBC 拣货', rbc: 'RBC 拣货' };
+export const METHOD_NAME = '短临预测与反事实价值协同驱动的在线智能优化算法';
+export const METHOD_SHORT = '在线智能优化算法';
 
 export const cargoOptions = () => [['all', '全部货类'], ...Object.entries(CARGO_NAMES)];
 
@@ -130,7 +132,7 @@ export function summarizeAudit({ sim, heuristics, bounds, structure, v13, v11 } 
   const replaceDefault = Boolean(heuristics?.comparisons?.replaceDefault);
   const primaryPolicy = hasChamp ? champPolicy : replaceDefault ? 'rollout' : 'adaptive';
   const primaryLabel = hasChamp
-    ? champ?.meta?.name || `神经运筹 ${champVersion}`
+    ? METHOD_NAME
     : replaceDefault
       ? '前瞻启发（rollout）'
       : '滚动校准（adaptive）';

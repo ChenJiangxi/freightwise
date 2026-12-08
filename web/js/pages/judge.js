@@ -50,7 +50,7 @@ function buildJudgeConclusion({ sim, windows, v13, heuristics }) {
   const policy = windows.policies[windows.meta.recommended];
   const base = uniform(windows, 60);
   const tiered = forWait(windows, policy.levels, base.meanWait);
-  const sameTier = v13 ? `固定等待时限下，8 月九档平均节约率为 <b>${signedRate(v13.summary.meanSavingsRate, 2)}</b>，逐车校验 9/9 通过。` : '固定等待时限下的拼车结果需结合逐档验证查看。';
+  const sameTier = v13 ? `固定等待时限下，采用<b>短临预测与反事实价值协同驱动的在线智能优化算法</b>，8 月九档平均节约率为 <b>${signedRate(v13.summary.meanSavingsRate, 2)}</b>，逐车校验 9/9 通过。` : '固定等待时限下的拼车结果需结合逐档验证查看。';
   const adjusted = baseline ? `按线路调整至 ${policy.levels.join('/')} 分钟、平均等待不超过统一 60 分钟基准时，直发测算月省 <b>${moneyPhrase(baseline.cost - tiered.cost)}</b>；部分线路等待上限延长。40/60/100 分钟参考方案的 P95 等待为 <b>${heuristics.windows.full.heuristic.p95Wait} 分钟</b>。` : '';
   return panelHead('落地结论', '8 月样本测算 · 固定时限与调整时限分别核算', tag('实施边界')) + `<p class="explain">${sameTier}${adjusted}两类方案分别评估。落地时可先并行试跑、核对发车建议，再选取线路开展试点，并结合下游截单要求与实际运力安排实施。</p>`;
 }
@@ -103,7 +103,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     <div>
       <span class="summary-kicker">${icon('shield', true)}落地与展望</span>
       <h2>明确适用条件与成本代价，给出分阶段上线计划</h2>
-      <p>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>时效扩展：调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万）。</p>
+      <p>固定时限下，在线智能优化算法九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>时效扩展：调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万）。</p>
     </div>
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>
@@ -202,7 +202,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     ${panelHead('后续可探索方向', '从车型、路线、数据、时效和现场变化等角度，进一步拓展运输优化', tag('未来展望'))}
     <div class="roadmap-steps">
       <div class="roadmap-step"><span class="roadmap-phase">方向 01 · 车型</span><h3>联合选择车型与发车方案</h3><p>结合不同车型的容量、运价和可用数量，研究小批量货流使用小车或高峰线路使用大车的条件，并核对装卸、场地与实际报价。</p></div>
-      <div class="roadmap-step"><span class="roadmap-phase">方向 02 · 路线</span><h3>扩展多站路线与车辆协同</h3><p>现有方法已支持部分多站候选；后续可探索更广的候选路线、车辆与站点资源协同，并权衡绕行、求解速度和到货不确定性。</p></div>
+      <div class="roadmap-step"><span class="roadmap-phase">方向 02 · 路线</span><h3>扩展多站路线与车辆协同</h3><p>现有算法已支持部分多站候选；后续可探索更广的候选路线、车辆与站点资源协同，并权衡绕行、求解速度和到货不确定性。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 03 · 数据</span><h3>接入更及时的上游信息</h3><p>完善上游完工与目的园区的关联，结合波次和生产进度，评估更早的到货信号如何改善预测与发车安排。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 04 · 时效</span><h3>统筹运输成本与服务时效</h3><p>结合不同货类的截单要求与延迟代价，探索差异化等待时限，并研究等待时限与拼车方案的联合决策。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 05 · 执行</span><h3>应对现场动态变化</h3><p>考虑车辆晚到、货量波动或装卸受阻等情况，研究计划的滚动调整和异常后的备用派车方案。</p></div>

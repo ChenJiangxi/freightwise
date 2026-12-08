@@ -201,36 +201,36 @@ export function renderCostWaterfallChart(model, mode = 'savings') {
         ...(hasV13
           ? [
               {
-                label: '智能优化',
+                label: '价值与组合',
                 sub: '在途与组合',
                 from: guardedWan,
                 to: v13Wan,
                 topVal: fmtMoneyVal(model.v13Cost - model.guardedCost, true),
                 kind: 'gain',
                 bridgeTo: v13Wan,
-                tip: `<b>在线拼车优化跃迁</b><br>60′ 档进一步降本 <b>${fmtMoneyVal(model.guardedCost - model.v13Cost)}</b>`,
+                tip: `<b>反事实价值协同与组合优化</b><br>60′ 档进一步降本 <b>${fmtMoneyVal(model.guardedCost - model.v13Cost)}</b>`,
               },
               {
-                label: '优化方法',
+                label: '优化算法',
                 sub: `9档均省+${Number(model.v13MeanPct).toFixed(2)}%`,
                 from: yMin,
                 to: v13Wan,
                 topVal: fmtMoneyVal(model.v13Cost),
                 badge: `60′ 净省 ${fmtMoneyVal(model.v13Save)}`,
                 kind: 'final',
-                tip: `<b>优化方法（同档拼车）</b><br>60′ 总运费 ${fmtMoneyVal(model.v13Cost)}，净省 <b>${fmtMoneyVal(model.v13Save)}（−${model.v13RatePct}%）</b>；九档均省 +${Number(model.v13MeanPct).toFixed(2)}%`,
+                tip: `<b>短临预测与反事实价值协同驱动的在线智能优化算法</b><br>60′ 总运费 ${fmtMoneyVal(model.v13Cost)}，净省 <b>${fmtMoneyVal(model.v13Save)}（−${model.v13RatePct}%）</b>；九档均省 +${Number(model.v13MeanPct).toFixed(2)}%`,
               },
             ]
           : [
               {
-                label: '优化方法',
+                label: '优化算法',
                 sub: `九档均省${model.meanOnlinePct}%`,
                 from: yMin,
                 to: adaptiveWan,
                 topVal: fmtMoneyVal(model.adaptiveCost),
                 badge: `60′ 净省 ${fmtMoneyVal(model.adaptiveSave)}`,
                 kind: 'final',
-                tip: `<b>优化方法</b><br>九档均省 <b>${model.meanOnlinePct}%</b>`,
+                tip: `<b>短临预测与反事实价值协同驱动的在线智能优化算法</b><br>九档均省 <b>${model.meanOnlinePct}%</b>`,
               },
             ]),
       ]
@@ -470,8 +470,8 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
         const saveWan = ((r60.cost - champRun60.cost) / 10000).toFixed(2);
         const aTip = esc(
           isV13
-            ? `<b>优化方法（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，平均等待 <b>${champRun60.meanWait.toFixed(2)} 分</b><br>同档净省 <b>${fmtMoneyVal(champRun60.savings)}（+${(champRun60.savingsRate * 100).toFixed(2)}%）</b>`
-            : `<b>优化方法（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，净省 <b>${fmtMoneyVal(champRun60.savings)}</b>`,
+            ? `<b>短临预测与反事实价值协同驱动的在线智能优化算法（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，平均等待 <b>${champRun60.meanWait.toFixed(2)} 分</b><br>同档净省 <b>${fmtMoneyVal(champRun60.savings)}（+${(champRun60.savingsRate * 100).toFixed(2)}%）</b>`
+            : `<b>短临预测与反事实价值协同驱动的在线智能优化算法（ΔT=60′）</b><br>总运费 <b>${fmtMoneyVal(champRun60.cost)}</b>，净省 <b>${fmtMoneyVal(champRun60.savings)}</b>`,
         );
         const v13Callout = isV13
           ? (() => {
@@ -480,7 +480,7 @@ export function renderParetoTheaterChart(baselineRuns, tieredPoint, naivePoint, 
               return `<path d="M${(ax + 7).toFixed(1)} ${(ay - 3).toFixed(1)} L${(px - 8).toFixed(1)} ${py.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}" fill="none" stroke="var(--gain)" stroke-width="1.3" opacity="0.88" />
                 <g transform="translate(${px.toFixed(1)}, ${py.toFixed(1)})">
                   <rect x="0" y="-12" width="176" height="22" rx="6" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.2" />
-                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--violet)">◆ 优化方法 60′ −¥${saveWan}万</text>
+                  <text x="9" y="2.5" font-size="10.2" font-weight="700" font-family="var(--font-num)" fill="var(--violet)">◆ 优化算法 60′ −¥${saveWan}万</text>
                 </g>`;
             })()
           : '';

@@ -247,10 +247,10 @@ function buildHtml(v13) {
   return `
   <section class="algo-hero">
     <div class="algo-hero-top">
-      <span class="algo-kicker">${icon('cpu', true)}园区转运优化方法</span>
+      <span class="algo-kicker">${icon('cpu', true)}核心优化算法</span>
       <span class="tag">严格零历史 · 9/9 官方校验通过</span>
     </div>
-    <h2 class="algo-hero-title">短临预测与反事实价值学习协同驱动的在线拼车优化方法</h2>
+    <h2 class="algo-hero-title">短临预测与反事实价值协同驱动的在线智能优化算法</h2>
     <p class="algo-hero-sub">不改变现行时限和车型约束、不使用外部历史，8 月九档平均降本 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>${moneyPhrase(s.totalSavings / (v13.runs?.length || 9))}</b>）。</p>
     <div class="algo-hero-metrics">
       <div class="algo-metric is-champ">
@@ -276,8 +276,8 @@ function buildHtml(v13) {
     </div>
   </section>
 
-  <section class="panel bento-spot section" aria-label="方法拆解">
-    ${panelHead('方法拆解：预测、价值评估与拼车决策', '先看清楚三个环节分别解决什么问题，再看求解流程与单分钟示例', tag('方法概览'))}
+  <section class="panel bento-spot section" aria-label="算法拆解">
+    ${panelHead('算法拆解：短临预测、反事实价值评估与在线决策', '先看清楚三个环节分别解决什么问题，再看求解流程与单分钟示例', tag('算法概览'))}
     <div class="roadmap-steps">
       <div class="roadmap-step">
         <span class="roadmap-phase">01 · 到货预测</span>
@@ -399,7 +399,7 @@ async function load() {
     paint();
     const meta = document.querySelector('#pageMeta');
     if (meta) {
-      meta.innerHTML = `<span>${icon('cpu', true)}在线智能拼车引擎</span><span>${icon('shield', true)}官方逐车 9/9 通过 · 截断核验 0 差异</span>`;
+      meta.innerHTML = `<span>${icon('cpu', true)}短临预测与反事实价值协同驱动的在线智能优化算法</span><span>${icon('shield', true)}官方逐车 9/9 通过 · 截断核验 0 差异</span>`;
     }
   } catch (err) {
     if (req === state.req && currentId() === 'algorithm') {
@@ -459,7 +459,7 @@ on('click', '[data-algo-play]', () => {
 export default {
   id: 'algorithm',
   render() {
-    return `${pageHeader('整体框架：短临到货预测、反事实价值学习与在线拼车决策。')}<div id="algoBody">${loading('正在加载优化方案架构…')}</div>`;
+    return `${pageHeader('短临预测与反事实价值协同驱动的在线智能优化算法：整体框架与三模块协同。')}<div id="algoBody">${loading('正在加载算法架构…')}</div>`;
   },
   mount() {
     stopSimPlay();

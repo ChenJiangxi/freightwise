@@ -285,8 +285,8 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
   const cols = [
     { key: 'baseline', label: '当前业务基准', sub: '全部直发', source: 'sim' },
     ...(champData
-      ? [{ key: champPolicy, label: '优化方法 ★', sub: '同档拼车', source: 'champ', star: true }]
-      : [{ key: 'adaptive', label: '优化方法 ★', sub: '同档拼车', source: 'sim', star: true }]),
+      ? [{ key: champPolicy, label: '在线智能优化算法 ★', fullLabel: '短临预测与反事实价值协同驱动的在线智能优化算法', sub: '同档拼车', source: 'champ', star: true }]
+      : [{ key: 'adaptive', label: '在线智能优化算法 ★', fullLabel: '短临预测与反事实价值协同驱动的在线智能优化算法', sub: '同档拼车', source: 'sim', star: true }]),
     { key: 'bound', label: '数学理论上界', sub: '松弛边界', source: 'bound' },
   ];
 
@@ -339,7 +339,7 @@ export function renderPolicyHeatmapMatrix(deltas, simData, heurData, boundsData,
           const clickAttr = (c.source === 'sim' && c.key !== 'baseline') || c.source === 'champ' ? `data-sim-pick="${dt},${c.key}"` : `data-sim-dt="${dt}"`;
           const extraChamp = c.source === 'champ' ? `<br>截断比对：${fmt(r.verification?.truncatedTrips || 0)} 趟 <b>0 差异</b> · 满载 ${(r.avgLoad * 100).toFixed(1)}%` : '';
           const tip = esc(
-            `<b>ΔT = ${dt}′ · ${c.label}</b><br>` +
+            `<b>ΔT = ${dt}′ · ${c.fullLabel || c.label}</b><br>` +
               `总运费：<b>${fmtMoney(r.cost)}</b>（直发基准 ${baseRun ? fmtMoney(baseRun.cost) : '—'}）<br>` +
               `净节省：<b>${fmtMoney(savings, true)}</b>（${signedRate(r.savingsRate)}）<br>` +
               `拼车 / 总车次：${fmt(r.pools)} / ${fmt(r.trips)} 趟 · ${verified}${extraChamp}`,
@@ -396,8 +396,8 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
   const pos = v => Math.max(0, Math.min(100, (Math.max(0, v) / scaleMax) * 100));
   const markers = [
     ...(champPct !== null
-      ? [{ key: 'champ', label: '优化方法 ★', sub: '同档拼车实测', val: champPct, money: champRun.savings, tone: 'emerald' }]
-      : [{ key: 'adaptive', label: '优化方法', sub: '同档拼车实测', val: adapPct, money: adaptiveRun.savings, tone: 'teal' }]),
+      ? [{ key: 'champ', label: '在线智能优化算法 ★', fullLabel: '短临预测与反事实价值协同驱动的在线智能优化算法', sub: '同档拼车实测', val: champPct, money: champRun.savings, tone: 'emerald' }]
+      : [{ key: 'adaptive', label: '在线智能优化算法', fullLabel: '短临预测与反事实价值协同驱动的在线智能优化算法', sub: '同档拼车实测', val: adapPct, money: adaptiveRun.savings, tone: 'teal' }]),
     { key: 'bound', label: '数学理论上界', sub: '松弛边界', val: upPct, money: boundRun.baselineCost - boundRun.costLowerBound, tone: 'violet' },
   ];
 
@@ -408,7 +408,7 @@ export function renderOptimalityRuler(dt, adaptiveRun, rolloutRun, offlineRun, b
       const stagger = idx > 0 && Math.abs(left - prevLeft) < 2.6 ? 'is-dot-lo' : idx === 0 && markers[1] && Math.abs(pos(markers[1].val) - left) < 2.6 ? 'is-dot-hi' : '';
       prevLeft = left;
       const tip = esc(
-        `<b>${m.label}（ΔT=${dt}′）</b><br>相对直发基准节省率：<b>${m.key === 'bound' ? '≤ ' : ''}${m.val.toFixed(3)}%</b><br>对应金额：<b>${m.key === 'bound' ? '≤ ' : ''}${fmtMoney(m.money)}</b>`,
+        `<b>${m.fullLabel || m.label}（ΔT=${dt}′）</b><br>相对直发基准节省率：<b>${m.key === 'bound' ? '≤ ' : ''}${m.val.toFixed(3)}%</b><br>对应金额：<b>${m.key === 'bound' ? '≤ ' : ''}${fmtMoney(m.money)}</b>`,
       );
       return `<div class="vz-tick-pin vz-pin-${m.tone} ${stagger}" tabindex="0" role="group" style="left:${left.toFixed(2)}%" data-tip="${tip}">
         <em class="vz-pin-dot"></em>

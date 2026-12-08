@@ -1,4 +1,4 @@
-// 全档位量化对比 (#simulations) — Clean comparison between Current Business Baseline (全部直发) and Final Optimization Method (优化方法).
+// 全档位量化对比 (#simulations) — Clean comparison between Current Business Baseline (全部直发) and 短临预测与反事实价值协同驱动的在线智能优化算法.
 
 import { loadBounds, loadHeuristics, loadSimulations, loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
@@ -95,8 +95,8 @@ function content() {
 
   return `<div class="sim-verification"><span>${icon('db', true)}${wan(data.meta.boxes)} 万箱 · 同输入九档仿真</span></div>
   <section class="exec-lead" aria-label="验证结论">
-    ${panelHead('验证结论', '对比现行直发基准与优化方法在全部 9 个时限档位的实测表现')}
-    <p class="explain">在固定等待时限（<b>ΔT = 20–180 分钟</b>）下，优化方法 9 档全部净省，平均节约率 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 <b>${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元</b>）；全部结果通过官方逐车校验（<b>${audit.totalPassed}/${audit.totalFiles}</b>）与截断重跑核验（<b>0 差异</b>），后 10 天样本外留出与四周独立切分均稳定为正。</p>
+    ${panelHead('验证结论', '对比现行直发基准与「短临预测与反事实价值协同驱动的在线智能优化算法」在全部 9 个时限档位的实测表现')}
+    <p class="explain">在固定等待时限（<b>ΔT = 20–180 分钟</b>）下，<b>短临预测与反事实价值协同驱动的在线智能优化算法</b> 9 档全部净省，平均节约率 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 <b>${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元</b>）；全部结果通过官方逐车校验（<b>${audit.totalPassed}/${audit.totalFiles}</b>）与截断重跑核验（<b>0 差异</b>），后 10 天样本外留出与四周独立切分均稳定为正。</p>
   </section>
   <section class="kpis">
     ${kpi('当前档净节省', signedMoneySetting(optCur.savings), moneyUnit(), `相对当前业务节约 <b>${signedRate(optCur.savingsRate, 2)}</b> · 满载 ${(optCur.avgLoad * 100).toFixed(1)}%`, 'cost')}
@@ -105,20 +105,20 @@ function content() {
     ${kpi('当前档拼车趟次', fmt(optCur.pools), '趟', `占总车次 ${((optCur.pools / optCur.trips) * 100).toFixed(1)}%`, 'truck', 'sage')}
   </section>
 
-  <section class="panel bento-spot section">${panelHead('ΔT = 20–180 分钟九档结果对照（直发基准 vs 优化方法）', '点击任意档位行即可联动切换全页详细数据', tag(`当前激活 ΔT = ${state.dt}′`))}
-    ${table(['等待上限 ΔT', '业务基准 / 万', '优化方法 / 万', '净节省 / 万', '节约率', '拼车 / 总车次', '平均满载', '官方校验'], nineTierRows, 'sim-table')}</section>
+  <section class="panel bento-spot section">${panelHead('ΔT = 20–180 分钟九档结果对照（直发基准 vs 在线智能优化算法）', '点击任意档位行即可联动切换全页详细数据', tag(`当前激活 ΔT = ${state.dt}′`))}
+    ${table(['等待上限 ΔT', '业务基准 / 万', '优化算法 / 万', '净节省 / 万', '节约率', '拼车 / 总车次', '平均满载', '官方校验'], nineTierRows, 'sim-table')}</section>
 
   <div class="duo section">
-    <section class="panel">${panelHead('九档节约率曲线', '优化方法相对当前业务基准（全部直发）的净节约率')}${curve()}
-      <p class="hint">优化方法在 9/9 个时限档位均实现正向降本，最高在 ΔT=${bestOpt.dt}′ 档达到 <b>${(bestOpt.savingsRate * 100).toFixed(2)}%</b>。</p></section>
+    <section class="panel">${panelHead('九档节约率曲线', '短临预测与反事实价值协同驱动的在线智能优化算法相对当前业务基准（全部直发）的净节约率')}${curve()}
+      <p class="hint">在线智能优化算法在 9/9 个时限档位均实现正向降本，最高在 ΔT=${bestOpt.dt}′ 档达到 <b>${(bestOpt.savingsRate * 100).toFixed(2)}%</b>。</p></section>
     <section class="panel">${panelHead('预测模块价值消融', '相同门控条件下对比开启与关闭到货预测')}
       <div class="forecast-value"><span>开启预测挽回</span><strong>${moneyNum(forecastValue)}<small>${moneyUnit()}</small></strong></div>
       ${metricRows([['关闭预测运费', wan(blind.cost) + ' 万元'], ['开启预测运费', wan(fixed.cost) + ' 万元'], ...(optCur?.wmape != null ? [['短临到货预测 WMAPE', (optCur.wmape * 100).toFixed(1) + '%']] : [])])}
       ${textButton('查看预测说明', 'data-sim="forecast"')}</section>
   </div>
 
-  <section class="panel section">${panelHead('按目的园与货类查看盈亏', '每辆拼车按目的园 × 货类汇总计费', tag('优化方法'))}
-    ${table(['目的园 / 货类', '业务基准 / 万', '优化方法 / 万', '净节省 / 元', '拼车 / 总车次', '详情'], groupRows())}</section>
+  <section class="panel section">${panelHead('按目的园与货类查看盈亏', '每辆拼车按目的园 × 货类汇总计费', tag('在线智能优化算法'))}
+    ${table(['目的园 / 货类', '业务基准 / 万', '优化算法 / 万', '净节省 / 元', '拼车 / 总车次', '详情'], groupRows())}</section>
 
   <section class="panel section">${panelHead('四周独立切分稳定性验证', '每周空台起算并结清尾货')}
     ${table(['日期', '净节省 / 元', '节约率'], weekRows)}</section>
@@ -144,11 +144,11 @@ function boundaries() {
     .join('');
   return `<section class="panel section" id="optimization-bound">${panelHead('优化效果与数学理论上界对照', `当前 ${r.dt} 分钟档 · 理论上界为放宽时窗同步约束后的数学边界`, textButton('推导依据', 'data-sim="bound"'))}
   <div class="sim-boundaries">
-    <div><small>优化方法实测</small><strong>${optPct}%</strong><p>净省 ${wan(optSave)} 万元，已通过逐车校验与截断审计。</p></div>
+    <div><small>优化算法实测</small><strong>${optPct}%</strong><p>净省 ${wan(optSave)} 万元，已通过逐车校验与截断审计。</p></div>
     <div><small>数学证明上界</small><strong>≤ ${ceilPercent(r.savingsUpperRate)}</strong><p>任何合法方案成本不低于 ${wan(r.costLowerBound)} 万元。</p></div>
   </div>
   ${renderOptimalityRuler(r.dt, run('adaptive', r.dt), null, run('offline', r.dt), r, opt)}
-  <div class="bound-range-heading"><span>等待上限</span><span>优化方法实测</span><span>理论极限区间</span><span>数学上界</span></div>${rows}
+  <div class="bound-range-heading"><span>等待上限</span><span>优化算法实测</span><span>理论极限区间</span><span>数学上界</span></div>${rows}
   <p class="foot-note">边界复核 ${beijingTime(b.meta.verifiedAt)} · ${fmt(b.meta.walks)} 条路径核验通过</p></section>`;
 }
 
@@ -169,11 +169,11 @@ function curve() {
     .map((dt, i) => {
       const r = optRun(dt) || run('adaptive', dt);
       const on = dt === state.dt;
-      const tip = esc(`<b>ΔT = ${dt}′</b><br>优化方法净节约率：<b>${signedRate(r.savingsRate, 2)}</b><br>净节省：<b>${signedMoney(r.savings)}</b>`);
+      const tip = esc(`<b>ΔT = ${dt}′</b><br>短临预测与反事实价值协同驱动的在线智能优化算法净节约率：<b>${signedRate(r.savingsRate, 2)}</b><br>净节省：<b>${signedMoney(r.savings)}</b>`);
       return `<g data-sim-dt="${dt}" data-tip="${tip}" tabindex="0" role="button"><rect x="${x(i) - 20}" y="18" width="40" height="154" fill="transparent"/><circle cx="${x(i)}" cy="${y(r.savingsRate * 100)}" r="${on ? 5.5 : 3.8}" stroke="var(--gain)" stroke-width="2" fill="${on ? 'var(--gain)' : 'var(--surface)'}"/><text x="${x(i)}" y="173" text-anchor="middle">${dt}</text></g>`;
     })
     .join('');
-  return `<div class="line-legend"><span><i style="--c:var(--gain)"></i>优化方法</span><span><i class="dashed" style="--c:var(--muted)"></i>当前业务基准 (0%)</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="优化方法九档节约率曲线"><path d="M44 ${y(0)}H476" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${optLine}" stroke="var(--gain)" stroke-width="3" fill="none"/>${points}</svg>`;
+  return `<div class="line-legend"><span><i style="--c:var(--gain)"></i>在线智能优化算法</span><span><i class="dashed" style="--c:var(--muted)"></i>当前业务基准 (0%)</span></div><svg class="sim-curve" viewBox="0 0 510 182" role="group" aria-label="在线智能优化算法九档节约率曲线"><path d="M44 ${y(0)}H476" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/>${ticks.map(v => `<path d="M44 ${y(v)}H476" stroke="var(--chart-grid)" stroke-dasharray="3 4"/><text x="35" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}<path d="${optLine}" stroke="var(--gain)" stroke-width="3" fill="none"/>${points}</svg>`;
 }
 
 function groupRows() {
@@ -197,10 +197,10 @@ function groupDetail(key) {
         ['装载 / 容量', `${sample.boxes} / ${sample.capacity} 箱`],
         ['运费', `¥${fmt(sample.cost)}`],
       ])}${table(['来源园区', '入月台', '装车', '箱数'], sample.manifest.map(m => `<tr><td>园区 ${m.origin}</td><td>${m.staging}</td><td>${m.pickup}</td><td>${m.boxes}</td></tr>`).join(''))}`
-    : `<p class="explain">整月业务基准 ${wan(g.baselineCost)} 万元 → 优化方法 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。</p>`;
+    : `<p class="explain">整月业务基准 ${wan(g.baselineCost)} 万元 → 在线智能优化算法 ${wan(g.cost)} 万元（节约 ${(g.savingsRate * 100).toFixed(2)}%）。</p>`;
   showModal(
     `园区 ${dest} · ${CARGO_NAMES[cargo]}`,
-    tag('优化方法') + smallGrid([['整月净节省', (g.savings > 0 ? '+' : '') + fmt(g.savings) + ' 元'], ['拼车 / 总车次', fmt(g.pools) + ' / ' + fmt(g.trips)]]) + example,
+    tag('在线智能优化算法') + smallGrid([['整月净节省', (g.savings > 0 ? '+' : '') + fmt(g.savings) + ' 元'], ['拼车 / 总车次', fmt(g.pools) + ' / ' + fmt(g.trips)]]) + example,
   );
 }
 
@@ -221,7 +221,7 @@ function action(name) {
     const o = optRun();
     return showModal(
       '短临预测说明',
-      `<p class="explain">优化方法融合历史到达节奏与上游完工脉冲，输出未来到达概率分布，为满载直发保护与跨园拼车选车提供定量依据。</p>${o?.wmape != null ? `<p class="explain">当前档短临到货预测误差（WMAPE）为 <b>${(o.wmape * 100).toFixed(1)}%</b>。</p>` : ''}`,
+      `<p class="explain">短临预测与反事实价值协同驱动的在线智能优化算法融合历史到达节奏与上游完工脉冲，输出未来到达概率分布，为满载直发保护与跨园拼车选车提供定量依据。</p>${o?.wmape != null ? `<p class="explain">当前档短临到货预测误差（WMAPE）为 <b>${(o.wmape * 100).toFixed(1)}%</b>。</p>` : ''}`,
     );
   }
   if (name === 'bound') {
@@ -235,7 +235,7 @@ function action(name) {
   if (name === 'validation') {
     const audit = summarizeAudit({ sim: d, heuristics: state.heuristics, bounds: state.bounds, v13: state.v13 });
     const rows = [
-      ...(state.v13 ? [['优化方法（同档拼车）', `${state.v13.certification.checkAllocation.passed}/${state.v13.certification.checkAllocation.total} 档通过`]] : []),
+      ...(state.v13 ? [['短临预测与反事实价值协同驱动的在线智能优化算法', `${state.v13.certification.checkAllocation.passed}/${state.v13.certification.checkAllocation.total} 档通过`]] : []),
       ['全部直发基准', `${app.deltas.length}/${app.deltas.length} 档已核对`],
     ];
     return showModal(
@@ -270,7 +270,7 @@ on('click', '[data-sim-pick]', element => {
 on('click', '[data-sim-group]', element => groupDetail(element.dataset.simGroup));
 on('click', '[data-sim-policy-info]', () => {
   showModal(
-    '优化方法（因果预测 + 价值评估 + 启发式拼车）',
+    '短临预测与反事实价值协同驱动的在线智能优化算法',
     tag('严格零历史在线优化') +
       `<p class="explain">融合短临到货概率预测、长期价值残差评估、满载直发保护与同分钟无冲突拼车打包，全月九档均省 <b>${state.v13 ? signedRate(state.v13.summary.meanSavingsRate, 2) : '—'}</b>（平均月省 ${state.v13 ? wan(state.v13.summary.totalSavings / (state.v13.runs?.length || 9)) : '—'} 万元），逐车与截断校验全部通过。</p>`,
   );
@@ -281,7 +281,7 @@ export default {
   render() {
     const dt = ensureDt();
     return (
-      pageHeader('完整呈现 ΔT=20–180 九档数值对比：当前业务基准（全部直发）vs 优化方法。', waitSelect('simDt', dt, '等待上限') + button(`${icon('download', true)}导出数据`, 'data-sim="download"')) +
+      pageHeader('完整呈现 ΔT=20–180 九档数值对比：当前业务基准（全部直发）vs 短临预测与反事实价值协同驱动的在线智能优化算法。', waitSelect('simDt', dt, '等待上限') + button(`${icon('download', true)}导出数据`, 'data-sim="download"')) +
       `<div id="simBody">${loading('正在读取仿真数据…')}</div>`
     );
   },

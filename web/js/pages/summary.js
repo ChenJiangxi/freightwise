@@ -292,7 +292,7 @@ function buildCockpitHtml(bundle) {
   const optionsRows = [
     ['盲目拼车反例（有货就拼）', signedMoney(-naive.savings), rate(naive.savingsRate, 1), naive.meanWait.toFixed(2), '拆散准满载车导致增支', tag('反例警示', 'gray'), 'judge', 'gray'],
     ...(v13 && v13Cur60
-      ? [['固定时限 · 优化方法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档平均省 ${rate(v13.summary.meanSavingsRate, 2)} · 校验通过`, tag('现行约束'), 'simulations', 'current']]
+      ? [['固定时限 · 在线智能优化算法（60′ 档）', signedMoney(-v13Cur60.savings), rate(v13Cur60.savingsRate, 2), v13Cur60.meanWait.toFixed(2), `九档平均省 ${rate(v13.summary.meanSavingsRate, 2)} · 校验通过`, tag('现行约束'), 'simulations', 'current']]
       : []),
     [`调整时限 · ${levels.join('/')}′ 分档`, signedMoney(-(direct.cost - tiered.cost)), rate((direct.cost - tiered.cost) / direct.cost), tiered.meanWait.toFixed(2), `后 10 天留出省 ${rate(holdout.savingsRate)}`, tag('时效扩展', 'amber'), 'windows', 'amber'],
     ['全网统一放宽至 80′', signedMoney(-relax), rate(relax / direct.cost), direct80.meanWait.toFixed(2), '现行直发规则统一延后 20 分钟', tag('时效扩展 · 统一', 'amber'), 'overview', 'amber'],
@@ -320,12 +320,12 @@ function buildCockpitHtml(bundle) {
     <div class="bento-spot bento-hero-main">
       <div>
         <div class="hero-top-row">
-          <span class="summary-kicker">核心结论</span>
+          <span class="summary-kicker">短临预测与反事实价值协同驱动的在线智能优化算法</span>
         </div>
         <h2>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online.savings)} 万`}）；<br>调整时限后，按线路分档省 ${rate((direct.cost - tiered.cost) / direct.cost)}（月省 ¥${wan(direct.cost - tiered.cost)} 万）。</h2>
         <div class="bento-hero-kpis">
           <div class="hkpi primary">
-            <div class="hkpi-head"><span>固定时限 · 优化方法</span><span class="tag">现行约束</span></div>
+            <div class="hkpi-head"><span>固定时限 · 在线智能优化算法</span><span class="tag">现行约束</span></div>
             <strong class="hkpi-num"><span data-count="${(audit.primaryMeanRate * 100).toFixed(2)}" data-decimals="2" data-prefix="+">+${(audit.primaryMeanRate * 100).toFixed(2)}</span>%<em>九档均省</em></strong>
             <p>${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万 · 60′ 省 ${rate(v13Cur60.savingsRate, 2)}` : `官方校验 ${audit.totalPassed}/${audit.totalFiles} 通过`}</p>
           </div>
@@ -459,7 +459,7 @@ function buildCockpitHtml(bundle) {
     </div>
 
     <div class="audit-tab-pane ${state.auditTab === 'nine' ? 'active' : ''}" data-pane="nine">
-      ${table(['ΔT', '业务基准 / 万', '优化方法 / 万', '净节省 / 万', '节约率', '校验'], app.deltas.map(dt => {
+      ${table(['ΔT', '业务基准 / 万', '优化算法 / 万', '净节省 / 万', '节约率', '校验'], app.deltas.map(dt => {
         const b = run('baseline', dt);
         const vr = v13?.runs?.find(x => x.dt === dt) || run('adaptive', dt);
         return `<tr><td><b>${dt}′</b></td><td>${wan(b.cost)}</td><td><b>${wan(vr.cost)}</b></td><td class="gain"><b>+${wan(vr.savings)}</b></td><td class="gain"><b>+${(vr.savingsRate * 100).toFixed(2)}%</b></td><td>${tag('通过')}</td></tr>`;
@@ -520,7 +520,7 @@ function buildCockpitHtml(bundle) {
 export default {
   id: 'summary',
   render: () =>
-    pageHeader('固定时限优化结果、按线路调时限测算与 8 月全月核心发现。') +
+    pageHeader('短临预测与反事实价值协同驱动的在线智能优化算法实测结果、按线路调时限测算与 8 月全月核心发现。') +
     `<div id="summaryBody">${loading('正在加载全月数据…')}</div>`,
   mount: load,
   unmount: () => {
@@ -695,16 +695,16 @@ on('click', '[data-export-onepager]', () => {
   <h1>园区转运降本决策一页结论</h1>
   <div class="sub">8 月全量 ${wan(app.source.boxes)} 万箱 · ${fmt(app.source.parks)} 园区 · ${fmt(app.source.lanes)} 条线路 · 60′ 基准 ¥${wan(direct.cost)} 万</div>
   <div class="kpis">
-    <div class="kpi"><small>同档智能拼车</small><strong>九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%</strong></div>
+    <div class="kpi"><small>在线智能优化算法</small><strong>九档均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%</strong></div>
     <div class="kpi"><small>三档分流（时效扩展）</small><strong>−¥${wan(direct.cost - tiered.cost)} 万 (${rate((direct.cost - tiered.cost) / direct.cost)})</strong></div>
     <div class="kpi"><small>后 10 天留出验证</small><strong>−¥${wan(holdout.savings)} 万 (${rate(holdout.savingsRate)})</strong></div>
     <div class="kpi"><small>官方合规校验</small><strong>${audit.totalPassed}/${audit.totalFiles} 全部通过</strong></div>
   </div>
   <h2>核心建议</h2>
-  <p>现行同档约束下启用优化方法（九档平均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%，平均月省 ¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万）；放宽时效层面试点 40/60/100 分钟三档分流（月省 ¥${wan(direct.cost - tiered.cost)} 万，平均等待不变）；严禁无保护盲拼（反亏 +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
+  <p>现行同档约束下启用短临预测与反事实价值协同驱动的在线智能优化算法（九档平均省 +${(audit.primaryMeanRate * 100).toFixed(2)}%，平均月省 ¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万）；放宽时效层面试点 40/60/100 分钟三档分流（月省 ¥${wan(direct.cost - tiered.cost)} 万，平均等待不变）；严禁无保护盲拼（反亏 +${(-naive.savingsRate * 100).toFixed(1)}%）。</p>
   <h2>方案对照</h2>
   <table><tr><th>方案</th><th>月运费变化</th><th>节约率</th><th>口径与验证</th></tr>
-    <tr><td>同档智能拼车</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(2)}%</td><td>现行硬约束 · 官方校验通过</td></tr>
+    <tr><td>短临预测与反事实价值协同驱动的在线智能优化算法</td><td>60′ −¥${wan(primary60.savings)} 万</td><td>九档均 +${(audit.primaryMeanRate * 100).toFixed(2)}%</td><td>现行硬约束 · 官方校验通过</td></tr>
     <tr><td>三档分流（40/60/100′）</td><td>−¥${wan(direct.cost - tiered.cost)} 万</td><td>${rate((direct.cost - tiered.cost) / direct.cost)}</td><td>时效扩展 · 留出省 ${rate(holdout.savingsRate)}</td></tr>
     <tr><td>全网统一 80′</td><td>−¥${wan(direct.cost - direct80.cost)} 万</td><td>${rate((direct.cost - direct80.cost) / direct.cost)}</td><td>每箱平均多等 ${(direct80.meanWait - direct.meanWait).toFixed(2)} 分钟</td></tr>
   </table>

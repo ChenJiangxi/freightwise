@@ -22,7 +22,7 @@ const BASE_CHIPS = [
 ];
 
 const CONTEXT_CHIPS = {
-  algorithm: ['智能拼车策略的核心机制是什么？', '官方校验与零泄露审计情况', '30 秒核心结论与降本总账'],
+  algorithm: ['在线智能优化算法的核心机制是什么？', '官方校验与零泄露审计情况', '30 秒核心结论与降本总账'],
   windows: ['首批优先试点的线路有哪些？', '三档分流和统一 80 分钟怎么选？', '后 10 天留出验证效果如何？'],
   playback: ['查线路 25→1 的全月数据', '查园区 67 的货流与容量规则', '官方校验与零泄露审计情况'],
   simulations: ['ΔT=60 分钟档各方案对比', 'ΔT=120 分钟档谁最省？', '预测值多少钱？'],
@@ -265,19 +265,19 @@ async function buildGroundedAnswer(q) {
   ]);
 
   // 4. Online optimization overview
-  if (v13 && /神经运筹|智能拼车|核心机制|算法|原理|突破/.test(lower)) {
+  if (v13 && /神经运筹|智能拼车|在线智能|优化算法|优化方法|短临|反事实|核心机制|算法|原理|突破/.test(lower)) {
     const s = v13.summary;
     const best = v13.runs.reduce((a, b) => (b.savingsRate > a.savingsRate ? b : a));
     return {
       traces: ['同档仿真数据'],
-      html: `<b>优化方法</b>在零外部历史条件下通过全月九档官方校验：<ul><li><b>九档均值</b>：省 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>¥${wan(s.totalSavings / (v13.runs?.length || 9))} 万</b>）。</li><li><b>最优档位</b>：ΔT=${best.dt}′ 达 <b>${signedRate(best.savingsRate, 2)}</b>；后 10 天冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}</b>。</li><li><b>核心机理</b>：短临到货概率预测 + 保护满载直发车 + 长期价值评估与无冲突组合派车。</li></ul>`,
+      html: `<b>短临预测与反事实价值协同驱动的在线智能优化算法</b>在零外部历史条件下通过全月九档官方校验：<ul><li><b>九档均值</b>：省 <b>${signedRate(s.meanSavingsRate, 2)}</b>（平均月省 <b>¥${wan(s.totalSavings / (v13.runs?.length || 9))} 万</b>）。</li><li><b>最优档位</b>：ΔT=${best.dt}′ 达 <b>${signedRate(best.savingsRate, 2)}</b>；后 10 天冻结留出 <b>${signedRate(v13.holdoutOffline?.holdoutMeanRate, 2)}</b>。</li><li><b>核心机理</b>：短临到货概率预测 + 保护满载直发车 + 反事实价值评估与无冲突组合派车。</li></ul>`,
       kpis: [
         { label: '九档平均节约', value: signedRate(s.meanSavingsRate, 2) },
         { label: '平均月省', value: `¥${wan(s.totalSavings / (v13.runs?.length || 9))} 万` },
       ],
       actions: [
-        { label: '查看算法原理', hash: 'algorithm' },
-        { label: '查看仿真对照', hash: 'simulations' },
+        { label: '查看整体框架', hash: 'algorithm' },
+        { label: '查看优化算法验证', hash: 'simulations' },
       ],
     };
   }
@@ -294,12 +294,12 @@ async function buildGroundedAnswer(q) {
     if (b && a && bd) {
       return {
         traces: [`ΔT = ${dt}′ 全方案对账`],
-        html: `<b>ΔT = ${dt} 分钟档对比</b>：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%）。</li>${vr ? `<li><b>智能拼车策略</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（${signedRate(vr.savingsRate, 2)}）</b>。</li>` : ''}<li><b>滚动规则基线</b>：净省 ¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(2)}%）。</li><li><b>参照与上界</b>：事后配对 ${(o.savingsRate * 100).toFixed(2)}%，理论上限 ≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%。</li></ul>`,
+        html: `<b>ΔT = ${dt} 分钟档对比</b>：<ul><li><b>全部直发基准</b>：¥${wan(b.cost)} 万（尾车率 ${((b.tails / b.trips) * 100).toFixed(1)}%）。</li>${vr ? `<li><b>短临预测与反事实价值协同驱动的在线智能优化算法</b>：¥${wan(vr.cost)} 万，净省 <b>¥${wan(vr.savings)} 万（${signedRate(vr.savingsRate, 2)}）</b>。</li>` : ''}<li><b>滚动规则基线</b>：净省 ¥${wan(a.savings)} 万（${(a.savingsRate * 100).toFixed(2)}%）。</li><li><b>参照与上界</b>：事后配对 ${(o.savingsRate * 100).toFixed(2)}%，理论上限 ≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%。</li></ul>`,
         kpis: [
           { label: `ΔT=${dt}′ 节约率`, value: vr ? signedRate(vr.savingsRate, 2) : `${(a.savingsRate * 100).toFixed(2)}%` },
           { label: '理论上限', value: `≤ ${(bd.savingsUpperRate * 100).toFixed(2)}%` },
         ],
-        actions: [{ label: '查看仿真与上界', hash: 'simulations' }],
+        actions: [{ label: '查看优化算法验证', hash: 'simulations' }],
       };
     }
   }
@@ -348,8 +348,8 @@ async function buildGroundedAnswer(q) {
       traces: ['低载线路与车型试验'],
       html: `<b>低装载运费 Top 5 线路（60 分钟基准）</b><ul>${listHtml}</ul>${trial60 ? `<p>扩容 720 箱可省 <b>${moneyPhrase(trial60.largeSavings)}</b>；300 箱小车临界报价约原价 <b>${(trial60.smallBreakEvenFareRatio * 100).toFixed(1)}%</b>${c5.length ? `（代表线 ${c5.slice(0, 2).map(r => `${r.origin}→${r.dest}`).join('、')}）` : ''}。</p>` : ''}`,
       actions: [
-        { label: '查看分档试点沙盘', hash: 'windows' },
-        { label: '查看全量线路明细', hash: 'overview' },
+        { label: '查看线路等待时限', hash: 'windows' },
+        { label: '查看成本与装载诊断', hash: 'overview' },
       ],
     };
   }
@@ -380,7 +380,7 @@ async function buildGroundedAnswer(q) {
         { label: '关预测多花', value: `¥${wan(blind60.cost - fixed60.cost)} 万` },
         { label: '上游误差降幅', value: `↓ ${dropPct}%` },
       ],
-      actions: [{ label: '查看上游信息', hash: 'upstream' }],
+      actions: [{ label: '查看预测效果验证', hash: 'upstream' }],
     };
   }
 
@@ -395,7 +395,7 @@ async function buildGroundedAnswer(q) {
         { label: '后 10 天留出', value: `${(holdout.savingsRate * 100).toFixed(2)}%` },
         { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
       ],
-      actions: [{ label: '打开按线路定时限', hash: 'windows' }],
+      actions: [{ label: '查看线路等待时限', hash: 'windows' }],
     };
   }
 
@@ -408,14 +408,14 @@ async function buildGroundedAnswer(q) {
         { label: '逐车校验', value: `${audit.totalPassed}/${audit.totalFiles} 通过` },
         { label: '截断核验', value: describeTruncation(audit.v13Trunc || audit.adaptTrunc) },
       ],
-      actions: [{ label: '查看验收与落地', hash: 'judge' }],
+      actions: [{ label: '查看落地与展望', hash: 'judge' }],
     };
   }
 
   // Default: concise 30-second executive brief
   return {
     traces: ['全月实测总账'],
-    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>固定时限 · 优化方法</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（平均月省 <b>¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>时效扩展 · ${recPolicy.levels.join('/')}′ 分档</b>：均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>固定时限 · 短临预测与反事实价值协同驱动的在线智能优化算法</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（平均月省 <b>¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>时效扩展 · ${recPolicy.levels.join('/')}′ 分档</b>：均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
       { label: '同档九档均省', value: signedRate(audit.primaryMeanRate, 2) },
       { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },
