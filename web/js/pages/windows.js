@@ -117,7 +117,7 @@ function paintResults() {
   const conclusionEl = document.querySelector('#winConclusion');
   if (conclusionEl) {
     conclusionEl.innerHTML =
-      panelHead('按线路调时限结论', `当前方案：${spec.name} · 与全网统一 ${state.data.meta.baseDt}′ 对比`, tag('放宽时效 · 单独报告')) +
+      panelHead('按线路调时限结论', `当前方案：${spec.name} · 与全网统一 ${state.data.meta.baseDt}′ 对比`, tag('时效扩展', 'amber')) +
       `<p class="explain">${matched ? '以统一时限方案的平均等待为上限' : `当前选择的平均每箱等待上限为 ${minutes(state.target)} 分钟`}，在 <b>${spec.levels.join(' / ')} 分钟</b>中为不同线路选择等待时限，测算月运费<b>${saving >= 0 ? '减少' : '增加'} ${moneyPhrase(Math.abs(saving))}（${pct(Math.abs(saving), base.cost, 2)}）</b>，实际平均等待 <b>${minutes(result.meanWait)} 分钟</b>（统一 ${state.data.meta.baseDt} 分钟基准为 ${minutes(base.meanWait)} 分钟）。本页只计算直发。另用前 21 天确定方案，后 ${dayCount(holdout.test)} 天验证节省 <b>${pct(holdout.savings, holdout.baselineCost, 2)}</b>；该验证结果不随滑块变化。</p>`;
   }
   const livePill = document.querySelector('#winLivePill');
@@ -295,7 +295,7 @@ on('click', '[data-win]', element => {
 export default {
   id: 'windows',
   render: () =>
-    pageHeader('比较统一等待时限与按线路设置不同等待时限：调整平均等待上限，查看运费变化及受影响线路。此测算仅含直发，部分线路可能延长等待。', tag('调整时效 · 单独测算', 'amber')) +
+    pageHeader('比较统一等待时限与按线路设置不同等待时限：调整平均等待上限，查看运费变化及受影响线路。此测算仅含直发，部分线路可能延长等待。', tag('时效扩展', 'amber')) +
     `<div id="windowsBody">${loading('正在读取逐线路的九档直发结果…')}</div>`,
   mount: load,
 };

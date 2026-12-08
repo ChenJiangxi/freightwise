@@ -3,7 +3,7 @@
 //   上游信息 (#upstream)   whether upstream completions improve 15-minute arrival forecasts
 //   车型与容量 (#capacity) capacity counterfactual and small-vehicle break-even quotes
 
-import { loadStructure } from '../core/api.js';
+import { loadStructure, loadV13 } from '../core/api.js';
 import { bindChartTooltips, bindSpotlightCards } from '../core/charts.js';
 import { baseline, CARGO_NAMES } from '../core/context.js';
 import { on } from '../core/events.js';
@@ -31,7 +31,9 @@ async function load() {
   const id = ++state.request;
   const page = currentId();
   try {
-    state.data = await loadStructure();
+    const [data, v13] = await Promise.all([loadStructure(), page === 'upstream' ? loadV13() : Promise.resolve(null)]);
+    state.data = data;
+    state.v13 = v13;
     if (id !== state.request || currentId() !== page) return;
     const upstream = state.data.upstream;
     if (!state.group && upstream.available) {
@@ -154,7 +156,11 @@ function upstreamContent() {
       </section>`
     : '';
 
-  return `${conclusionCard}${forecastSection()}
+  const comparison = state.v13?.ceilingStudy;
+  const comparisonCard = comparison ? `<section class="panel section">${panelHead('预测信息对调度结果的影响', '8 月 15—21 日 · 固定策略与检查点，只替换到货预测输入', tag('同样本对照'))}
+    <div class="forecast-comparison"><div><small>使用常规预测</small><strong>${pct(comparison.devW3V13Rate, 1, 2)}</strong><span>九档平均节约率</span></div><div><small>使用实际到货信息</small><strong>${pct(comparison.devW3OracleRate, 1, 2)}</strong><span>九档平均节约率</span></div><div><small>两者差值</small><strong>+${(comparison.devW3OracleGapRate * 100).toFixed(2)}</strong><span>个百分点</span></div></div>
+    <p class="explain">两组均使用相同策略和检查点回放，并通过逐车校验。实际到货信息仅用于事后对照；此差值反映该样本下替换预测输入的影响。</p></section>` : '';
+  return `${conclusionCard}${forecastSection()}${comparisonCard}
   <section class="panel section">${panelHead('按发车小时看装载与上下游节奏', '点击柱子查看该小时的装载、尾车及上下游箱量，辅助理解分时波动背景')}<div class="flow-hour-bars">${bars}</div><p class="chartfoot">基准发车包含月底尾货结清；低谷时段通常对应尾车高发窗口。</p></section>`;
 }
 

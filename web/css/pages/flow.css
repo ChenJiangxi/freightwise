@@ -272,3 +272,8 @@
   }
 }
 
+.forecast-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.forecast-comparison > div { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+.forecast-comparison small, .forecast-comparison span { color: var(--muted); font-size: 12px; }
+.forecast-comparison strong { color: var(--teal); font-family: var(--font-num); font-size: 25px; line-height: 1.2; }
+@media (max-width: 600px) { .forecast-comparison { grid-template-columns: 1fr; } }

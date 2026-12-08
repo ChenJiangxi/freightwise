@@ -309,6 +309,11 @@ function buildHtml(v13) {
     <div class="framework-output"><b>滚动执行与反馈</b><span>发车、更新库存与在途状态；预测及价值模型按检查点利用已发生数据更新</span></div>
   </section>
 
+  <section class="panel bento-spot section method-process">
+    ${panelHead('在线更新与时间边界', '模型随已发生的数据逐步更新，每次决策只使用当时可获得的信息', tag('时间顺序'))}
+    <div class="method-timeline"><div><span>01</span><b>业务开始</b><p>从当前可用数据出发，冷启动运行。</p></div><div><span>02</span><b>检查点更新</b><p>利用此前已发生的历史窗口更新预测与价值模型。</p></div><div><span>03</span><b>持续决策</b><p>结合当前库存、到货预测和在途状态滚动派车。</p></div><div><span>04</span><b>截断对照</b><p>在指定截点截取数据，检查共同前缀的车次是否一致。</p></div></div>
+  </section>
+
   <!-- 2. Interactive 6-Step Single-Minute Decision Walkthrough -->
   <section class="panel bento-spot section" id="algoMicroSim">
     ${panelHead(

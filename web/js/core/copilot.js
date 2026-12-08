@@ -403,7 +403,7 @@ async function buildGroundedAnswer(q) {
   if (/未来|泄露|校验|截断|合规|上限|边界|证明|计分|归类/.test(lower)) {
     return {
       traces: ['官方校验与截断审计'],
-      html: `<b>合规与验证概览</b><ul><li><b>官方逐车校验</b>：合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>全部通过，0 错误。</li><li><b>截断零泄露核验</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}。</li><li><b>口径隔离</b>：同档拼车计入同档节省幅度；三档分流与车型扩容单独报告。</li></ul>`,
+      html: `<b>合规与验证概览</b><ul><li><b>官方逐车校验</b>：合计 <b>${audit.totalPassed}/${audit.totalFiles} 份</b>全部通过，0 错误。</li><li><b>截断零泄露核验</b>：共 ${audit.truncFiles} 份截断文件${audit.truncAllPassed ? '全部 0 差异' : '待核'}。</li><li><b>结果口径</b>：同档拼车为现行约束方案；三档分流与车型扩容分别属于时效扩展和车型扩展。</li></ul>`,
       kpis: [
         { label: '逐车校验', value: `${audit.totalPassed}/${audit.totalFiles} 通过` },
         { label: '截断核验', value: describeTruncation(audit.v13Trunc || audit.adaptTrunc) },
@@ -415,7 +415,7 @@ async function buildGroundedAnswer(q) {
   // Default: concise 30-second executive brief
   return {
     traces: ['全月实测总账'],
-    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>固定时限 · 优化方法</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（平均月省 <b>¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>调整时限 · ${recPolicy.levels.join('/')}′ 分档（单独报告）</b>：均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
+    html: `<b>30 秒核心结论</b>：8 月 60 分钟基准运费 <b>${moneyPhrase(direct60.cost)}</b>（尾车率 ${audit.tailRate60Pct}%）。<ul><li><b>固定时限 · 优化方法</b>：九档均省 <b>${signedRate(audit.primaryMeanRate, 2)}</b>（平均月省 <b>¥${wan((v13?.summary?.totalSavings || 0) / (v13?.runs?.length || 9))} 万</b>），官方校验 <b>${audit.totalPassed}/${audit.totalFiles}</b> 全部通过。</li><li><b>时效扩展 · ${recPolicy.levels.join('/')}′ 分档</b>：均等不变下月省 <b>${moneyPhrase(direct60.cost - tiered.cost)}（${(((direct60.cost - tiered.cost) / direct60.cost) * 100).toFixed(2)}%）</b>，后 10 天留出 <b>${(holdout.savingsRate * 100).toFixed(2)}%</b>。</li></ul>`,
     kpis: [
       { label: '同档九档均省', value: signedRate(audit.primaryMeanRate, 2) },
       { label: '三档月降本', value: moneyPhrase(direct60.cost - tiered.cost, { compact: true }) },

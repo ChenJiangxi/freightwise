@@ -125,6 +125,19 @@ const stageNotes = {
   ],
 };
 
+function visualExplanation(id) {
+  if (id === 'algorithm-value') return `<section class="panel bento-spot section method-process">
+    ${panelHead('一次反事实回放如何形成学习样本', '从相同状态出发，比较两种选择对后续费用的影响', tag('双轨对照'))}
+    <div class="method-compare"><div class="compare-origin"><small>共同起点</small><b>同一时刻的库存、队列与在途状态</b></div><div class="compare-branches"><div><span>选择 A</span><h3>执行候选拼车</h3><p>按候选方案发车，继续模拟后续到货与调度。</p></div><div><span>选择 B</span><h3>跳过候选拼车</h3><p>不执行该动作，从相同状态继续模拟后续调度。</p></div></div><div class="compare-result"><b>比较后续成本 → 形成动作收益 → 学习价值修正</b><small>若两条轨迹未在截点前汇合，加入终端成本估计。</small></div></div>
+  </section>`;
+  if (id === 'algorithm-decision') return `<section class="panel bento-spot section method-process">
+    ${panelHead('多条路线争用站点时如何选择', '同一时刻选择可同时执行、合计评分更高的方案', tag('组合决策示意'))}
+    <div class="route-example"><div class="route-example-row"><span>候选 A</span><b>园区 1 → 园区 2 → 目的园</b><strong>100 分</strong></div><div class="route-example-row"><span>候选 B</span><b>园区 3 → 园区 2 → 目的园</b><strong>80 分</strong></div><div class="route-example-row"><span>候选 C</span><b>园区 1 → 园区 4 → 目的园</b><strong>70 分</strong></div></div>
+    <p class="explain">A 与 B 争用园区 2，A 与 C 争用园区 1；B 与 C 的取货园区不冲突。单选 A 得 100 分，同时选 B 和 C 得 150 分。实际求解对当分钟已评分的候选进行站点不冲突组合。</p>
+  </section>`;
+  return '';
+}
+
 function makePage(id) {
   const p = pages[id];
   const t = technical[id];
@@ -149,6 +162,7 @@ function makePage(id) {
             <div class="method-map-output"><span>输出</span><b>${t.flowOutput.replace(/^输出：/, '')}</b></div>
           </div>
         </section>
+        ${visualExplanation(id)}
         <section class="panel bento-spot section method-process">
           ${panelHead(t.title, t.subtitle, tag('方法说明'))}
           <div class="method-formula">${t.formula}</div><p class="method-explanation">${t.explanation}</p>

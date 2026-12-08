@@ -52,7 +52,7 @@ function buildJudgeConclusion({ sim, windows, v13, heuristics }) {
   const tiered = forWait(windows, policy.levels, base.meanWait);
   const sameTier = v13 ? `固定等待时限下，8 月九档平均节约率为 <b>${signedRate(v13.summary.meanSavingsRate, 2)}</b>，逐车校验 9/9 通过。` : '固定等待时限下的拼车结果需结合逐档验证查看。';
   const adjusted = baseline ? `按线路调整至 ${policy.levels.join('/')} 分钟、平均等待不超过统一 60 分钟基准时，直发测算月省 <b>${moneyPhrase(baseline.cost - tiered.cost)}</b>；部分线路等待上限延长。40/60/100 分钟参考方案的 P95 等待为 <b>${heuristics.windows.full.heuristic.p95Wait} 分钟</b>。` : '';
-  return panelHead('落地结论', '8 月样本测算 · 固定时限与调整时限分别核算', tag('实施边界')) + `<p class="explain">${sameTier}${adjusted}两项收益不能直接相加。建议先只读试跑并核对逐车结果，再选择线路试点；调整时限前须确认下游截单要求，车型调整须核实实际报价和装卸条件。</p>`;
+  return panelHead('落地结论', '8 月样本测算 · 固定时限与调整时限分别核算', tag('实施边界')) + `<p class="explain">${sameTier}${adjusted}两类方案分别评估。落地时可先并行试跑、核对发车建议，再选取线路开展试点，并结合下游截单要求与实际运力安排实施。</p>`;
 }
 
 function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
@@ -91,7 +91,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
   const sopRows = [
     ['发车时限配置', '158 条线路统一 60 分钟，稀疏线频发尾车', '高频线提速至 40′，稀疏低载线延至 100′'],
     ['跨园拼车风控', `凭直觉盲拼导致月反亏 +${audit.naiveLossPct}%`, '满载直发自动保护，仅净省为正才触发拼车'],
-    ['上游信号衔接', '上游表缺目的园区，暂无法逐单绑定', `二期补齐波次与目的地主键（误差可降 ${upDrop}%）`],
+    ['上游信号应用', '需要及时掌握货流变化', `结合现有起点与货类汇总信息辅助预测（留出误差相对下降 ${upDrop}%）`],
     ['周度运营复盘', '月末手工汇总，滞后发现货流漂移', '每 7 天滚动重算档位 + 截单预警与逐车仿真'],
   ]
     .map(([dim, oldWay, newWay]) => `<tr><td><b>${dim}</b></td><td>${oldWay}</td><td style="color:var(--ink-strong)">${newWay}</td></tr>`)
@@ -103,7 +103,7 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     <div>
       <span class="summary-kicker">${icon('shield', true)}落地与展望</span>
       <h2>明确适用条件与成本代价，给出分阶段上线计划</h2>
-      <p>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万，单独报告）。</p>
+      <p>固定时限下，九档平均省 ${(audit.primaryMeanRate * 100).toFixed(2)}%（${v13 ? `平均月省 ¥${wan(v13.summary.totalSavings / (v13.runs?.length || 9))} 万` : `60′ 省 ¥${wan(online60.savings)} 万`}）；<br>时效扩展：调整时限后，按线路分档省 ${tierRate}%（月省 ¥${tierSaveWan} 万）。</p>
     </div>
     <div class="judge-score-ring">
       <strong>${totalPassed} / ${totalFiles}</strong>
@@ -134,6 +134,20 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
     </div>
   </section>
 
+  <section class="bento-spot panel section">
+    ${panelHead('7 项业务约束核验', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
+    <div class="constraints-list">
+      ${constraints
+        .map(
+          ([title, desc]) => `<div class="constraint-row">
+            <span class="constraint-badge">✓</span>
+            <div><b>${esc(title)}</b><small>${esc(desc)}</small></div>
+          </div>`,
+        )
+        .join('')}
+    </div>
+  </section>
+
   <!-- 2. Rollout Roadmap & Frontline SOP (Medium: Actionable Plan) -->
   <section class="bento-spot panel section">
     ${panelHead('分阶段上线计划与现场调度调整', '先并行试跑再灰度试点，兼顾降本效果与下游截单安全', tag('三阶段推进'))}
@@ -150,8 +164,8 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       </div>
       <div class="roadmap-step">
         <span class="roadmap-phase">第三阶段 · W5+</span>
-        <h3>按周重算与二期接入</h3>
-        <p>建议每 7 天根据最新货流复核线路档位；若要同时使用拼车，需先联合回放验证。待数仓补齐上游目的地主键后，再评估将上游信号接入排车。</p>
+        <h3>持续复核与优化</h3>
+        <p>结合现有业务数据，每 7 天复核货流和线路表现，持续调整参数，并跟踪发车成本、等待时间与下游时效。</p>
       </div>
     </div>
 
@@ -192,20 +206,6 @@ function buildJudgeHtml({ sim, bounds, heuristics, windows, structure, v13 }) {
       <div class="roadmap-step"><span class="roadmap-phase">方向 03 · 数据</span><h3>接入更及时的上游信息</h3><p>完善上游完工与目的园区的关联，结合波次和生产进度，评估更早的到货信号如何改善预测与发车安排。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 04 · 时效</span><h3>统筹运输成本与服务时效</h3><p>结合不同货类的截单要求与延迟代价，探索差异化等待时限，并研究等待时限与拼车方案的联合决策。</p></div>
       <div class="roadmap-step"><span class="roadmap-phase">方向 05 · 执行</span><h3>应对现场动态变化</h3><p>考虑车辆晚到、货量波动或装卸受阻等情况，研究计划的滚动调整和异常后的备用派车方案。</p></div>
-    </div>
-  </section>
-
-  <section class="bento-spot panel section">
-    ${panelHead('7 项业务约束核验', '逐项通过官方检查工具验证', tag(`7/7 通过 · ${totalPassed}/${totalFiles}`))}
-    <div class="constraints-list">
-      ${constraints
-        .map(
-          ([title, desc]) => `<div class="constraint-row">
-            <span class="constraint-badge">✓</span>
-            <div><b>${esc(title)}</b><small>${esc(desc)}</small></div>
-          </div>`,
-        )
-        .join('')}
     </div>
   </section>`;
 }
