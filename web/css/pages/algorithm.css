@@ -705,6 +705,21 @@
 .method-question strong { color: var(--ink-strong); line-height: 1.7; }
 .method-process { padding: clamp(22px, 3vw, 36px); }
 .method-process > .phead { margin-bottom: 18px; }
+.method-map { padding: clamp(16px, 2.4vw, 26px); border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 48%), var(--surface-soft); }
+.method-map-input, .method-map-output { display: flex; align-items: baseline; gap: 14px; font-size: 13px; line-height: 1.6; }
+.method-map-input span, .method-map-output span { flex: none; color: var(--teal); font-size: 11px; font-weight: 750; letter-spacing: .08em; }
+.method-map-input b, .method-map-output b { color: var(--ink); font-weight: 600; }
+.method-map-steps { display: flex; gap: 8px; margin: 20px 0 0; overflow-x: auto; padding: 0 0 12px; }
+.method-map-step { position: relative; flex: 1 0 125px; min-height: 85px; padding: 13px 14px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: border-color .18s, background .18s, box-shadow .18s; }
+.method-map-step:hover, .method-map-step:focus-visible, .method-map-step.is-active { border-color: color-mix(in srgb, var(--teal) 60%, var(--line)); background: color-mix(in srgb, var(--teal) 7%, var(--surface)); }
+.method-map-step.is-active { box-shadow: inset 0 -3px 0 var(--teal); }
+.method-map-step span { display: block; margin-bottom: 8px; color: var(--teal); font-size: 11px; font-weight: 700; }
+.method-map-step b { display: block; color: var(--ink-strong); font-size: 13px; line-height: 1.5; }
+.method-map-detail { min-height: 115px; padding: 18px 20px; border-left: 3px solid color-mix(in srgb, var(--teal) 60%, var(--line)); border-radius: 0 10px 10px 0; background: var(--surface); }
+.method-map-detail-label { color: var(--teal); font-size: 11px; font-weight: 700; }
+.method-map-detail h3 { margin: 6px 0; font-size: 15.5px; }
+.method-map-detail p { color: var(--ink); font-size: 14px; line-height: 1.75; }
+.method-map-output { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .method-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 24px; }
 .method-heading small { color: var(--cyan); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
 .method-heading h2 { margin: 7px 0 0; color: var(--ink-strong); font-size: 22px; }

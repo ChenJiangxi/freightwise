@@ -1,4 +1,5 @@
 import { panelHead, tag } from '../core/ui.js';
+import { on } from '../core/events.js';
 
 const technical = {
   'algorithm-forecast': {
@@ -114,12 +115,15 @@ function makePage(id) {
           <div class="method-question"><small>要回答的问题</small><strong>${p.question}</strong></div>
         </section>
         <section class="panel bento-spot section method-process method-flow-${id}">
-          ${panelHead('内部流程', '沿着输入、处理和输出，查看各步骤如何衔接', tag(`${p.stages.length} 个关键步骤`))}
-          <div class="method-flow-input method-flow-output">输入：${t.flowInput}</div>
-          <div class="framework-connector" aria-hidden="true">↓</div>
-          <div class="method-stages">${p.stages.map(([n, title, text]) => `<article class="method-stage"><span>${n}</span><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
-          <div class="framework-connector" aria-hidden="true">↓</div>
-          <div class="method-flow-output">${t.flowOutput}</div>
+          ${panelHead('方法流程', '点击任一步骤，查看这一环节如何处理信息', tag(`${p.stages.length} 个步骤`))}
+          <div class="method-map" data-method-map="${id}">
+            <div class="method-map-input"><span>输入</span><b>${t.flowInput}</b></div>
+            <div class="method-map-steps" aria-label="${p.label}步骤">
+              ${p.stages.map(([n, title], i) => `<button type="button" class="method-map-step ${i === 0 ? 'is-active' : ''}" data-method-step="${i}" aria-pressed="${i === 0}"><span>${n}</span><b>${title}</b></button>`).join('')}
+            </div>
+            <div class="method-map-detail" aria-live="polite"><span class="method-map-detail-label">${p.stages[0][0]}</span><h3>${p.stages[0][1]}</h3><p>${p.stages[0][2]}</p></div>
+            <div class="method-map-output"><span>输出</span><b>${t.flowOutput.replace(/^输出：/, '')}</b></div>
+          </div>
         </section>
         <section class="panel bento-spot section method-process">
           ${panelHead(t.title, t.subtitle, tag('方法说明'))}
@@ -133,6 +137,22 @@ function makePage(id) {
     },
   };
 }
+
+on('click', '[data-method-step]', element => {
+  const map = element.closest('[data-method-map]');
+  const page = pages[map?.dataset.methodMap];
+  const index = Number(element.dataset.methodStep);
+  const stage = page?.stages[index];
+  if (!stage) return;
+  map.querySelectorAll('[data-method-step]').forEach(button => {
+    const selected = button === element;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  map.querySelector('.method-map-detail-label').textContent = stage[0];
+  map.querySelector('.method-map-detail h3').textContent = stage[1];
+  map.querySelector('.method-map-detail p').textContent = stage[2];
+});
 
 export const forecastPage = makePage('algorithm-forecast');
 export const valuePage = makePage('algorithm-value');
