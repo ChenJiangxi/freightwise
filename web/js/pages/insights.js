@@ -64,7 +64,7 @@ function diagnosticConclusion(r) {
   const top = r.lanes[0];
   const hour = peak ? `累计不足半载运费最高的小时为 <b>${hourLabel(peak[0])}—${hourLabel(peak[0] + 1)}</b>，共 <b>${wan(peak[1])} 万元</b>。` : '';
   const lane = top ? `不足半载运费最高的线路货类为 <b>${top.o}→${top.d} · ${esc(CARGO_NAMES[top.cargo] || top.cargo)}</b>，${fmt(top.low)} / ${fmt(top.trips)} 趟不足半载。` : '';
-  return panelHead('诊断结论', scope, tag('当前筛选')) + `<p class="explain">所选范围直发 <b>${fmt(s.trips)} 趟</b>，不足半载运费 <b>${wan(s.low_cost)} 万元</b>，占总运费 <b>${pct(s.low_cost, s.cost)}</b>。${hour}${lane}这些费用是诊断指标，实际可节省金额需通过调度对照验证。</p>`;
+  return panelHead('诊断结论', scope, tag('当前筛选')) + `<p class="explain">所选范围直发 <b>${fmt(s.trips)} 趟</b>，不足半载运费 <b>${wan(s.low_cost)} 万元</b>，占总运费 <b>${pct(s.low_cost, s.cost)}</b>。${hour}${lane}</p>`;
 }
 
 function content(r) {
