@@ -101,6 +101,30 @@ const details = {
   },
 };
 
+const stageNotes = {
+  'algorithm-forecast': [
+    '信息边界：每次预测只使用当前已发生的到货和上游信息；已有库存与未来新增到货分别记录。',
+    '信号包括短时间的到货变化、上游完工脉冲以及历史相同时段的节奏，帮助识别突然放量或持续稀疏。',
+    '模型围绕 10、25、45、80、140 分钟锚点建模，按所需预测时长插值；历史不足时使用冷启动规则。',
+    '应用时结合剩余等待时间、车辆行驶时间和剩余容量，分别评估自然满载机会与途中可装货量。',
+  ],
+  'algorithm-value': [
+    '采集的不只是当前箱量，也包括可能影响后续决策的在途车辆和预约状态，使对照从一致的环境出发。',
+    '执行和跳过使用同一初始状态与后续事件，比较两种动作造成的后续运费差异，而不是只看单次车费。',
+    '轨迹汇合后比较累计费用；若观察截点前仍未汇合，则用终端成本估计补充剩余影响。',
+    '模型学习的是反事实收益减去即时物理估值后的修正；集成包括梯度提升树和残差神经网络。',
+    '策略迭代使用蒸馏代理辅助回放；检查点更新仅使用当时已发生的数据，模型未就绪时仍有基础规则。',
+  ],
+  'algorithm-decision': [
+    '队列按目的园区与货类组织，同时考虑货物等待时间和车辆已经承诺的途经装载。',
+    '候选路线需结合路网、车辆容量及各箱时效进行检查；是否能多站取货还取决于时限与在途占用。',
+    '即时物理估值综合直发机会成本、预测装载和路线费用；保护可能自然装满的货流，减少拆散满载车的风险。',
+    '满足适用条件时，学习到的价值修正加入物理评分；部分紧时限情形还会根据模型分歧调整风险。',
+    '同一时刻候选可能争用站点，系统比较可同时执行的不相交组合，而不是独立地逐条发车。',
+    '执行后更新队列和在途容量；新货到达、车辆状态变化或等待时限触发后继续进行下一次决策。',
+  ],
+};
+
 function makePage(id) {
   const p = pages[id];
   const t = technical[id];
@@ -121,7 +145,7 @@ function makePage(id) {
             <div class="method-map-steps" aria-label="${p.label}步骤">
               ${p.stages.map(([n, title], i) => `<button type="button" class="method-map-step ${i === 0 ? 'is-active' : ''}" data-method-step="${i}" aria-pressed="${i === 0}"><span>${n}</span><b>${title}</b></button>`).join('')}
             </div>
-            <div class="method-map-detail" aria-live="polite"><span class="method-map-detail-label">${p.stages[0][0]}</span><h3>${p.stages[0][1]}</h3><p>${p.stages[0][2]}</p></div>
+            <div class="method-map-detail" aria-live="polite"><span class="method-map-detail-label">${p.stages[0][0]}</span><h3>${p.stages[0][1]}</h3><p>${p.stages[0][2]}</p><div class="method-map-note"><b>进一步说明</b><span>${stageNotes[id][0]}</span></div></div>
             <div class="method-map-output"><span>输出</span><b>${t.flowOutput.replace(/^输出：/, '')}</b></div>
           </div>
         </section>
@@ -152,6 +176,7 @@ on('click', '[data-method-step]', element => {
   map.querySelector('.method-map-detail-label').textContent = stage[0];
   map.querySelector('.method-map-detail h3').textContent = stage[1];
   map.querySelector('.method-map-detail p').textContent = stage[2];
+  map.querySelector('.method-map-note span').textContent = stageNotes[map.dataset.methodMap][index];
 });
 
 export const forecastPage = makePage('algorithm-forecast');
