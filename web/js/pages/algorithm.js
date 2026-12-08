@@ -240,6 +240,251 @@ function renderMicroSimSvg(stepIdx) {
   </svg>`;
 }
 
+function renderArchBlueprint(v13) {
+  const s = v13.summary || {};
+  const meanPct = signedRate(s.meanSavingsRate, 2);
+  const avgSave = moneyPhrase((s.totalSavings || 0) / (v13.runs?.length || 9));
+  const mult = s.multipleOverAdaptive ? `${s.multipleOverAdaptive.toFixed(2)}×` : '5.33×';
+  const holdPct = signedRate(v13.holdoutOffline?.holdoutMeanRate, 2);
+  const posCnt = s.groupPositivity?.positive ?? 171;
+  const totCnt = s.groupPositivity?.total ?? 171;
+  const truncTrips = (v13.runs || []).reduce((acc, r) => acc + (r.verification?.truncatedTrips || 0), 0);
+  const truncStr = truncTrips ? truncTrips.toLocaleString('zh-CN') : '824,515';
+
+  return `
+  <div class="arch-bp-scroll">
+    <div class="arch-bp">
+      <!-- Upper tier: online decision loop -->
+      <div class="arch-bp-tier">
+        <div class="arch-bp-tier-hdr">
+          <span class="arch-bp-badge">在线实时决策回路（分钟级事件驱动）</span>
+          <span class="arch-bp-note">严格单向因果（t′ ≤ t）· 零外部历史 · 截断重跑 ${truncStr} 趟零差异</span>
+        </div>
+
+        <div class="arch-bp-top-grid">
+          <!-- (a) Causal Input -->
+          <div class="arch-bp-zone zone-a">
+            <div class="arch-bp-zone-head">
+              <span class="arch-bp-zone-title">(a) 严格因果输入与状态</span>
+            </div>
+            <div class="arch-bp-stack">
+              <div class="arch-bp-node">
+                <h4>双源实时事件流</h4>
+                <p>• 月台暂存（FIFO 入队）<br>• 上游完工（质量守恒）<br>• <b>线路首见注册</b>（零预扫）</p>
+              </div>
+              <div class="arch-bp-varr">↓</div>
+              <div class="arch-bp-node">
+                <h4>19 组隔离与硬约束</h4>
+                <p>• 按目的园 × 货类隔离<br>• 固化 <b>67 园 600 箱</b>特例<br>• 维护在途车与预约锁</p>
+              </div>
+              <div class="arch-bp-varr">↓</div>
+              <div class="arch-bp-node is-amber">
+                <h4>最高优先级硬触发直发</h4>
+                <p>• 满载或等满 ΔT 立刻直发<br>• 严守 7 项红线，<b class="o">0 违规</b></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-bp-harr"><small>ℱₜ</small>→</div>
+
+          <!-- (b) Module 01 -->
+          <div class="arch-bp-zone zone-b">
+            <div class="arch-bp-zone-head">
+              <span class="arch-bp-zone-title">(b) 模块 01 · 短临预测</span>
+              <a class="arch-bp-link" href="#algorithm-forecast">细节 →</a>
+            </div>
+            <div class="arch-bp-stack">
+              <div class="arch-bp-node is-blue">
+                <h4>五锚点无偏短临分布感知</h4>
+                <p>• 锚点 {10–140}′ 保率插值<br>• 60′ WMAPE <b>35.4%</b> · 首日无偏</p>
+                <svg class="arch-bp-svg" viewBox="0 0 212 58" aria-label="短临到货概率分布与满载保护区">
+                  <line x1="8" y1="48" x2="204" y2="48" stroke="var(--line)" stroke-width="1.3"/>
+                  <path d="M 14 48 C 46 48, 64 12, 96 12 C 128 12, 144 48, 196 48 Z" fill="color-mix(in srgb, var(--cyan) 16%, transparent)" stroke="var(--cyan)" stroke-width="1.8"/>
+                  <path d="M 126 30 C 138 40, 152 48, 196 48 L 126 48 Z" fill="color-mix(in srgb, var(--orange) 30%, transparent)"/>
+                  <line x1="126" y1="8" x2="126" y2="48" stroke="var(--orange)" stroke-width="1.6" stroke-dasharray="3 2"/>
+                  <text x="86" y="39" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11.5" fill="var(--ink-strong)">(μₕ, σₕ, P₀)</text>
+                  <text x="131" y="18" font-size="10.5" font-weight="700" fill="var(--orange)">满载保护区</text>
+                </svg>
+              </div>
+              <div class="arch-bp-varr">↓</div>
+              <svg class="arch-bp-svg" viewBox="0 0 224 80" aria-label="非对称满载判别门控">
+                <polygon points="112,3 219,40 112,77 5,40" fill="color-mix(in srgb, var(--orange) 10%, var(--surface))" stroke="var(--orange)" stroke-width="1.5"/>
+                <text x="112" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="var(--orange)">非对称满载判别</text>
+                <text x="112" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="10.5" fill="var(--ink-strong)">𝔼[C<tspan dy="2" font-size="8">dir</tspan><tspan dy="-2">(Q</tspan><tspan dy="2" font-size="8">t</tspan><tspan dy="-2">+X</tspan><tspan dy="2" font-size="8">h</tspan><tspan dy="-2">)|ℱ</tspan><tspan dy="2" font-size="8">t</tspan><tspan dy="-2">] − C</tspan><tspan dy="2" font-size="8">pool</tspan><tspan dy="-2"> &gt; τ</tspan></text>
+              </svg>
+              <div class="arch-bp-varr is-amber">↓ 否（准满载队列）</div>
+              <div class="arch-bp-node is-amber">
+                <h4>锁死直发 · 严禁拆满载</h4>
+                <p>• 根除盲拼 +47.56% 亏损<br>• 60′ 单步避损 <b class="o">¥1,348.6 万</b></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-bp-harr"><small>尾车</small>→</div>
+
+          <!-- (c) Module 03 -->
+          <div class="arch-bp-zone zone-c">
+            <div class="arch-bp-zone-head">
+              <span class="arch-bp-zone-title">(c) 模块 03 · 在线拼车决策：动态多站、协同估值与无冲突精确打包</span>
+              <a class="arch-bp-link" href="#algorithm-decision">细节 →</a>
+            </div>
+            <div class="arch-bp-cgrid">
+              <div class="arch-bp-stack">
+                <div class="arch-bp-node is-green">
+                  <h4>两站顺路与抵站补货</h4>
+                  <p>• 抵站按实时新到库存补装<br>• 繁忙副站协同 3,507 次<br>• 统一物理引擎跃升 <b class="g">+1.09pp</b></p>
+                </div>
+                <div class="arch-bp-varr is-green">↓</div>
+                <svg class="arch-bp-svg" viewBox="0 0 180 58" aria-label="等待时限档位判断">
+                  <polygon points="90,3 174,29 90,55 6,29" fill="color-mix(in srgb, var(--teal) 10%, var(--surface))" stroke="var(--teal)" stroke-width="1.5"/>
+                  <text x="90" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink-strong)">等待时限档位</text>
+                  <text x="90" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="var(--teal)">ΔT ≥ 80′ ?</text>
+                </svg>
+                <div class="arch-bp-varr is-green">↓ 是（解锁三站）</div>
+                <div class="arch-bp-node is-green">
+                  <h4>三站对称占容锁 + 批拆</h4>
+                  <p>• 余时预检 + 在途 &lt; 0.60 Q<br>• 实兑 <b class="g">94.8%</b> · 80′ 达 <b class="g">+5.91%</b></p>
+                </div>
+              </div>
+
+              <div class="arch-bp-harr">→</div>
+
+              <div class="arch-bp-stack">
+                <div class="arch-bp-node is-purple">
+                  <h4>88 维特征与协同评分</h4>
+                  <p>• 提取 88 维严格因果特征<br>• 蒸馏代理约 <b class="p">9 μs / 候选</b></p>
+                  <div class="arch-bp-formula">
+                    <i>S</i><sub>e</sub> = Δ<i>C</i><sub>phys</sub> + <i>αμ</i><sub>ens</sub> − <i>β</i>(<i>σ</i><sub>ens</sub> − <i>σ</i><sub>0</sub>)<sup>+</sup>
+                  </div>
+                  <p>• 仅保留正净收益候选入图</p>
+                </div>
+                <div class="arch-bp-node is-purple">
+                  <h4>分档方差护航边界</h4>
+                  <p>• <b>≤ 80′ 紧档</b>：启用 LCB 防高方差误拼<br>• <b>≥ 100′ 宽档</b>：置 β = 0 防误杀良拼<br>• <b class="g">${posCnt} / ${totCnt} 业务分组零亏损</b></p>
+                </div>
+              </div>
+
+              <div class="arch-bp-harr">→</div>
+
+              <div class="arch-bp-stack">
+                <div class="arch-bp-node is-green">
+                  <h4>精确分支定界 MWIS</h4>
+                  <svg class="arch-bp-svg" viewBox="0 0 144 58" aria-label="站点冲突图最大权独立集">
+                    <line x1="28" y1="24" x2="72" y2="16" stroke="var(--loss)" stroke-width="1.6" stroke-dasharray="4 3"/>
+                    <line x1="72" y1="16" x2="116" y2="26" stroke="var(--loss)" stroke-width="1.6" stroke-dasharray="4 3"/>
+                    <line x1="28" y1="24" x2="54" y2="46" stroke="var(--line)" stroke-width="1.4"/>
+                    <circle cx="28" cy="24" r="11" fill="var(--gain)"/><text x="28" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">c₁</text>
+                    <circle cx="72" cy="16" r="10" fill="color-mix(in srgb, var(--loss) 12%, var(--surface))" stroke="var(--loss)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="72" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="var(--loss)">c₂</text>
+                    <circle cx="116" cy="26" r="11" fill="var(--gain)"/><text x="116" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">c₃</text>
+                    <circle cx="54" cy="46" r="9" fill="var(--surface-soft)" stroke="var(--muted)" stroke-width="1.2"/><text x="54" y="50" text-anchor="middle" font-size="10" fill="var(--muted)">c₄</text>
+                  </svg>
+                  <p style="text-align:center">全集寻优 (&lt; 0.08 ms)<br>较贪心跃升 <b class="g">+0.88pp</b></p>
+                </div>
+                <div class="arch-bp-varr is-green">↓</div>
+                <div class="arch-bp-node is-green">
+                  <h4>原子发车与状态更新</h4>
+                  <p>• FIFO 原子扣箱发车<br>• 更新在途车与预约锁</p>
+                  <div class="arch-bp-kpi">
+                    <b>9 档均省 ${meanPct}</b>
+                    <span>月均 ${avgSave} · ${mult}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clockwise dashed feedback bridge -->
+      <svg class="arch-bp-bridge" viewBox="0 0 1060 36" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 126 35 L 126 18 L 322 18 L 322 4" fill="none" stroke="var(--violet)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <polygon points="322,0 317,9 327,9" fill="var(--violet)"/>
+        <text x="138" y="13" font-size="11.5" font-weight="700" fill="var(--violet)">刷新短临回归参数</text>
+        <path d="M 382 35 L 382 18 L 748 18 L 748 4" fill="none" stroke="var(--violet)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <polygon points="748,0 743,9 753,9" fill="var(--violet)"/>
+        <text x="560" y="13" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--violet)">回传阻尼八头价值集成权重（最多 10 轮检查点）</text>
+        <line x1="956" y1="0" x2="956" y2="30" stroke="var(--violet)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <polygon points="956,36 951,27 961,27" fill="var(--violet)"/>
+        <text x="944" y="23" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--violet)">已发生轨迹</text>
+      </svg>
+
+      <!-- Lower tier: clockwise right-to-left counterfactual learning -->
+      <div class="arch-bp-tier is-learn">
+        <div class="arch-bp-tier-hdr">
+          <span class="arch-bp-badge is-purple">(d) 模块 02 · 反事实价值学习与检查点阻尼自进化闭环</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="arch-bp-note">仅沿已发生轨迹滚动刷新 · 右向左顺时针闭环</span>
+            <a class="arch-bp-link is-purple" href="#algorithm-value">细节 →</a>
+          </div>
+        </div>
+        <div class="arch-bp-bot-row">
+          <div class="arch-bp-step">
+            <div>
+              <h4>④ Polyak 信赖域阻尼回传</h4>
+              <div class="arch-bp-formula"><i>V</i><sub>deploy</sub> = 0.35<i>V</i><sub>PI₂</sub> + 0.65<i>V</i><sub>PI₃</sub></div>
+              <p>• 平滑融合高阶迭代，根治过冲<br>• 同步刷新短临与八头权重</p>
+            </div>
+            <div class="arch-bp-step-foot">8/22 冻结零重训留出 ${holdPct}</div>
+          </div>
+
+          <div class="arch-bp-step">
+            <div>
+              <h4>③ 八头异构集成与蒸馏</h4>
+              <svg class="arch-bp-svg" viewBox="0 0 218 58" aria-label="八头异构集成结构">
+                <rect x="4" y="17" width="34" height="24" rx="4" fill="var(--surface-soft)" stroke="var(--line)" stroke-width="1.2"/>
+                <text x="21" y="33" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="12" fill="var(--ink-strong)">x₈₈</text>
+                <line x1="38" y1="25" x2="62" y2="14" stroke="var(--violet)" stroke-width="1.4"/>
+                <line x1="38" y1="33" x2="62" y2="44" stroke="var(--violet)" stroke-width="1.4"/>
+                <rect x="62" y="3" width="94" height="22" rx="4" fill="color-mix(in srgb, var(--cyan) 14%, var(--surface))" stroke="var(--cyan)" stroke-width="1.2"/>
+                <text x="109" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink-strong)">6 × 梯度提升树</text>
+                <rect x="62" y="33" width="94" height="22" rx="4" fill="color-mix(in srgb, var(--violet) 14%, var(--surface))" stroke="var(--violet)" stroke-width="1.2"/>
+                <text x="109" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink-strong)">2 × 残差网络</text>
+                <line x1="156" y1="14" x2="176" y2="25" stroke="var(--violet)" stroke-width="1.4"/>
+                <line x1="156" y1="44" x2="176" y2="33" stroke="var(--violet)" stroke-width="1.4"/>
+                <rect x="176" y="13" width="38" height="32" rx="4" fill="color-mix(in srgb, var(--gain) 14%, var(--surface))" stroke="var(--gain)" stroke-width="1.2"/>
+                <text x="195" y="26" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" fill="var(--gain)">μ<tspan dy="2" font-size="8" font-style="normal">ens</tspan></text>
+                <text x="195" y="41" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" fill="var(--gain)">σ<tspan dy="2" font-size="8" font-style="normal">ens</tspan></text>
+              </svg>
+              <p>• 代理蒸馏提速 15× 至约 9 μs</p>
+            </div>
+            <div class="arch-bp-step-foot is-purple">决策边界聚焦混合代理</div>
+          </div>
+
+          <div class="arch-bp-step">
+            <div>
+              <h4>② 同起点配对反事实回放</h4>
+              <svg class="arch-bp-svg" viewBox="0 0 222 58" aria-label="配对反事实双轨迹对比">
+                <circle cx="16" cy="29" r="11" fill="color-mix(in srgb, var(--violet) 16%, var(--surface))" stroke="var(--violet)" stroke-width="1.4"/>
+                <text x="16" y="33" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11.5" fill="var(--violet)">sₜ</text>
+                <path d="M 27 25 Q 78 4 134 26" fill="none" stroke="var(--gain)" stroke-width="2"/>
+                <text x="80" y="12" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--gain)">执行 (<tspan font-family="Georgia, serif" font-style="italic">C</tspan><tspan dy="2" font-size="8">do</tspan><tspan dy="-2">)</tspan></text>
+                <path d="M 27 33 Q 78 54 134 32" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 2"/>
+                <text x="80" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--orange)">跳过 (<tspan font-family="Georgia, serif" font-style="italic">C</tspan><tspan dy="2" font-size="8">skip</tspan><tspan dy="-2">)</tspan></text>
+                <circle cx="138" cy="29" r="4.5" fill="var(--violet)"/>
+                <line x1="143" y1="29" x2="158" y2="29" stroke="var(--violet)" stroke-width="1.6"/>
+                <rect x="158" y="13" width="60" height="32" rx="5" fill="color-mix(in srgb, var(--violet) 10%, var(--surface))" stroke="var(--violet)" stroke-width="1.2"/>
+                <text x="188" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink-strong)">跨期残差</text>
+                <text x="188" y="41" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="11.5" fill="var(--violet)">r<tspan dy="2" font-size="8" font-style="normal">cf</tspan></text>
+              </svg>
+              <p>• <i>r</i><sub>cf</sub> = (<i>C</i><sub>skip</sub> − <i>C</i><sub>do</sub>) − Δ<i>C</i><sub>phys</sub></p>
+            </div>
+            <div class="arch-bp-step-foot is-purple">含在途与预约锁精确再生耦合</div>
+          </div>
+
+          <div class="arch-bp-step">
+            <div>
+              <h4>① 热月台无损全寿命窗</h4>
+              <p>• 继承前序库存、在途车与预约锁<br>• 仅对结清队列打标，零样本截断</p>
+              <div class="arch-bp-warm"><span>热预热</span><span>00:00–24:00 晚高峰无损保全</span></div>
+            </div>
+            <div class="arch-bp-step-foot">首日 Day 0 即净省 +2.15%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function buildHtml(v13) {
   const s = v13.summary;
   const curStep = MICRO_STEPS[state.simStep] || MICRO_STEPS[0];
@@ -298,15 +543,8 @@ function buildHtml(v13) {
   </section>
 
   <section class="panel bento-spot section" id="algoArchSec">
-    ${panelHead('求解流程：三模块协同', '以当前可见信息为边界，预测未来到货、学习动作价值，并生成可执行派车方案', tag('在线滚动优化'))}
-    <div class="framework-input"><b>实时状态与已发生数据</b><span>月台库存 · 上游完工 · 在途车辆 · 路网与约束</span></div>
-    <div class="framework-connector" aria-hidden="true">↓</div>
-    <div class="framework-grid">
-      <a class="framework-node" href="#algorithm-forecast"><span class="framework-num">01 / 预测</span><h3>短临到货预测</h3><p>估计等待与抵站时段的货量及不确定性。</p><ul><li>近期到货节奏与上游信息</li><li>多时长预测与在线校准</li></ul><strong>查看预测流程 →</strong></a>
-      <a class="framework-node" href="#algorithm-value"><span class="framework-num">02 / 学习</span><h3>反事实价值学习</h3><p>比较候选动作的后续影响，学习价值修正。</p><ul><li>决策状态与反事实回放</li><li>集成学习与策略迭代</li></ul><strong>查看学习流程 →</strong></a>
-      <a class="framework-node" href="#algorithm-decision"><span class="framework-num">03 / 决策</span><h3>在线拼车决策</h3><p>综合预测和价值评估，选择可执行方案。</p><ul><li>约束筛选与候选评分</li><li>无冲突组合与发车执行</li></ul><strong>查看决策流程 →</strong></a>
-    </div>
-    <div class="framework-output"><b>滚动执行与反馈</b><span>发车、更新库存与在途状态；预测及价值模型按检查点利用已发生数据更新</span></div>
+    ${panelHead('求解流程：总体技术架构与三模块闭环', '上方为分钟级在线实时决策回路，下方为沿已发生轨迹顺时针运行的反事实价值自进化闭环；点击各模块可进入细节页', tag('在线滚动优化'))}
+    ${renderArchBlueprint(v13)}
   </section>
 
   <section class="panel bento-spot section method-process">
