@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>园区转运决策分析与逐车动态仿真平台</strong><br />
-  <sub>Interactive operations-research workbench for multi-park freight consolidation: 21 parks, 158 directed lanes, 48.66M boxes, online neural-OR dispatching, and minute-by-minute vehicle replay.</sub>
+  <sub>Interactive operations-research workbench for multi-park freight consolidation: 21 parks, 158 directed lanes, 48.66M boxes, nowcast & counterfactual-value online optimization, and minute-by-minute vehicle replay.</sub>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ Freightwise 基于完整 8 月份园区月台到货明细（**21 个活跃园区
 
 | 维度 | 核心结果 | 口径与验证边界 |
 | --- | --- | --- |
-| **在线神经运筹拼车（默认策略）** | `neural_or_v13` 九档（20–180 min）平均节省 **+3.83%**（`+3.8275%`；60 分钟档 **+5.53%**、80 分钟档 **+5.91%**），九档累计净省 **¥8,613,522** | 严格零外部历史在线运行；官方逐车校验 **9/9 档 1,042,630 趟 0 错误**、**171/171** 分组零负损；详见 [docs/v13-neural-or.md](docs/v13-neural-or.md) |
+| **短临预测与反事实价值协同驱动的在线智能优化算法（默认策略）** | `neural_or_v13` 九档（20–180 min）平均节省 **+3.83%**（`+3.8275%`；60 分钟档 **+5.53%**、80 分钟档 **+5.91%**），九档累计净省 **¥8,613,522** | 严格零外部历史在线运行；官方逐车校验 **9/9 档 1,042,630 趟 0 错误**、8/25 截断 **824,515 趟 0 差异**、**171/171** 分组零负损；详见 [docs/v13-neural-or.md](docs/v13-neural-or.md) |
 | **滚动自适应校准** | `adaptive` 九档平均节省 **0.718%**，截断检查 **859,986** 趟首发车次完全一致 | 每 7 天仅用历史窗口独立回放择优，无未来信息泄露 |
 | **按线路差异化定时限** | 40 / 60 / 100 三档全月测算节省 **221.11 万元（7.21%）**；前 21 天定档、后 10 天同批货验证节省 **6.46%** | 调整部分线路时效承诺（全月 P95 等待 60 → 63 min），与整数规划参考解一致，单独报告、不叠加拼车；详见 [docs/heuristic-business.md](docs/heuristic-business.md) |
 | **理论优化下界** | 60 分钟档成本下界 **21,719,172.28 元**，节省上限收紧至 **29.21%** | 纳入必要时间窗、最少携货车次、多站路径与绕行约束，171 分组 / 2,281,835 条路径整数证书独立核验；详见 [docs/optimization-bound.md](docs/optimization-bound.md) |
@@ -59,15 +59,15 @@ Freightwise 基于完整 8 月份园区月台到货明细（**21 个活跃园区
 
 ## 页面结构
 
-前端采用零构建原生 ES 模块，左侧导航分为五组 13 个分析页面：
+前端采用零构建原生 ES 模块，左侧导航围绕“1 + 4 叙事框架”分为五组 12 个主页面与 6 个下钻子页：
 
-| 分组 | 页面 | 核心内容 |
+| 分组 | 主页面 | 核心内容与下钻子页 |
 | --- | --- | --- |
-| **结论** | 一页结论 (`#summary`) | 全月体量、核心痛点、在线拼车与定时限策略一页总览 |
-| **仿真回放** | 逐车回放 (`#playback`) · 仿真对照 (`#simulations`) | 单图逐分钟车辆/月台库存回放（支持直发与集货切换）；六种策略九档对比、独立周回放与官方可行性校验 |
-| **业务总览** | 成本与装载 (`#overview`) · 园区路网 (`#network`) · 线路分析 (`#lanes`) | 九档直发基准对账、MDS / 经纬度双布局路网筛选、单线路逐日/分小时到货与可溯源样本 |
-| **问题诊断** | 时段与线路 (`#insights`) · 货类结构 (`#structure`) · 上游信息 (`#upstream`) | 日×小时低装载热力图、货类单箱成本与空载分摊、15 分钟桶上游完工信号预测验证 |
-| **改进方向** | 方向概览 (`#directions`) · 按线路定时限 (`#windows`) · 车型与容量 (`#capacity`) · 提前拼车反例 (`#replay`) | 交互式档位与预算切换、600→720 箱扩容反事实与 300 箱临界报价、25→24→1 号园区局部车次复盘 |
+| **核心总览** | 一页结论 (`#summary`) | 全月体量、核心痛点、同档在线优化与差异化定时限双轨分账总览 |
+| **问题诊断** | 成本与装载诊断 (`#overview`) · 时段与线路深挖 (`#insights`) | 九档直发基准对账、日×小时低载热力图；下钻园区路网拓扑 (`#network`)、货类结构分析 (`#structure`)、全量线路明细 (`#lanes`) |
+| **优化方案** | 整体框架 (`#algorithm`) · 短临到货预测 (`#algorithm-forecast`) · 反事实价值学习 (`#algorithm-value`) · 在线拼车决策 (`#algorithm-decision`) | 两层顺时针总体架构图与短临预测、反事实价值迭代、在途补货/三站锁/精确 MWIS 三模块交互拆解 |
+| **量化验证** | 预测效果验证 (`#upstream`) · 优化算法验证 (`#simulations`) · 逐车动态仿真 (`#playback`) | 15 分钟桶上游预测留出检验、多策略九档对照与官方认证、21 园逐分钟逐车动态仿真；下钻盲拼反例解剖 (`#replay`) |
+| **应用落地** | 线路等待时限 (`#windows`) · 落地与展望 (`#judge`) | 40/60/100 分钟分档试点沙盘、三阶段灰度与自动熔断护栏；下钻车型与容量边界 (`#capacity`)、改进方向全景 (`#directions`) |
 
 ---
 
@@ -97,15 +97,15 @@ docker run --rm -p 127.0.0.1:8000:8000 park-freight-center
 重算分析数据或运行策略实验需安装计算依赖：
 
 ```bash
-python3 -m pip install -r requirements-build.txt
+python3 -m pip install -r requirements-neural-or.txt
 
-# 运行默认在线神经运筹策略（neural_or_v13，覆盖 9 档）
+# 运行默认在线智能优化算法（neural_or_v13，覆盖 9 档；单档 60′ 快验加 --deltas 60）
 python3 run.py --test /path/to/kit/data --out /path/to/outputs
 
 # 切换对照策略（current / buffered / guarded / adaptive / rollout / neural_or_v11）
 python3 run.py --test /path/to/kit/data --out /path/to/outputs --policy adaptive
 
-# 按线路定时限精确求解与验证
+# 按线路定时限精确求解与验证（需额外安装 requirements-bounds.txt）
 python3 -m simulation.window_search --test /path/to/kit/data --out /path/to/work --exact
 ```
 
@@ -114,6 +114,6 @@ python3 -m simulation.window_search --test /path/to/kit/data --out /path/to/work
 ## 延伸文档
 
 - **[完整开发、API 与复算手册](docs/DEVELOPMENT.md)** — 全量 HTTP API 列表、从赛题包重建数据库、自定义园区经纬度/GeoJSON 导入、官方校验与截断检查、前端代码结构与生产部署说明
-- **[神经运筹 V13 因果在线拼车说明](docs/v13-neural-or.md)** — 九档逐档核验表、截断一致性与双认证复现指南
+- **[短临预测与反事实价值协同驱动的在线智能优化算法说明](docs/v13-neural-or.md)** — 九档逐档核验表、截断一致性与双认证复现指南
 - **[业务启发式改进与按线路定时限](docs/heuristic-business.md)** — 三档换档局部搜索、同批货留出验证与整数规划核对
 - **[理论优化上限推导](docs/optimization-bound.md)** — 成本下界松弛条件、九档理论极限与整数证书复算命令
